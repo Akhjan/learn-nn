@@ -1,0 +1,251 @@
+{
+  "topicID": "la-determinant",
+  "masteryStreak": 3,
+  "resources": [
+    {
+      "title": "3Blue1Brown ch. 6: The determinant",
+      "url": "https://www.3blue1brown.com/lessons/determinant",
+      "kind": "watch",
+      "note": "Watch first."
+    },
+    {
+      "title": "MIT 18.06 lecture 18: Properties of determinants",
+      "url": "https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-18-properties-of-determinants/",
+      "kind": "watch"
+    },
+    {
+      "title": "Mathematics for Machine Learning, ch. 4.1: Determinant and trace",
+      "url": "https://mml-book.github.io/book/mml-book.pdf",
+      "kind": "read"
+    }
+  ],
+  "intro": "The **determinant** of a square matrix is the factor by which it scales area (2-D) or volume ($n$-D). The sign says whether it flips orientation.\n\n$$\\det\\begin{pmatrix} a & b \\\\ c & d\\end{pmatrix} = ad - bc$$\n\nWhy $ad - bc$? The unit square maps to the parallelogram spanned by the columns $(a, c)$ and $(b, d)$, and that parallelogram has signed area $ad - bc$.\n\nProperties that do the real work:\n\n- $\\det A = 0$ exactly when $A$ squashes space flat, i.e. $A$ is **singular** (dependent columns, rank $< n$).\n- $\\det(AB) = \\det A \\cdot \\det B$ (scale factors multiply), so $\\det(A^{-1}) = 1/\\det A$.\n- $\\det A^\\top = \\det A$.\n- **Triangular** matrix: the product of the diagonal. So after elimination, $\\det A = \\pm$ (product of pivots), with a minus sign for each row swap.\n- Scaling one row by $t$ scales $\\det$ by $t$; so $\\det(tA) = t^n \\det A$ for $n \\times n$.\n\nYou'll meet determinants again in probability: the density of a multivariate Gaussian contains $\\det \\Sigma$, and normalising flows track $\\log|\\det J|$.",
+  "workedExample": {
+    "title": "Determinant by elimination",
+    "problem": "Find $\\det A$ for $A = \\begin{pmatrix} 2 & 1 & 1 \\\\ 4 & 3 & 3 \\\\ 8 & 7 & 9 \\end{pmatrix}$.",
+    "steps": [
+      "Subtracting a multiple of one row from another doesn't change the determinant (it's a shear). So eliminate freely.",
+      "Row 2 − 2·row 1 = $(0, 1, 1)$. Row 3 − 4·row 1 = $(0, 3, 5)$.",
+      "Row 3 − 3·row 2 = $(0, 0, 2)$. Now $U = \\begin{pmatrix} 2 & 1 & 1 \\\\ 0 & 1 & 1 \\\\ 0 & 0 & 2\\end{pmatrix}$, with no row swaps.",
+      "$\\det A = \\det U = 2 \\cdot 1 \\cdot 2 = 4$. The product of the pivots."
+    ]
+  },
+  "fadedExample": {
+    "title": "Using the product rule",
+    "problem": "$A$ and $B$ are $3\\times3$ with $\\det A = 2$ and $\\det B = -3$. Find $\\det(2 A B^{-1})$.",
+    "steps": [
+      {
+        "text": "$\\det(B^{-1}) = $",
+        "blank": {
+          "value": "-1/3",
+          "accepted": [
+            "-0.3333"
+          ],
+          "tolerance": 0.001
+        }
+      },
+      {
+        "text": "$\\det(A B^{-1}) = \\det A \\cdot \\det B^{-1} = $",
+        "blank": {
+          "value": "-2/3",
+          "accepted": [
+            "-0.6667"
+          ],
+          "tolerance": 0.001
+        }
+      },
+      {
+        "text": "Multiplying a $3\\times3$ matrix by 2 scales the determinant by:",
+        "blank": {
+          "value": "8"
+        }
+      },
+      {
+        "text": "So $\\det(2AB^{-1}) = $",
+        "blank": {
+          "value": "-16/3",
+          "accepted": [
+            "-5.3333"
+          ],
+          "tolerance": 0.001
+        }
+      }
+    ]
+  },
+  "practice": [
+    {
+      "id": "dt-p1",
+      "kind": "math",
+      "prompt": "$\\det\\begin{pmatrix} 3 & 1 \\\\ 2 & 4\\end{pmatrix}$?",
+      "answer": {
+        "value": "10"
+      },
+      "hints": [
+        "$ad - bc$."
+      ],
+      "solution": "$12 - 2 = 10$."
+    },
+    {
+      "id": "dt-p2",
+      "kind": "math",
+      "prompt": "$\\det\\begin{pmatrix} 2 & 6 \\\\ 1 & 3\\end{pmatrix}$?",
+      "answer": {
+        "value": "0"
+      },
+      "hints": [
+        "$ad - bc$."
+      ],
+      "solution": "$6 - 6 = 0$: column 2 is 3 × column 1, so it's singular."
+    },
+    {
+      "id": "dt-p3",
+      "kind": "math",
+      "prompt": "A 2-D map has determinant $-2$. A shape of area 5 maps to a shape of what area?",
+      "answer": {
+        "value": "10"
+      },
+      "hints": [
+        "Area scales by $|\\det|$; the sign is orientation."
+      ],
+      "solution": "$5 \\cdot 2 = 10$, flipped."
+    },
+    {
+      "id": "dt-p4",
+      "kind": "math",
+      "prompt": "Determinant of the upper-triangular matrix with diagonal $(1, -2, 3, 0.5)$?",
+      "answer": {
+        "value": "-3"
+      },
+      "hints": [
+        "Multiply the diagonal."
+      ],
+      "solution": "$1 \\cdot (-2) \\cdot 3 \\cdot 0.5 = -3$."
+    },
+    {
+      "id": "dt-p5",
+      "kind": "math",
+      "prompt": "For which $k$ is $\\begin{pmatrix} 1 & k \\\\ 4 & 8 \\end{pmatrix}$ singular?",
+      "answer": {
+        "value": "2"
+      },
+      "hints": [
+        "Set $ad - bc = 0$."
+      ],
+      "solution": "$8 - 4k = 0$, so $k = 2$."
+    },
+    {
+      "id": "dt-p6",
+      "kind": "code",
+      "prompt": "Write `det_by_elimination(A)` that computes the determinant of a square matrix via Gaussian elimination with partial pivoting (swap in the row with the largest |pivot|, and flip the sign for each swap). Don't call `np.linalg.det`.",
+      "starterCode": "import numpy as np\n\ndef det_by_elimination(A):\n    pass\n",
+      "tests": "import numpy as np\nassert np.isclose(det_by_elimination(np.array([[2., 1, 1], [4, 3, 3], [8, 7, 9]])), 4)\nassert np.isclose(det_by_elimination(np.array([[0., 1], [1, 0]])), -1)\nassert np.isclose(det_by_elimination(np.array([[1., 2], [2, 4]])), 0)\nrng = np.random.default_rng(10); M_ = rng.normal(size=(5, 5))\nassert np.isclose(det_by_elimination(M_), np.linalg.det(M_))\n",
+      "hints": [
+        "Row operations 'subtract a multiple of another row' leave det unchanged.",
+        "At the end, det = sign × product of the diagonal.",
+        "If the best available pivot is 0, the matrix is singular."
+      ],
+      "solution": "```python\ndef det_by_elimination(A):\n    U = A.astype(float).copy()\n    n = len(U); sign = 1.0\n    for k in range(n):\n        p = k + np.argmax(np.abs(U[k:, k]))\n        if np.isclose(U[p, k], 0):\n            return 0.0\n        if p != k:\n            U[[k, p]] = U[[p, k]]\n            sign = -sign\n        U[k+1:] -= np.outer(U[k+1:, k] / U[k, k], U[k])\n    return sign * np.prod(np.diag(U))\n```"
+    },
+    {
+      "id": "dt-p7",
+      "kind": "explanation",
+      "prompt": "Explain why $\\det A = 0$ means $A$ is not invertible, using the geometric meaning of the determinant.",
+      "rubric": [
+        "det is the factor by which A scales area/volume",
+        "det = 0 means A squashes space into a lower dimension (a line, a plane)",
+        "Different inputs then land on the same output, so the map can't be undone",
+        "Equivalently the columns are dependent / rank < n"
+      ],
+      "hints": [
+        "What does a zero volume scale factor do to a cube?"
+      ]
+    }
+  ],
+  "reviewPool": [
+    {
+      "id": "dt-r1",
+      "kind": "math",
+      "prompt": "$\\det\\begin{pmatrix} 0 & -1 \\\\ 1 & 0 \\end{pmatrix}$ (a 90° rotation)?",
+      "answer": {
+        "value": "1"
+      },
+      "hints": [
+        "$ad - bc$."
+      ],
+      "solution": "$0 - (-1) = 1$: rotations preserve area and orientation."
+    },
+    {
+      "id": "dt-r2",
+      "kind": "math",
+      "prompt": "$\\det A = 5$ for a $2\\times2$ matrix $A$. What is $\\det(3A)$?",
+      "answer": {
+        "value": "45"
+      },
+      "hints": [
+        "Each of the 2 rows scales by 3."
+      ],
+      "solution": "$3^2 \\cdot 5 = 45$."
+    },
+    {
+      "id": "dt-r3",
+      "kind": "math",
+      "prompt": "$\\det A = 4$. What is $\\det(A^{-1})$?",
+      "answer": {
+        "value": "0.25",
+        "accepted": [
+          "1/4"
+        ]
+      },
+      "hints": [
+        "$\\det A \\cdot \\det A^{-1} = \\det I$."
+      ],
+      "solution": "$1/4$."
+    },
+    {
+      "id": "dt-r4",
+      "kind": "math",
+      "prompt": "Swapping two rows of a matrix with determinant 7 gives determinant:",
+      "answer": {
+        "value": "-7"
+      },
+      "hints": [
+        "A swap flips orientation."
+      ],
+      "solution": "$-7$."
+    },
+    {
+      "id": "dt-r5",
+      "kind": "code",
+      "prompt": "Write `parallelogram_area(u, v)` returning the area of the parallelogram spanned by 2-D vectors `u` and `v`.",
+      "starterCode": "import numpy as np\n\ndef parallelogram_area(u, v):\n    pass\n",
+      "tests": "import numpy as np\nassert np.isclose(parallelogram_area(np.array([2., 0.]), np.array([1., 3.])), 6)\nassert np.isclose(parallelogram_area(np.array([1., 3.]), np.array([2., 0.])), 6)\n",
+      "hints": [
+        "Put the vectors in as columns and take $|\\det|$."
+      ],
+      "solution": "```python\ndef parallelogram_area(u, v):\n    return abs(u[0] * v[1] - u[1] * v[0])\n```"
+    },
+    {
+      "id": "dt-r6",
+      "kind": "explanation",
+      "prompt": "Why does $\\det(AB) = \\det(A)\\det(B)$ make sense geometrically?",
+      "rubric": [
+        "AB means apply B, then A",
+        "B scales volumes by det B, then A scales the result by det A",
+        "So the total scale factor is the product",
+        "Signs combine too: two flips make no flip"
+      ],
+      "hints": [
+        "Think of composition of maps."
+      ]
+    }
+  ],
+  "selfExplanation": {
+    "prompt": "Explain what the determinant measures, why it's zero exactly for singular matrices, and how you'd compute it efficiently for a large matrix.",
+    "rubric": [
+      "Signed scale factor of area/volume; the sign is orientation",
+      "det = 0 iff the map flattens space, i.e. dependent columns / not invertible",
+      "Compute by elimination: det = ± product of pivots, sign from row swaps",
+      "Mentions a property like det(AB) = det A det B"
+    ]
+  }
+}

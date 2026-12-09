@@ -1,0 +1,226 @@
+{
+  "topicID": "py-np-vectorize",
+  "masteryStreak": 3,
+  "resources": [
+    {
+      "title": "Python for Data Analysis, ch. 4.3: Array-oriented programming with arrays",
+      "url": "https://wesmckinney.com/book/numpy-basics.html",
+      "kind": "read",
+      "note": "Covers np.where and expressing conditional logic as array operations."
+    },
+    {
+      "title": "NumPy user guide: Universal functions (ufuncs)",
+      "url": "https://numpy.org/doc/stable/user/basics.ufuncs.html",
+      "kind": "read"
+    },
+    {
+      "title": "Tensor Puzzles (Sasha Rush)",
+      "url": "https://github.com/srush/Tensor-Puzzles",
+      "kind": "practice",
+      "note": "Rebuild NumPy functions in one line with broadcasting. Do the first 6 after this lesson."
+    }
+  ],
+  "intro": "A Python loop over array elements runs at Python speed, roughly a million simple operations per second. The same work as one array expression runs in compiled C, often **50 to 500 times faster**. Deep learning code is written almost entirely without loops over data.\n\nThe recipe for vectorising a loop:\n\n1. **Write the loop's maths as a formula with indices**, e.g. $y_i = \\max(0, x_i)$ or $D_{ij} = \\lVert a_i - b_j \\rVert$.\n2. **Give every index its own axis.** $i$ and $j$ become two axes, so use broadcasting: `a[:, None]` and `b[None, :]`.\n3. **Replace sums over an index with a reduction** over that axis.\n4. **Replace `if` with `np.where(cond, a, b)`** or a mask.\n\nUseful whole-array tools: elementwise ufuncs (`np.exp`, `np.maximum`), `np.where`, `np.cumsum`, comparisons that produce boolean arrays, and `@` for sums of products.",
+  "workedExample": {
+    "title": "Vectorising mean squared error",
+    "problem": "Turn this loop into one line:\n\n```python\ntotal = 0.0\nfor i in range(len(y)):\n    total += (y_hat[i] - y[i]) ** 2\nmse = total / len(y)\n```",
+    "steps": [
+      "Write the formula: $\\text{MSE} = \\frac{1}{N} \\sum_i (\\hat y_i - y_i)^2$.",
+      "The only index is $i$, and both arrays already have it as their one axis. So `y_hat - y` computes every difference at once.",
+      "Squaring is elementwise: `(y_hat - y) ** 2`.",
+      "$\\frac{1}{N}\\sum_i$ is a mean over that axis: `mse = ((y_hat - y) ** 2).mean()`."
+    ]
+  },
+  "fadedExample": {
+    "title": "One-hot encoding",
+    "problem": "Labels `y` have shape `(N,)` with values in `0..K-1`. Build `Y` of shape `(N, K)` with `Y[i, c] = 1` if `y[i] == c`, else 0. The loop version sets one entry per row.",
+    "steps": [
+      {
+        "text": "Formula: $Y_{ic} = [y_i = c]$. Two indices, $i$ and $c$, so we need two axes."
+      },
+      {
+        "text": "Put $i$ on axis 0: `y[:, None]` has shape (for `N = 5`):",
+        "blank": {
+          "value": "(5,1)",
+          "accepted": [
+            "(5, 1)"
+          ]
+        }
+      },
+      {
+        "text": "Put $c$ on axis 1: `np.arange(K)[None, :]` has shape (for `K = 3`):",
+        "blank": {
+          "value": "(1,3)",
+          "accepted": [
+            "(1, 3)"
+          ]
+        }
+      },
+      {
+        "text": "`y[:, None] == np.arange(K)` broadcasts to `(N, K)` booleans, true exactly where $y_i = c$."
+      },
+      {
+        "text": "Convert to numbers with `.astype(float)`. Two lines, no loop. (Fancy-index assignment `Y[np.arange(N), y] = 1` also works.)"
+      }
+    ]
+  },
+  "practice": [
+    {
+      "id": "vz-p1",
+      "kind": "code",
+      "prompt": "Vectorise this function. `x` is a 1-D array.\n\n```python\ndef leaky_relu(x, a=0.01):\n    out = np.empty_like(x)\n    for i in range(len(x)):\n        out[i] = x[i] if x[i] > 0 else a * x[i]\n    return out\n```",
+      "starterCode": "import numpy as np\n\ndef leaky_relu(x, a=0.01):\n    pass\n",
+      "tests": "import numpy as np\nx = np.array([-2.0, -0.5, 0.0, 1.5, 3.0])\nassert np.allclose(leaky_relu(x), [-0.02, -0.005, 0.0, 1.5, 3.0])\nassert np.allclose(leaky_relu(x, a=0.1), [-0.2, -0.05, 0.0, 1.5, 3.0])\nX = np.array([[-1.0, 2.0], [3.0, -4.0]])\nassert np.allclose(leaky_relu(X), [[-0.01, 2.0], [3.0, -0.04]])\n",
+      "hints": [
+        "Replace the `if` with `np.where(condition, value_if_true, value_if_false)`."
+      ],
+      "solution": "```python\ndef leaky_relu(x, a=0.01):\n    return np.where(x > 0, x, a * x)\n```"
+    },
+    {
+      "id": "vz-p2",
+      "kind": "code",
+      "prompt": "Write `one_hot(y, K)` returning a float array of shape `(N, K)`. No loops.",
+      "starterCode": "import numpy as np\n\ndef one_hot(y, K):\n    pass\n",
+      "tests": "import numpy as np\nY = one_hot(np.array([2, 0, 1, 2]), 3)\nassert Y.shape == (4, 3)\nassert np.array_equal(Y, [[0,0,1],[1,0,0],[0,1,0],[0,0,1]])\nassert Y.dtype.kind == 'f'\n",
+      "hints": [
+        "Compare a column of labels with a row of class ids."
+      ],
+      "solution": "```python\ndef one_hot(y, K):\n    return (y[:, None] == np.arange(K)).astype(float)\n```"
+    },
+    {
+      "id": "vz-p3",
+      "kind": "math",
+      "prompt": "To vectorise $D_{ij} = |a_i - b_j|$ for `a` of shape `(4,)` and `b` of shape `(6,)`, you write `np.abs(a[:, None] - b[None, :])`. What is the result's shape?",
+      "answer": {
+        "value": "(4,6)",
+        "accepted": [
+          "(4, 6)"
+        ]
+      },
+      "hints": [
+        "$i$ is axis 0 and $j$ is axis 1."
+      ],
+      "solution": "`(4, 1)` against `(1, 6)` broadcasts to `(4, 6)`."
+    },
+    {
+      "id": "vz-p4",
+      "kind": "code",
+      "prompt": "Write `moving_average(x, w)` returning the means of every length-`w` window of the 1-D array `x` (length `n - w + 1`). No Python loops: use `np.cumsum`.",
+      "starterCode": "import numpy as np\n\ndef moving_average(x, w):\n    pass\n",
+      "tests": "import numpy as np\nx = np.array([1., 2., 3., 4., 5., 6.])\nassert np.allclose(moving_average(x, 3), [2., 3., 4., 5.])\nassert np.allclose(moving_average(x, 1), x)\nrng = np.random.default_rng(4); z = rng.normal(size=50)\nassert np.allclose(moving_average(z, 7), [z[i:i+7].mean() for i in range(44)])\n",
+      "hints": [
+        "With `c` the cumulative sum and a leading 0, the sum of `x[i:i+w]` is `c[i+w] - c[i]`.",
+        "Prepend a 0 with `np.concatenate([[0.0], x])` before the cumsum."
+      ],
+      "solution": "```python\ndef moving_average(x, w):\n    c = np.cumsum(np.concatenate([[0.0], x]))\n    return (c[w:] - c[:-w]) / w\n```"
+    },
+    {
+      "id": "vz-p5",
+      "kind": "math",
+      "prompt": "The loop `for i in range(N): for j in range(N): S[i, j] = x[i] * x[j]` builds `S`. For `x = np.array([1, 2, 3, 4])`, what is `S[2, 3]`?",
+      "answer": {
+        "value": "12"
+      },
+      "hints": [
+        "$S_{ij} = x_i x_j$, the outer product."
+      ],
+      "solution": "$x_2 x_3 = 3 \\cdot 4 = 12$. The whole matrix is `x[:, None] * x[None, :]` or `np.outer(x, x)`."
+    },
+    {
+      "id": "vz-p6",
+      "kind": "code",
+      "prompt": "Write `count_within(points, center, r)` returning how many rows of `points` (shape `(N, 2)`) lie within distance `r` (inclusive) of `center` (shape `(2,)`). No loops.",
+      "starterCode": "import numpy as np\n\ndef count_within(points, center, r):\n    pass\n",
+      "tests": "import numpy as np\nP = np.array([[0, 0], [1, 0], [3, 4], [0.5, 0.5], [-1, -1]], dtype=float)\nassert count_within(P, np.array([0., 0.]), 1.0) == 3\nassert count_within(P, np.array([3., 4.]), 0.1) == 1\n",
+      "hints": [
+        "Subtract the centre (broadcasts), square, sum over the coordinate axis.",
+        "Count `True`s by summing the boolean array."
+      ],
+      "solution": "```python\ndef count_within(points, center, r):\n    d2 = ((points - center) ** 2).sum(axis=1)\n    return int((d2 <= r * r).sum())\n```"
+    }
+  ],
+  "reviewPool": [
+    {
+      "id": "vz-r1",
+      "kind": "code",
+      "prompt": "Vectorise: `def clip(x, lo, hi)` that returns `x` with values below `lo` set to `lo` and above `hi` set to `hi`. Don't use `np.clip`.",
+      "starterCode": "import numpy as np\n\ndef clip(x, lo, hi):\n    pass\n",
+      "tests": "import numpy as np\nassert np.array_equal(clip(np.array([-5, 0, 3, 9]), 0, 5), [0, 0, 3, 5])\n",
+      "hints": [
+        "`np.maximum` and `np.minimum` work elementwise and broadcast scalars."
+      ],
+      "solution": "```python\ndef clip(x, lo, hi):\n    return np.minimum(np.maximum(x, lo), hi)\n```"
+    },
+    {
+      "id": "vz-r2",
+      "kind": "code",
+      "prompt": "Write `binary_cross_entropy(p, y)` returning $-\\frac{1}{N}\\sum_i \\big[y_i \\log p_i + (1-y_i)\\log(1-p_i)\\big]$ for 1-D arrays. No loops.",
+      "starterCode": "import numpy as np\n\ndef binary_cross_entropy(p, y):\n    pass\n",
+      "tests": "import numpy as np\np = np.array([0.9, 0.2, 0.6]); y = np.array([1, 0, 1])\nref = -np.mean([np.log(0.9), np.log(0.8), np.log(0.6)])\nassert np.isclose(binary_cross_entropy(p, y), ref)\n",
+      "hints": [
+        "Translate the formula term by term; the sum over $i$ becomes a mean."
+      ],
+      "solution": "```python\ndef binary_cross_entropy(p, y):\n    return -np.mean(y * np.log(p) + (1 - y) * np.log(1 - p))\n```"
+    },
+    {
+      "id": "vz-r3",
+      "kind": "math",
+      "prompt": "`x = np.array([3, 1, 4, 1, 5])`. What is `np.cumsum(x)[-1] - np.cumsum(x)[1]`?",
+      "answer": {
+        "value": "10"
+      },
+      "hints": [
+        "`cumsum` gives running totals: `[3, 4, 8, 9, 14]`."
+      ],
+      "solution": "$14 - 4 = 10$, the sum of `x[2:]`."
+    },
+    {
+      "id": "vz-r4",
+      "kind": "math",
+      "prompt": "`x = np.array([-3, 2, -1, 4])`. What is `np.where(x > 0, x, 0).sum()`?",
+      "answer": {
+        "value": "6"
+      },
+      "hints": [
+        "Negative entries become 0."
+      ],
+      "solution": "`[0, 2, 0, 4]` sums to 6."
+    },
+    {
+      "id": "vz-r5",
+      "kind": "explanation",
+      "prompt": "Describe your general recipe for turning a double loop like `for i: for j: D[i, j] = f(a[i], b[j])` into NumPy, and say why it's faster.",
+      "rubric": [
+        "Write the formula with indices i and j",
+        "Give each index its own axis (a[:, None], b[None, :]) and broadcast",
+        "Sums over an index become reductions along that axis; ifs become np.where/masks",
+        "It's faster because the work runs in compiled code instead of the Python interpreter, one element at a time"
+      ],
+      "hints": [
+        "Think: indices become axes."
+      ]
+    },
+    {
+      "id": "vz-r6",
+      "kind": "math",
+      "prompt": "`y = np.array([1, 0, 2])` and `K = 4`. How many entries of the one-hot matrix `(y[:, None] == np.arange(K))` are `True`?",
+      "answer": {
+        "value": "3"
+      },
+      "hints": [
+        "Exactly one per row."
+      ],
+      "solution": "One per label: 3. The matrix has shape `(3, 4)`, so the other 9 are `False`."
+    }
+  ],
+  "selfExplanation": {
+    "prompt": "Pick a loop you might write in an ML project (a loss, distances, one-hot labels) and walk through vectorising it step by step. Explain why the vectorised version is faster.",
+    "rubric": [
+      "States the loop's computation as a formula with indices",
+      "Maps each index to an array axis and uses broadcasting where indices differ",
+      "Turns sums into reductions or conditions into np.where/masks",
+      "Gives a correct final NumPy expression",
+      "Explains the speed-up: compiled array operations instead of per-element Python"
+    ]
+  }
+}

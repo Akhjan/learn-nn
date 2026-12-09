@@ -14,7 +14,7 @@
       "number": 2,
       "track": "math",
       "title": "Linear algebra",
-      "summary": "Vectors, matrices, projections, eigen-things, SVD.",
+      "summary": "Vectors, matrices as maps, rank, projections, eigenvalues, SVD and PCA.",
       "anchorResource": "3Blue1Brown Essence of Linear Algebra + MIT 18.06",
       "anchorURL": "https://www.3blue1brown.com/topics/linear-algebra"
     },
@@ -110,6 +110,16 @@
       "lessonFile": "lesson-np-arrays"
     },
     {
+      "id": "py-np-indexing",
+      "stageID": "s1",
+      "title": "Indexing and masks",
+      "summary": "Slices, boolean masks and fancy indexing; views vs copies.",
+      "prerequisites": [
+        "py-np-arrays"
+      ],
+      "lessonFile": "lesson-np-indexing"
+    },
+    {
       "id": "py-np-broadcasting",
       "stageID": "s1",
       "title": "Broadcasting",
@@ -120,16 +130,6 @@
       "lessonFile": "lesson-np-broadcasting"
     },
     {
-      "id": "py-np-vectorize",
-      "stageID": "s1",
-      "title": "Vectorising loops",
-      "summary": "Replace Python loops with array expressions.",
-      "prerequisites": [
-        "py-np-broadcasting"
-      ],
-      "lessonFile": null
-    },
-    {
       "id": "py-np-reductions",
       "stageID": "s1",
       "title": "Reductions and axes",
@@ -137,7 +137,49 @@
       "prerequisites": [
         "py-np-arrays"
       ],
-      "lessonFile": null
+      "lessonFile": "lesson-np-reductions"
+    },
+    {
+      "id": "py-np-vectorize",
+      "stageID": "s1",
+      "title": "Vectorising loops",
+      "summary": "Replace Python loops with array expressions.",
+      "prerequisites": [
+        "py-np-broadcasting",
+        "py-np-reductions"
+      ],
+      "lessonFile": "lesson-np-vectorize"
+    },
+    {
+      "id": "py-np-axes",
+      "stageID": "s1",
+      "title": "Stacking and transposing",
+      "summary": "concatenate, stack, transpose, reshape; splitting attention heads.",
+      "prerequisites": [
+        "py-np-indexing"
+      ],
+      "lessonFile": "lesson-np-axes"
+    },
+    {
+      "id": "py-np-einsum",
+      "stageID": "s1",
+      "title": "Matmul and einsum",
+      "summary": "Batched @ and einsum notation for tensor contractions.",
+      "prerequisites": [
+        "py-np-axes",
+        "py-np-broadcasting"
+      ],
+      "lessonFile": "lesson-np-einsum"
+    },
+    {
+      "id": "py-np-stability",
+      "stageID": "s1",
+      "title": "Numerical stability",
+      "summary": "Overflow, stable softmax, logsumexp and cross-entropy.",
+      "prerequisites": [
+        "py-np-vectorize"
+      ],
+      "lessonFile": "lesson-np-stability"
     },
     {
       "id": "la-vectors",
@@ -147,7 +189,7 @@
       "prerequisites": [
         "py-np-arrays"
       ],
-      "lessonFile": null
+      "lessonFile": "lesson-la-vectors"
     },
     {
       "id": "la-matmul",
@@ -158,7 +200,81 @@
         "la-vectors",
         "py-np-broadcasting"
       ],
-      "lessonFile": null
+      "lessonFile": "lesson-la-matmul"
+    },
+    {
+      "id": "la-systems",
+      "stageID": "s2",
+      "title": "Linear systems and inverses",
+      "summary": "Gaussian elimination, pivots, inverses, solve vs inv.",
+      "prerequisites": [
+        "la-matmul"
+      ],
+      "lessonFile": "lesson-la-systems"
+    },
+    {
+      "id": "la-determinant",
+      "stageID": "s2",
+      "title": "Determinants",
+      "summary": "Volume scaling, singularity, det by elimination.",
+      "prerequisites": [
+        "la-systems"
+      ],
+      "lessonFile": "lesson-la-determinant"
+    },
+    {
+      "id": "la-rank",
+      "stageID": "s2",
+      "title": "Span, independence and rank",
+      "summary": "Column space, null space, rank–nullity, low-rank updates.",
+      "prerequisites": [
+        "la-systems"
+      ],
+      "lessonFile": "lesson-la-rank"
+    },
+    {
+      "id": "la-leastsquares",
+      "stageID": "s2",
+      "title": "Projections and least squares",
+      "summary": "Projecting onto a column space; normal equations; regression.",
+      "prerequisites": [
+        "la-rank",
+        "la-vectors"
+      ],
+      "lessonFile": "lesson-la-leastsquares"
+    },
+    {
+      "id": "la-eigen",
+      "stageID": "s2",
+      "title": "Eigenvalues and eigenvectors",
+      "summary": "Av = λv, diagonalisation, powers, symmetric matrices.",
+      "prerequisites": [
+        "la-determinant",
+        "la-rank"
+      ],
+      "lessonFile": "lesson-la-eigen"
+    },
+    {
+      "id": "la-svd",
+      "stageID": "s2",
+      "title": "Singular value decomposition",
+      "summary": "A = UΣVᵀ, singular values, best low-rank approximation.",
+      "prerequisites": [
+        "la-eigen",
+        "la-leastsquares"
+      ],
+      "lessonFile": "lesson-la-svd"
+    },
+    {
+      "id": "la-pca",
+      "stageID": "s2",
+      "title": "PCA",
+      "summary": "Principal components from the SVD; explained variance.",
+      "prerequisites": [
+        "la-svd",
+        "py-np-reductions"
+      ],
+      "lessonFile": "lesson-la-pca"
     }
   ]
 }

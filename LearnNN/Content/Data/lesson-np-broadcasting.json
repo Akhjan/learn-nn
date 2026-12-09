@@ -162,5 +162,23 @@
       "A correct working example and a correct failing example",
       "Connects to ML, e.g. adding a bias vector to every row of a batch"
     ]
-  }
+  },
+  "resources": [
+    {
+      "title": "NumPy user guide: Broadcasting",
+      "url": "https://numpy.org/doc/stable/user/basics.broadcasting.html",
+      "kind": "read"
+    },
+    {
+      "title": "Python for Data Analysis, appendix A.3: Broadcasting",
+      "url": "https://wesmckinney.com/book/advanced-numpy.html",
+      "kind": "read"
+    },
+    {
+      "title": "Tensor Puzzles (Sasha Rush)",
+      "url": "https://github.com/srush/Tensor-Puzzles",
+      "kind": "practice",
+      "note": "Built entirely on broadcasting."
+    }
+  ]
 }

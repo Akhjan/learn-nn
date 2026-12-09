@@ -153,5 +153,22 @@
       "-1 is inferred as total size divided by the product of the other lengths",
       "Default fill order is row-major (C order): last axis changes fastest"
     ]
-  }
+  },
+  "resources": [
+    {
+      "title": "Python for Data Analysis, ch. 4.1: The NumPy ndarray",
+      "url": "https://wesmckinney.com/book/numpy-basics.html",
+      "kind": "read"
+    },
+    {
+      "title": "CS231n Python/NumPy tutorial: Arrays",
+      "url": "https://cs231n.github.io/python-numpy-tutorial/",
+      "kind": "read"
+    },
+    {
+      "title": "100 NumPy exercises (MIT licence), #1 to #20",
+      "url": "https://github.com/rougier/numpy-100",
+      "kind": "practice"
+    }
+  ]
 }

@@ -36,6 +36,10 @@ First code run downloads Pyodide + NumPy (~15 MB) and needs internet once.
 Add a topic to `Content/Data/curriculum.json` (`prerequisites` drive the map), then a
 `lesson-<name>.json` matching the `Lesson` struct in `Content/ContentModels.swift`.
 File names must be unique across the folder (Xcode copies resources flat).
+Lessons from stage 1 and 2 onward are authored in `content-src/` (Python sources plus a
+validator that runs every code problem's reference solution against its tests); see
+`content-src/README.md`. A lesson's optional `resources` list links the matching book
+chapter, video or problem set, shown under "Go deeper" on the intro screen.
 
 ## Not built yet
 

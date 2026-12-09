@@ -1,0 +1,248 @@
+{
+  "topicID": "la-rank",
+  "masteryStreak": 3,
+  "resources": [
+    {
+      "title": "3Blue1Brown ch. 2: Linear combinations, span and basis vectors",
+      "url": "https://www.3blue1brown.com/lessons/span",
+      "kind": "watch",
+      "note": "Watch first."
+    },
+    {
+      "title": "MIT 18.06 lecture 6: Column space and nullspace",
+      "url": "https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-6-column-space-and-nullspace/",
+      "kind": "watch"
+    },
+    {
+      "title": "MIT 18.06 lecture 9: Independence, basis and dimension",
+      "url": "https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-9-independence-basis-and-dimension/",
+      "kind": "watch"
+    },
+    {
+      "title": "MIT 18.06 lecture 10: The four fundamental subspaces",
+      "url": "https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-10-the-four-fundamental-subspaces/",
+      "kind": "watch",
+      "note": "Optional depth."
+    },
+    {
+      "title": "Mathematics for Machine Learning, ch. 2.4–2.6: Vector spaces, independence, basis and rank",
+      "url": "https://mml-book.github.io/book/mml-book.pdf",
+      "kind": "read"
+    }
+  ],
+  "intro": "The **span** of some vectors is every combination $c_1 v_1 + \\dots + c_k v_k$ you can make from them. Two non-parallel vectors in $\\mathbb{R}^3$ span a plane.\n\nVectors are **linearly independent** if none of them is a combination of the others; equivalently, the only way to get $c_1 v_1 + \\dots + c_k v_k = 0$ is all $c_i = 0$. A **basis** of a space is an independent set that spans it, and the number of vectors in any basis is the space's **dimension**.\n\nFor a matrix $A$ ($m \\times n$):\n\n- The **column space** $C(A)$ is the span of the columns: every possible output $Ax$. $Ax = b$ is solvable exactly when $b \\in C(A)$.\n- The **null space** $N(A)$ is every $x$ with $Ax = 0$.\n- The **rank** $r$ is the number of pivots = the number of independent columns = $\\dim C(A)$.\n\nThe **rank–nullity theorem** ties them together:\n\n$$\\text{rank}(A) + \\dim N(A) = n \\quad (\\text{the number of columns})$$\n\nLow rank matters in ML: a weight update $\\Delta W = BA$ with $B$ of shape $d\\times r$ and $A$ of shape $r \\times d$ has rank at most $r$, which is the idea behind LoRA fine-tuning.",
+  "workedExample": {
+    "title": "Finding rank and null space",
+    "problem": "Find the rank and null space of $A = \\begin{pmatrix} 1 & 2 & 3 \\\\ 2 & 4 & 7 \\end{pmatrix}$.",
+    "steps": [
+      "Eliminate: row 2 minus $2\\times$ row 1 gives $(0, 0, 1)$. So $U = \\begin{pmatrix} 1 & 2 & 3 \\\\ 0 & 0 & 1\\end{pmatrix}$.",
+      "Pivots are in columns 1 and 3, so the rank is 2. Column 2 is a **free** column: it equals $2\\times$ column 1.",
+      "Set the free variable $x_2 = 1$. Row 2 gives $x_3 = 0$; row 1 gives $x_1 + 2 = 0$, so $x_1 = -2$.",
+      "The null space is the line through $(-2, 1, 0)$. Check rank–nullity: $2 + 1 = 3$ columns. ✓"
+    ]
+  },
+  "fadedExample": {
+    "title": "Are these vectors independent?",
+    "problem": "Are $v_1 = (1, 0, 1)$, $v_2 = (0, 1, 1)$, $v_3 = (1, 1, 2)$ independent?",
+    "steps": [
+      {
+        "text": "Look for a combination that gives zero. Notice $v_1 + v_2 = (1, 1, 2)$."
+      },
+      {
+        "text": "So $v_1 + v_2 - v_3 = 0$. Are the vectors independent? (`yes`/`no`)",
+        "blank": {
+          "value": "no"
+        }
+      },
+      {
+        "text": "The rank of the matrix with these columns is:",
+        "blank": {
+          "value": "2"
+        }
+      },
+      {
+        "text": "By rank–nullity, the null space of that $3\\times3$ matrix has dimension:",
+        "blank": {
+          "value": "1"
+        }
+      },
+      {
+        "text": "The null space is spanned by $(1, 1, -1)$, the coefficients of the dependency. The three vectors span only a plane."
+      }
+    ]
+  },
+  "practice": [
+    {
+      "id": "rk-p1",
+      "kind": "math",
+      "prompt": "What is the rank of $\\begin{pmatrix} 1 & 2 \\\\ 2 & 4 \\end{pmatrix}$?",
+      "answer": {
+        "value": "1"
+      },
+      "hints": [
+        "Is one row a multiple of the other?"
+      ],
+      "solution": "Row 2 = 2 × row 1: rank 1."
+    },
+    {
+      "id": "rk-p2",
+      "kind": "math",
+      "prompt": "A $5 \\times 8$ matrix has rank 5. What is the dimension of its null space?",
+      "answer": {
+        "value": "3"
+      },
+      "hints": [
+        "Rank–nullity uses the number of columns."
+      ],
+      "solution": "$8 - 5 = 3$."
+    },
+    {
+      "id": "rk-p3",
+      "kind": "math",
+      "prompt": "What's the largest possible rank of a $4 \\times 10$ matrix?",
+      "answer": {
+        "value": "4"
+      },
+      "hints": [
+        "Rank can't exceed the number of rows or columns."
+      ],
+      "solution": "$\\min(4, 10) = 4$."
+    },
+    {
+      "id": "rk-p4",
+      "kind": "math",
+      "prompt": "Is $(1, 2, 3)$ in the span of $(1, 0, 1)$ and $(0, 1, 1)$? Answer `yes` or `no`.",
+      "answer": {
+        "value": "yes"
+      },
+      "hints": [
+        "Try $a(1,0,1) + b(0,1,1)$; the first two entries force $a$ and $b$."
+      ],
+      "solution": "$a = 1, b = 2$ gives $(1, 2, 3)$. Yes."
+    },
+    {
+      "id": "rk-p5",
+      "kind": "math",
+      "prompt": "$u$ is a nonzero column vector in $\\mathbb{R}^5$ and $v$ a nonzero vector in $\\mathbb{R}^7$. What is the rank of the outer product $uv^\\top$?",
+      "answer": {
+        "value": "1"
+      },
+      "hints": [
+        "Every column of $uv^\\top$ is a multiple of $u$."
+      ],
+      "solution": "All columns are multiples of $u$: rank 1."
+    },
+    {
+      "id": "rk-p6",
+      "kind": "code",
+      "prompt": "Write `lora_params(d, r)` returning how many parameters a rank-`r` update $\\Delta W = BA$ of a `d × d` weight uses ($B$ is `d × r`, $A$ is `r × d`), and `lora_rank_check(B, A)` returning the rank of `B @ A` using `np.linalg.matrix_rank`.",
+      "starterCode": "import numpy as np\n\ndef lora_params(d, r):\n    pass\n\ndef lora_rank_check(B, A):\n    pass\n",
+      "tests": "import numpy as np\nassert lora_params(4096, 8) == 65536\nrng = np.random.default_rng(9)\nB = rng.normal(size=(50, 3)); A = rng.normal(size=(3, 50))\nassert lora_rank_check(B, A) == 3\n",
+      "hints": [
+        "Count the entries of $B$ and $A$.",
+        "A product's rank is at most the smallest inner dimension."
+      ],
+      "solution": "```python\ndef lora_params(d, r):\n    return 2 * d * r\n\ndef lora_rank_check(B, A):\n    return int(np.linalg.matrix_rank(B @ A))\n```\n\nA full 4096 × 4096 update has about 16.8 million parameters; rank 8 needs 65,536."
+    },
+    {
+      "id": "rk-p7",
+      "kind": "explanation",
+      "prompt": "Explain the column space of $A$ and why $Ax = b$ has a solution exactly when $b$ is in it.",
+      "rubric": [
+        "Column space = all linear combinations of A's columns",
+        "Ax is the combination of columns with weights x",
+        "So the outputs Ax are exactly the column space",
+        "A solution exists iff b is one of those outputs"
+      ],
+      "hints": [
+        "What does $Ax$ look like in the column picture?"
+      ]
+    }
+  ],
+  "reviewPool": [
+    {
+      "id": "rk-r1",
+      "kind": "math",
+      "prompt": "Rank of the $3\\times 3$ identity matrix?",
+      "answer": {
+        "value": "3"
+      },
+      "hints": [
+        "Count pivots."
+      ],
+      "solution": "3."
+    },
+    {
+      "id": "rk-r2",
+      "kind": "math",
+      "prompt": "A $6\\times 4$ matrix has a 2-dimensional null space. What is its rank?",
+      "answer": {
+        "value": "2"
+      },
+      "hints": [
+        "rank + nullity = number of columns."
+      ],
+      "solution": "$4 - 2 = 2$."
+    },
+    {
+      "id": "rk-r3",
+      "kind": "math",
+      "prompt": "How many vectors are in a basis of $\\mathbb{R}^5$?",
+      "answer": {
+        "value": "5"
+      },
+      "hints": [
+        "That's the dimension."
+      ],
+      "solution": "5."
+    },
+    {
+      "id": "rk-r4",
+      "kind": "math",
+      "prompt": "Can 4 vectors in $\\mathbb{R}^3$ be independent? Answer `yes` or `no`.",
+      "answer": {
+        "value": "no"
+      },
+      "hints": [
+        "At most 3 pivots fit in 3 rows."
+      ],
+      "solution": "No: rank ≤ 3, so at least one is a combination of the others."
+    },
+    {
+      "id": "rk-r5",
+      "kind": "code",
+      "prompt": "Write `null_vector(A)` returning a nonzero vector `x` with `A @ x ≈ 0`, for a matrix with a 1-dimensional null space. Hint: use `np.linalg.svd` and take the last right-singular vector.",
+      "starterCode": "import numpy as np\n\ndef null_vector(A):\n    pass\n",
+      "tests": "import numpy as np\nA = np.array([[1., 2., 3.], [2., 4., 7.]])\nx = null_vector(A)\nassert np.linalg.norm(x) > 1e-6\nassert np.allclose(A @ x, 0, atol=1e-9)\nassert np.allclose(x / x[1], [-2, 1, 0], atol=1e-9)\n",
+      "hints": [
+        "`np.linalg.svd(A)` returns `U, S, Vt`; rows of `Vt` are right-singular vectors.",
+        "The last row of `Vt` corresponds to singular value 0 here."
+      ],
+      "solution": "```python\ndef null_vector(A):\n    _, _, Vt = np.linalg.svd(A)\n    return Vt[-1]\n```"
+    },
+    {
+      "id": "rk-r6",
+      "kind": "explanation",
+      "prompt": "State the rank–nullity theorem and explain it intuitively using pivot and free variables.",
+      "rubric": [
+        "rank(A) + dim N(A) = number of columns n",
+        "Each column is either a pivot column or a free column",
+        "Rank counts pivot columns",
+        "Each free variable gives one independent null-space vector"
+      ],
+      "hints": [
+        "Sort the columns into two kinds."
+      ]
+    }
+  ],
+  "selfExplanation": {
+    "prompt": "Explain span, linear independence and rank, and connect them with rank–nullity. Then explain why a low-rank weight update (like LoRA) saves parameters.",
+    "rubric": [
+      "Span: all combinations; independence: no vector is a combination of the others",
+      "Rank = number of independent columns = dimension of the column space",
+      "rank + nullity = number of columns",
+      "A product BA with inner size r has rank at most r",
+      "Storing B and A costs 2dr numbers instead of d²"
+    ]
+  }
+}

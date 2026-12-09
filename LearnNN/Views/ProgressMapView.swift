@@ -116,6 +116,8 @@ struct MapNode: Identifiable {
     let note: String
     let ring: Int
     var angle: Double = 0
+    /// Extra radius (as a fraction of the web) so neighbours on a crowded ring zig-zag instead of overlapping.
+    var lift: CGFloat = 0
 }
 
 struct MapEdge: Identifiable {
@@ -181,6 +183,7 @@ struct MapGraph {
             let offset = ring.isMultiple(of: 2) ? 0 : step / 2
             for (k, i) in indices.enumerated() {
                 built[i].angle = -90 + offset + Double(k) * step
+                if indices.count > 6 && ring < 3 && !k.isMultiple(of: 2) { built[i].lift = 0.09 }
             }
         }
         let known = Set(built.map(\.id) + [MapGraph.startID])
@@ -230,7 +233,7 @@ private struct WebGraphView: View {
     let selectedID: String?
     let onSelect: (String) -> Void
 
-    private static let ringFractions: [CGFloat] = [0.30, 0.56, 0.80, 1.0]
+    private static let ringFractions: [CGFloat] = [0.32, 0.60, 0.84, 1.0]
 
     var body: some View {
         GeometryReader { geo in
@@ -275,7 +278,7 @@ private struct WebGraphView: View {
     private func positions(center: CGPoint, radius: CGFloat) -> [String: CGPoint] {
         var out: [String: CGPoint] = [MapGraph.startID: center]
         for node in graph.nodes {
-            let r = radius * Self.ringFractions[min(node.ring, Self.ringFractions.count - 1)]
+            let r = radius * (Self.ringFractions[min(node.ring, Self.ringFractions.count - 1)] + node.lift)
             let a = node.angle * .pi / 180
             out[node.id] = CGPoint(x: center.x + r * cos(a), y: center.y + r * sin(a))
         }

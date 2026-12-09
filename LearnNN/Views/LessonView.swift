@@ -74,6 +74,9 @@ struct LessonView: View {
     private var intro: some View {
         VStack(alignment: .leading, spacing: 16) {
             MarkdownMathView(markdown: lesson.intro)
+            if let resources = lesson.resources, !resources.isEmpty {
+                ResourceList(resources: resources)
+            }
             Button("Start") { phase = .worked }.buttonStyle(.primary)
         }
     }
@@ -276,6 +279,61 @@ private struct PhaseBar: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Step \(current.rawValue + 1) of \(LessonView.Phase.allCases.count): \(current.title)")
+    }
+}
+
+/// "Go deeper" links: the matching book chapter, video or problem set.
+private struct ResourceList: View {
+    let resources: [ResourceLink]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Eyebrow("Go deeper")
+            ForEach(resources, id: \.self) { r in
+                if let url = URL(string: r.url) {
+                    Link(destination: url) {
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: icon(r.kind))
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Theme.accentText)
+                                .frame(width: 22, height: 22)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(r.title)
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(Theme.text)
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                if let note = r.note {
+                                    Text(note).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                                        .multilineTextAlignment(.leading)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "arrow.up.right").font(.system(size: 12)).foregroundStyle(Theme.faint)
+                        }
+                        .card(fill: Theme.surface, stroke: Theme.border, radius: 14, padding: 12)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(label(r.kind)): \(r.title)")
+                }
+            }
+        }
+    }
+
+    private func icon(_ kind: String?) -> String {
+        switch kind {
+        case "watch": "play.rectangle.fill"
+        case "practice": "pencil.and.list.clipboard"
+        default: "book.fill"
+        }
+    }
+
+    private func label(_ kind: String?) -> String {
+        switch kind {
+        case "watch": "Watch"
+        case "practice": "Practice"
+        default: "Read"
+        }
     }
 }
 

@@ -37,6 +37,15 @@ struct Lesson: Codable {
     var selfExplanation: ExplainPrompt
     /// Consecutive correct answers needed to pass the practice phase.
     var masteryStreak: Int?
+    /// Chapters, videos and problem sets to go with the lesson (linked, never copied).
+    var resources: [ResourceLink]?
+}
+
+struct ResourceLink: Codable, Hashable {
+    var title: String
+    var url: String
+    var kind: String?           // "read", "watch", "practice"
+    var note: String?
 }
 
 struct WorkedExample: Codable {
