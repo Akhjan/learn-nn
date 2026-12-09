@@ -9,7 +9,7 @@ Single user, no backend.
 |---|---|---|
 | UI | SwiftUI, one multiplatform target (iPhone, iPad, Mac) | `LearnNN/Views` |
 | Storage | SwiftData: topic progress, FSRS cards, attempts, self-explanations | `LearnNN/Models/StudyModels.swift` |
-| Sync | CloudKit via SwiftData (`iCloud.ax74n.LearnNN`), falls back to local if unavailable | `Persistence.makeContainer()` |
+| Sync | Local-only for now (free Personal Team can't sign iCloud). CloudKit via SwiftData (`iCloud.ax74n.LearnNN`) is behind `Persistence.iCloudSyncEnabled` | `Persistence.makeContainer()` |
 | Content | Bundled JSON (Markdown + LaTeX fields): curriculum graph + one file per lesson | `LearnNN/Content/Data` |
 | Math rendering | marked + KaTeX in a WKWebView (from jsDelivr, cached) | `Views/MarkdownMathView.swift` |
 | Spaced repetition | FSRS-5 on device, ratings derived from correctness + hint use | `Scheduling/FSRS.swift` |
@@ -24,8 +24,13 @@ self-check), then the topic is mastered and gets an FSRS card.
 ## Build
 
 1. Open `LearnNN.xcodeproj` in Xcode 26.
-2. Signing & Capabilities: team is preset; check the iCloud container `iCloud.ax74n.LearnNN`
-   exists (Xcode creates it on first signed build) and Push Notifications is on.
+2. Signing & Capabilities: pick your team. No iCloud or Push capability is needed: progress is
+   stored on each device for now, so a free Personal Team can sign it (free-team installs
+   expire after 7 days; rerun from Xcode). To turn iCloud sync back on with a paid Apple
+   Developer account, set `Persistence.iCloudSyncEnabled = true` in
+   `Models/StudyModels.swift`, add the iCloud capability with CloudKit container
+   `iCloud.ax74n.LearnNN` and the Push Notifications capability, and add Background Modes →
+   Remote notifications (see the comment on `iCloudSyncEnabled` for the exact keys).
 3. Run on "My Mac" or an iPhone simulator.
 4. Settings tab: paste an Anthropic API key to turn on the AI tutor (optional).
 

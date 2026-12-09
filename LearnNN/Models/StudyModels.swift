@@ -95,20 +95,32 @@ final class SelfExplanation {
 enum Persistence {
     static let schema = Schema([TopicProgress.self, ReviewCard.self, AttemptLog.self, SelfExplanation.self, FeedCardState.self])
 
-    /// Uses CloudKit (iCloud container from the entitlements) when signing allows it,
-    /// otherwise falls back to a local-only store so the app always launches.
+    /// iCloud sync is off while the app is signed with a free Personal Team, which can't
+    /// use the iCloud or Push Notifications capabilities. To turn it back on with a paid
+    /// Apple Developer account: set this to true, restore the three entitlement keys in
+    /// LearnNN.entitlements (com.apple.developer.icloud-container-identifiers =
+    /// [iCloud.ax74n.LearnNN], com.apple.developer.icloud-services = [CloudKit],
+    /// aps-environment = development), and add UIBackgroundModes = [remote-notification]
+    /// back to Info.plist.
+    static let iCloudSyncEnabled = false
+
+    /// With sync enabled, uses CloudKit (iCloud container from the entitlements) when
+    /// signing allows it and falls back to a local-only store so the app always launches.
+    /// With sync disabled, always uses the local store on this device.
     static func makeContainer() -> ModelContainer {
-        do {
-            let cloud = ModelConfiguration(schema: schema, cloudKitDatabase: .automatic)
-            return try ModelContainer(for: schema, configurations: cloud)
-        } catch {
-            print("CloudKit store unavailable, using local store: \(error)")
-            let local = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
+        if iCloudSyncEnabled {
             do {
-                return try ModelContainer(for: schema, configurations: local)
+                let cloud = ModelConfiguration(schema: schema, cloudKitDatabase: .automatic)
+                return try ModelContainer(for: schema, configurations: cloud)
             } catch {
-                fatalError("Could not create local store: \(error)")
+                print("CloudKit store unavailable, using local store: \(error)")
             }
+        }
+        let local = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
+        do {
+            return try ModelContainer(for: schema, configurations: local)
+        } catch {
+            fatalError("Could not create local store: \(error)")
         }
     }
 }
