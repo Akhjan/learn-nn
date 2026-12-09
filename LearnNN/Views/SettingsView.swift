@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var saved = false
     @AppStorage(ClaudeTutor.modelDefaultsKey) private var model = ClaudeTutor.defaultModel
     @AppStorage(SettingsKeys.desiredRetentionKey) private var retention = 0.9
+    @AppStorage(FeedAI.enabledKey) private var feedAICards = false
 
     var body: some View {
         Form {
@@ -50,6 +51,15 @@ struct SettingsView: View {
                 Text("Spaced repetition (FSRS)")
             } footer: {
                 Text("Higher means more frequent reviews. 90% is the usual sweet spot.")
+            }
+            .listRowBackground(Theme.surface)
+
+            Section {
+                Toggle("Fresh AI cards in the feed", isOn: $feedAICards).tint(Theme.accent)
+            } header: {
+                Text("Feed")
+            } footer: {
+                Text("When you've seen most built-in cards for your current topic, the tutor writes about 8 new ones from that lesson. Uses your API key, at most one batch per topic every 12 hours.")
             }
             .listRowBackground(Theme.surface)
 

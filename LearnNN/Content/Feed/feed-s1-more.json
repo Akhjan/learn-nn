@@ -1,0 +1,1046 @@
+{
+  "cards": [
+    {
+      "id": "np-dtype-default",
+      "kind": "tidbit",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "Default floats are 64-bit, GPUs prefer 32",
+      "body": "`np.zeros(3)` gives float64. PyTorch defaults to float32, and models often train in 16-bit. Halving the bits halves memory, which is a big reason large models fit at all."
+    },
+    {
+      "id": "np-q-dtype-int-div",
+      "kind": "quiz",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "What is the dtype of the result?",
+      "code": "np.array([1, 2]) / 2",
+      "options": [
+        "int64",
+        "float64",
+        "int32",
+        "object"
+      ],
+      "answer": 1,
+      "explanation": "True division `/` always returns floats, so `np.array([1, 2]) / 2` is **float64** `[0.5, 1.0]`. Use `//` for integer division."
+    },
+    {
+      "id": "np-q-size",
+      "kind": "quiz",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "What is x.size?",
+      "code": "x = np.ones((2, 3, 4))",
+      "options": [
+        "3",
+        "24",
+        "9",
+        "(2, 3, 4)"
+      ],
+      "answer": 1,
+      "explanation": "`size` is the total number of elements: 2 × 3 × 4 = **24**."
+    },
+    {
+      "id": "np-arange-vs-linspace",
+      "kind": "code",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "arange counts by step, linspace counts by points",
+      "body": "`np.arange(0, 1, 0.25)` → `[0, .25, .5, .75]` (end excluded). `np.linspace(0, 1, 5)` → 5 evenly spaced points **including** 1. Use linspace with floats, because float steps in arange can give an off-by-one length."
+    },
+    {
+      "id": "np-q-linspace",
+      "kind": "quiz",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "How many numbers?",
+      "code": "np.linspace(0, 1, 11)",
+      "options": [
+        "10",
+        "11",
+        "9",
+        "depends on dtype"
+      ],
+      "answer": 1,
+      "explanation": "linspace includes both ends, so 0 to 1 in steps of 0.1 needs **11** points."
+    },
+    {
+      "id": "np-q-shape-1d",
+      "kind": "quiz",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "Shape of np.array([1, 2, 3])?",
+      "options": [
+        "(1, 3)",
+        "(3, 1)",
+        "(3,)",
+        "(3)"
+      ],
+      "answer": 2,
+      "explanation": "A 1-D array has a one-element shape tuple, **(3,)**. It is neither a row nor a column until you reshape it."
+    },
+    {
+      "id": "np-row-vs-col",
+      "kind": "myth",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "(3,) is not (1, 3) is not (3, 1)",
+      "body": "A 1-D array has no orientation. A row `(1, 3)` and a column `(3, 1)` broadcast very differently. Many silent bugs come from a `(n,)` meeting an `(n, 1)` and turning into an `(n, n)` matrix."
+    },
+    {
+      "id": "np-q-n-n-trap",
+      "kind": "quiz",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "Shape of a - b?",
+      "code": "a = np.zeros(5)\nb = np.zeros((5, 1))",
+      "options": [
+        "(5,)",
+        "(5, 1)",
+        "(5, 5)",
+        "error"
+      ],
+      "answer": 2,
+      "explanation": "`(5,)` vs `(5, 1)`: pad to `(1, 5)` vs `(5, 1)`, which broadcasts to **(5, 5)**. This is the classic silent bug when labels are a column and predictions are flat."
+    },
+    {
+      "id": "np-zeros-like",
+      "kind": "code",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "zeros_like copies shape and dtype",
+      "body": "`np.zeros_like(W)` makes an array of zeros with exactly W's shape and dtype. It is the standard way to start a gradient accumulator for a weight."
+    },
+    {
+      "id": "np-q-reshape-order",
+      "kind": "quiz",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "What is b[0]?",
+      "code": "b = np.arange(6).reshape(2, 3)",
+      "options": [
+        "[0 1 2]",
+        "[0 3]",
+        "[0 2 4]",
+        "[0 1]"
+      ],
+      "answer": 0,
+      "explanation": "reshape fills row by row (C order), so `arange(6).reshape(2, 3)` has first row **[0 1 2]**."
+    },
+    {
+      "id": "np-memory-contiguous",
+      "kind": "tidbit",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "Why .T then .reshape can copy",
+      "body": "reshape is free only if the data is already laid out in the new order. After a transpose it usually is not, so NumPy quietly makes a copy. In PyTorch, `.view()` refuses and asks you to call `.contiguous()` first."
+    },
+    {
+      "id": "np-q-flatten-ravel",
+      "kind": "quiz",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "Which one always returns a copy?",
+      "options": [
+        "ravel()",
+        "flatten()",
+        "reshape(-1)",
+        ".T"
+      ],
+      "answer": 1,
+      "explanation": "`flatten()` always copies. `ravel()` and `reshape(-1)` return a view when they can."
+    },
+    {
+      "id": "np-neg-index",
+      "kind": "code",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "Negative indices count from the end",
+      "body": "`x[-1]` is the last element, `x[-2:]` the last two. In ML code, `x[..., -1]` grabs the last feature or the last time step of every example."
+    },
+    {
+      "id": "np-q-slice-step",
+      "kind": "quiz",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "What does this give?",
+      "code": "np.arange(8)[0:6:2]",
+      "options": [
+        "[0 2 4]",
+        "[0 2 4 6]",
+        "[2 4 6]",
+        "[0 1 2]"
+      ],
+      "answer": 0,
+      "explanation": "`start:stop:step` with stop excluded: 0, 2, 4. 6 is not included because the stop is 6."
+    },
+    {
+      "id": "np-q-reverse",
+      "kind": "quiz",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "What does x[::-1] do?",
+      "options": [
+        "Removes the last item",
+        "Reverses x",
+        "Returns a copy of x",
+        "Error"
+      ],
+      "answer": 1,
+      "explanation": "A step of −1 walks backwards, so it **reverses** x. It is also a view, not a copy."
+    },
+    {
+      "id": "np-q-2d-index",
+      "kind": "quiz",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "What is a[1, 2]?",
+      "code": "a = np.arange(9).reshape(3, 3)",
+      "options": [
+        "5",
+        "6",
+        "7",
+        "2"
+      ],
+      "answer": 0,
+      "explanation": "Row 1 is `[3 4 5]`, column 2 of that row is **5**."
+    },
+    {
+      "id": "np-q-col-slice",
+      "kind": "quiz",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "Shape of a[:, 1]?",
+      "code": "a = np.zeros((3, 4))",
+      "options": [
+        "(3, 1)",
+        "(3,)",
+        "(1, 3)",
+        "(1,)"
+      ],
+      "answer": 1,
+      "explanation": "An integer index removes that axis, so you get a 1-D **(3,)**. Use `a[:, 1:2]` or `a[:, [1]]` to keep it as a column `(3, 1)`."
+    },
+    {
+      "id": "np-ellipsis",
+      "kind": "code",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "... means \"all the axes in between\"",
+      "body": "`x[..., 0]` takes index 0 of the **last** axis whatever the rank. It works on a single image `(H, W, C)` or a batch `(N, H, W, C)` without changing the code."
+    },
+    {
+      "id": "np-q-bool-shape",
+      "kind": "quiz",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "Shape of x[x > 0]?",
+      "options": [
+        "Same as x",
+        "1-D",
+        "(n, 1)",
+        "Boolean"
+      ],
+      "answer": 1,
+      "explanation": "Boolean masking pulls out the matching elements into a flat **1-D** array, since the number kept can be anything."
+    },
+    {
+      "id": "np-fancy-pairs",
+      "kind": "code",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "Two index arrays pick pairs, not a grid",
+      "body": "`a[[0, 1], [2, 3]]` picks `a[0, 2]` and `a[1, 3]`, i.e. two elements. This is how you grab the probability of the correct class for every example: `probs[np.arange(N), labels]`."
+    },
+    {
+      "id": "np-q-fancy-pairs",
+      "kind": "quiz",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "How many elements does this return?",
+      "code": "a = np.arange(12).reshape(3, 4)\na[[0, 2], [1, 0]]",
+      "options": [
+        "2",
+        "4",
+        "1",
+        "6"
+      ],
+      "answer": 0,
+      "explanation": "Paired index arrays select element-by-element pairs: `a[0, 1]` and `a[2, 0]`. That is **2** elements, not a 2 × 2 block."
+    },
+    {
+      "id": "np-q-mask-assign",
+      "kind": "quiz",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "What is x after this?",
+      "code": "x = np.array([1, 2, 3, 4])\nx[x % 2 == 0] = 0",
+      "options": [
+        "[0 2 0 4]",
+        "[1 0 3 0]",
+        "[0 0 0 0]",
+        "[1 2 3 4]"
+      ],
+      "answer": 1,
+      "explanation": "The mask is True at the even numbers 2 and 4, and those get set to 0: **[1 0 3 0]**. Masked assignment edits in place."
+    },
+    {
+      "id": "np-take-along",
+      "kind": "code",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "Cross-entropy is one fancy index",
+      "body": "Given log-probs `(N, C)` and integer labels `(N,)`, the loss is `-logp[np.arange(N), labels].mean()`. One index picks the right class per row, no loop."
+    },
+    {
+      "id": "np-q-and-mask",
+      "kind": "quiz",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "Which line works?",
+      "options": [
+        "x[x > 0 and x < 5]",
+        "x[(x > 0) & (x < 5)]",
+        "x[x > 0 & x < 5]",
+        "x[0 < x < 5]"
+      ],
+      "answer": 1,
+      "explanation": "Use `&` with parentheses. Python's `and` cannot handle arrays, and `&` binds tighter than `>`, so the parentheses are required."
+    },
+    {
+      "id": "np-q-bc-scalar",
+      "kind": "quiz",
+      "topicID": "py-np-broadcasting",
+      "stageID": "s1",
+      "title": "Shape of np.ones((2, 3)) + 5?",
+      "options": [
+        "(2, 3)",
+        "(1,)",
+        "error",
+        "(2, 3, 1)"
+      ],
+      "answer": 0,
+      "explanation": "A scalar has shape `()` and broadcasts against anything, so the result keeps **(2, 3)**."
+    },
+    {
+      "id": "np-q-bc-col-row",
+      "kind": "quiz",
+      "topicID": "py-np-broadcasting",
+      "stageID": "s1",
+      "title": "Shape of np.ones((4, 1)) * np.ones((1, 7))?",
+      "options": [
+        "(4, 7)",
+        "(4, 1)",
+        "(1, 7)",
+        "error"
+      ],
+      "answer": 0,
+      "explanation": "Each axis has a 1 on one side, so both stretch: **(4, 7)**. It is an outer product."
+    },
+    {
+      "id": "np-q-bc-batch-bias",
+      "kind": "quiz",
+      "topicID": "py-np-broadcasting",
+      "stageID": "s1",
+      "title": "Will Z + b broadcast?",
+      "code": "Z = np.zeros((64, 128))  # batch, features\nb = np.zeros(128)",
+      "options": [
+        "Yes, to (64, 128)",
+        "No, error",
+        "Yes, to (128, 64)",
+        "Only with keepdims"
+      ],
+      "answer": 0,
+      "explanation": "`(64, 128)` vs `(128,)`: align right, 128 = 128, so the bias is added to every row. This is how every linear layer adds its bias."
+    },
+    {
+      "id": "np-q-bc-image",
+      "kind": "quiz",
+      "topicID": "py-np-broadcasting",
+      "stageID": "s1",
+      "title": "Normalising an image batch: does it broadcast?",
+      "code": "imgs = np.zeros((32, 224, 224, 3))\nmean = np.array([0.485, 0.456, 0.406])\nimgs - mean",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "answer": 0,
+      "explanation": "`(32, 224, 224, 3)` vs `(3,)` lines up with the channel axis, so each channel gets its own mean subtracted."
+    },
+    {
+      "id": "np-q-bc-channel-first",
+      "kind": "quiz",
+      "topicID": "py-np-broadcasting",
+      "stageID": "s1",
+      "title": "Same thing, channels first. Does it broadcast?",
+      "code": "imgs = np.zeros((32, 3, 224, 224))\nmean = np.zeros(3)\nimgs - mean",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "answer": 1,
+      "explanation": "`(32, 3, 224, 224)` vs `(3,)` lines up 3 with the **last** axis (224), so it fails. Use `mean[:, None, None]` to get `(3, 1, 1)`."
+    },
+    {
+      "id": "np-bc-no-copy",
+      "kind": "tidbit",
+      "topicID": "py-np-broadcasting",
+      "stageID": "s1",
+      "title": "Broadcasting never copies the small array",
+      "body": "A stretched axis gets a stride of 0, so NumPy reads the same numbers again and again. `np.broadcast_to(x, big_shape)` shows this: huge shape, no new memory."
+    },
+    {
+      "id": "np-q-bc-outer-sum",
+      "kind": "quiz",
+      "topicID": "py-np-broadcasting",
+      "stageID": "s1",
+      "title": "What is a[:, None] + b at [1, 2]?",
+      "code": "a = np.array([1, 2, 3])\nb = np.array([0, 10, 20])",
+      "options": [
+        "12",
+        "22",
+        "21",
+        "13"
+      ],
+      "answer": 1,
+      "explanation": "Entry (i, j) is `a[i] + b[j]`, so it is `a[1] + b[2]` = 2 + 20 = **22**."
+    },
+    {
+      "id": "np-bc-distance",
+      "kind": "code",
+      "topicID": "py-np-broadcasting",
+      "stageID": "s1",
+      "title": "All pairwise distances, no loops",
+      "body": "With points `X (n, d)` and `Y (m, d)`: `((X[:, None, :] - Y[None, :, :])**2).sum(-1)` gives the `(n, m)` table of squared distances. This is the core of k-nearest neighbours."
+    },
+    {
+      "id": "np-q-axis1",
+      "kind": "quiz",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "What does this print?",
+      "code": "a = np.arange(6).reshape(2, 3)\nprint(a.sum(axis=1))",
+      "options": [
+        "[3 5 7]",
+        "[ 3 12]",
+        "[0 3]",
+        "15"
+      ],
+      "answer": 1,
+      "explanation": "axis=1 collapses the columns, so you sum each row: 0+1+2 = 3, 3+4+5 = 12."
+    },
+    {
+      "id": "np-q-max-axis",
+      "kind": "quiz",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "Shape of x.max(axis=-1)?",
+      "code": "x = np.zeros((10, 20, 30))",
+      "options": [
+        "(10, 20)",
+        "(10, 30)",
+        "(20, 30)",
+        "(10,)"
+      ],
+      "answer": 0,
+      "explanation": "axis=-1 is the last axis (30), and it disappears, leaving **(10, 20)**."
+    },
+    {
+      "id": "np-q-argmax",
+      "kind": "quiz",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "What does argmax return here?",
+      "code": "x = np.array([[1, 4, 9], [5, 2, 3]])\nx.argmax(axis=1)",
+      "options": [
+        "[2 0]",
+        "[9 5]",
+        "2",
+        "[0 2]"
+      ],
+      "answer": 0,
+      "explanation": "Row 0 `[1, 4, 9]` has its max at index 2. Row 1 `[5, 2, 3]` has it at index 0. So **[2 0]**."
+    },
+    {
+      "id": "np-mean-of-bool",
+      "kind": "code",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "The mean of a boolean array is a fraction",
+      "body": "True counts as 1 and False as 0, so `(preds == y).mean()` is accuracy and `(x > 0).mean()` is the fraction positive. It is a one-line metric."
+    },
+    {
+      "id": "np-q-cumsum",
+      "kind": "quiz",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "What is np.cumsum([1, 2, 3, 4])?",
+      "options": [
+        "10",
+        "[1 3 6 10]",
+        "[1 2 3 4]",
+        "[10 9 7 4]"
+      ],
+      "answer": 1,
+      "explanation": "A running total: 1, 1+2, 1+2+3, 1+2+3+4 = **[1 3 6 10]**. Unlike sum, it keeps the shape."
+    },
+    {
+      "id": "np-q-var",
+      "kind": "quiz",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "np.var([1, 3]) = ?",
+      "options": [
+        "2",
+        "1",
+        "4",
+        "0.5"
+      ],
+      "answer": 1,
+      "explanation": "Mean is 2. Squared deviations are 1 and 1, and their mean is **1**. NumPy divides by n by default (ddof=0)."
+    },
+    {
+      "id": "np-ddof",
+      "kind": "myth",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "np.std and pandas disagree by default",
+      "body": "`np.std` divides by n, `pandas.Series.std` divides by n − 1 (the sample estimate). On small data the numbers differ. Pass `ddof=1` to NumPy to match."
+    },
+    {
+      "id": "np-q-sum-all",
+      "kind": "quiz",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "x.sum() with no axis on shape (3, 4) gives…",
+      "options": [
+        "A (4,) array",
+        "A (3,) array",
+        "A single number",
+        "A (3, 4) array"
+      ],
+      "answer": 2,
+      "explanation": "With no axis, every axis disappears and you get **one scalar**."
+    },
+    {
+      "id": "np-q-keepdims-shape",
+      "kind": "quiz",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "Shape with keepdims?",
+      "code": "x = np.zeros((5, 3))\nx.sum(axis=1, keepdims=True).shape",
+      "options": [
+        "(5,)",
+        "(5, 1)",
+        "(1, 5)",
+        "(5, 3, 1)"
+      ],
+      "answer": 1,
+      "explanation": "keepdims leaves the reduced axis as size 1: `(5, 3)` becomes **(5, 1)**, ready to broadcast back."
+    },
+    {
+      "id": "np-reduce-batch",
+      "kind": "tidbit",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "Losses are reductions",
+      "body": "A loss function computes one number per example, then takes `.mean()` over the batch. Getting the axis wrong (averaging over features instead of examples) still runs, but trains on the wrong objective."
+    },
+    {
+      "id": "np-q-vec-equivalent",
+      "kind": "quiz",
+      "topicID": "py-np-vectorize",
+      "stageID": "s1",
+      "title": "Which is the vectorised version of this loop?",
+      "code": "total = 0\nfor v in x:\n    total += v ** 2",
+      "options": [
+        "np.sum(x) * 2",
+        "np.sum(x) ** 2",
+        "(x ** 2).sum()",
+        "x.max() ** 2"
+      ],
+      "answer": 2,
+      "explanation": "The loop squares each element, then adds: **(x ** 2).sum()**. `np.sum(x) ** 2` adds first and squares after, which is different (and `x @ x` would also work)."
+    },
+    {
+      "id": "np-vec-dot-norm",
+      "kind": "code",
+      "topicID": "py-np-vectorize",
+      "stageID": "s1",
+      "title": "x @ x is the squared length",
+      "body": "For a 1-D vector, `x @ x` is the sum of squares. It is usually faster than `(x**2).sum()` because it goes straight to an optimised BLAS routine."
+    },
+    {
+      "id": "np-q-clip",
+      "kind": "quiz",
+      "topicID": "py-np-vectorize",
+      "stageID": "s1",
+      "title": "What does np.clip(x, 0, 1) do to [-0.5, 0.3, 2.0]?",
+      "options": [
+        "[0. 0.3 1.]",
+        "[0.5 0.3 1.]",
+        "[0. 0. 1.]",
+        "[-0.5 0.3 1.]"
+      ],
+      "answer": 0,
+      "explanation": "Values below 0 become 0, values above 1 become 1, the rest stay: **[0, 0.3, 1]**."
+    },
+    {
+      "id": "np-vec-loop-order",
+      "kind": "tidbit",
+      "topicID": "py-np-vectorize",
+      "stageID": "s1",
+      "title": "Loop over the small axis, vectorise the big one",
+      "body": "If you truly need a loop, loop over the 10 classes and vectorise over the million examples, never the other way round. Python overhead is paid per iteration."
+    },
+    {
+      "id": "np-q-where-sign",
+      "kind": "quiz",
+      "topicID": "py-np-vectorize",
+      "stageID": "s1",
+      "title": "Result of np.where(x >= 0, 1, -1) for [-2, 0, 3]?",
+      "options": [
+        "[-1 1 1]",
+        "[-1 0 1]",
+        "[1 1 1]",
+        "[-1 -1 1]"
+      ],
+      "answer": 0,
+      "explanation": "0 satisfies `>= 0`, so it maps to 1: **[-1 1 1]**."
+    },
+    {
+      "id": "np-vec-sigmoid",
+      "kind": "code",
+      "topicID": "py-np-vectorize",
+      "stageID": "s1",
+      "title": "An activation function is one line",
+      "body": "`sigmoid = lambda z: 1 / (1 + np.exp(-z))` works on a scalar, a vector or a whole batch, because every operation in it is element-wise."
+    },
+    {
+      "id": "np-q-vec-maximum",
+      "kind": "quiz",
+      "topicID": "py-np-vectorize",
+      "stageID": "s1",
+      "title": "ReLU in one call?",
+      "options": [
+        "np.max(x, 0)",
+        "np.maximum(x, 0)",
+        "x.max(0)",
+        "np.clip(x, 0)"
+      ],
+      "answer": 1,
+      "explanation": "`np.maximum` compares element by element. `np.max(x, 0)` is a reduction along axis 0, which is a completely different thing."
+    },
+    {
+      "id": "np-vec-max-vs-maximum",
+      "kind": "myth",
+      "topicID": "py-np-vectorize",
+      "stageID": "s1",
+      "title": "max and maximum are different tools",
+      "body": "`np.max(x)` reduces an array to its largest value. `np.maximum(a, b)` compares two arrays element by element and broadcasts. Mixing them up is a classic ReLU bug."
+    },
+    {
+      "id": "np-q-transpose-3d",
+      "kind": "quiz",
+      "topicID": "py-np-axes",
+      "stageID": "s1",
+      "title": "Shape after x.transpose(2, 0, 1)?",
+      "code": "x = np.zeros((2, 3, 4))",
+      "options": [
+        "(4, 2, 3)",
+        "(3, 4, 2)",
+        "(2, 4, 3)",
+        "(4, 3, 2)"
+      ],
+      "answer": 0,
+      "explanation": "New axis 0 is old axis 2 (4), then old 0 (2), then old 1 (3): **(4, 2, 3)**."
+    },
+    {
+      "id": "np-hwc-chw",
+      "kind": "tidbit",
+      "topicID": "py-np-axes",
+      "stageID": "s1",
+      "title": "Images come in two layouts",
+      "body": "TensorFlow and most image files use `(H, W, C)`. PyTorch uses `(C, H, W)`. Converting is `img.transpose(2, 0, 1)`. Get it wrong and the model trains on scrambled pixels without any error."
+    },
+    {
+      "id": "np-q-swapaxes",
+      "kind": "quiz",
+      "topicID": "py-np-axes",
+      "stageID": "s1",
+      "title": "Shape of np.swapaxes(x, 0, 2)?",
+      "code": "x = np.zeros((3, 4, 5))",
+      "options": [
+        "(5, 4, 3)",
+        "(3, 4, 5)",
+        "(4, 3, 5)",
+        "(5, 3, 4)"
+      ],
+      "answer": 0,
+      "explanation": "Axes 0 and 2 trade places: `(3, 4, 5)` becomes **(5, 4, 3)**."
+    },
+    {
+      "id": "np-q-expand",
+      "kind": "quiz",
+      "topicID": "py-np-axes",
+      "stageID": "s1",
+      "title": "Shape of np.expand_dims(x, 0)?",
+      "code": "x = np.zeros((28, 28))",
+      "options": [
+        "(1, 28, 28)",
+        "(28, 28, 1)",
+        "(28, 1, 28)",
+        "(28, 28)"
+      ],
+      "answer": 0,
+      "explanation": "expand_dims inserts a size-1 axis at the position you give, here at the front: **(1, 28, 28)**. It is how you make a batch of one."
+    },
+    {
+      "id": "np-q-squeeze",
+      "kind": "quiz",
+      "topicID": "py-np-axes",
+      "stageID": "s1",
+      "title": "Shape of x.squeeze()?",
+      "code": "x = np.zeros((1, 3, 1, 4))",
+      "options": [
+        "(3, 4)",
+        "(1, 3, 4)",
+        "(3, 1, 4)",
+        "(12,)"
+      ],
+      "answer": 0,
+      "explanation": "squeeze removes every size-1 axis, leaving **(3, 4)**. Pass an axis to remove just one, which is safer when the batch size might be 1."
+    },
+    {
+      "id": "np-squeeze-trap",
+      "kind": "myth",
+      "topicID": "py-np-axes",
+      "stageID": "s1",
+      "title": "squeeze() can eat your batch axis",
+      "body": "With a batch of one, `logits.squeeze()` turns `(1, 10)` into `(10,)`, and the code downstream breaks. Write `squeeze(-1)` or `squeeze(axis=1)` to say exactly which axis you mean."
+    },
+    {
+      "id": "np-q-stack-vs-concat",
+      "kind": "quiz",
+      "topicID": "py-np-axes",
+      "stageID": "s1",
+      "title": "Shape of np.stack([a, b])?",
+      "code": "a = np.zeros(3); b = np.zeros(3)",
+      "options": [
+        "(6,)",
+        "(2, 3)",
+        "(3, 2)",
+        "(1, 6)"
+      ],
+      "answer": 1,
+      "explanation": "stack adds a **new** axis: two `(3,)` arrays become **(2, 3)**. `np.concatenate` would join along an existing axis and give `(6,)`."
+    },
+    {
+      "id": "np-q-concat-axis",
+      "kind": "quiz",
+      "topicID": "py-np-axes",
+      "stageID": "s1",
+      "title": "Shape of np.concatenate([a, b], axis=1)?",
+      "code": "a = np.zeros((2, 3)); b = np.zeros((2, 4))",
+      "options": [
+        "(2, 7)",
+        "(4, 3)",
+        "(2, 3, 4)",
+        "error"
+      ],
+      "answer": 0,
+      "explanation": "Joining along axis 1 adds the column counts: 3 + 4 = 7, so **(2, 7)**. Every other axis must match."
+    },
+    {
+      "id": "np-heads-reshape",
+      "kind": "code",
+      "topicID": "py-np-axes",
+      "stageID": "s1",
+      "title": "Multi-head attention is a reshape and a transpose",
+      "body": "`(B, T, 512)` → reshape to `(B, T, 8, 64)` → transpose to `(B, 8, T, 64)`. Now 8 heads each attend over T tokens with 64 features, all in one batched matmul."
+    },
+    {
+      "id": "np-q-heads",
+      "kind": "quiz",
+      "topicID": "py-np-axes",
+      "stageID": "s1",
+      "title": "(B, T, 768) split into 12 heads gives what head size?",
+      "options": [
+        "12",
+        "64",
+        "768",
+        "9216"
+      ],
+      "answer": 1,
+      "explanation": "768 / 12 = **64** features per head. The model dimension must divide evenly by the number of heads."
+    },
+    {
+      "id": "np-einsum-intro",
+      "kind": "code",
+      "topicID": "py-np-einsum",
+      "stageID": "s1",
+      "title": "einsum: name the axes, NumPy does the rest",
+      "body": "`np.einsum(\"ij,jk->ik\", A, B)` is matrix multiply. Letters that disappear from the output get summed over. Once it clicks, you can write almost any tensor operation in one line."
+    },
+    {
+      "id": "np-q-einsum-trace",
+      "kind": "quiz",
+      "topicID": "py-np-einsum",
+      "stageID": "s1",
+      "title": "What does np.einsum(\"ii\", A) compute?",
+      "options": [
+        "The diagonal",
+        "The trace",
+        "A transpose",
+        "The sum of all elements"
+      ],
+      "answer": 1,
+      "explanation": "A repeated letter walks the diagonal, and since `i` is missing from the (empty) output it gets summed: the **trace**."
+    },
+    {
+      "id": "np-q-einsum-diag",
+      "kind": "quiz",
+      "topicID": "py-np-einsum",
+      "stageID": "s1",
+      "title": "And np.einsum(\"ii->i\", A)?",
+      "options": [
+        "The diagonal",
+        "The trace",
+        "Row sums",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "Same diagonal walk, but `i` stays in the output, so nothing is summed: the **diagonal**."
+    },
+    {
+      "id": "np-q-einsum-sum",
+      "kind": "quiz",
+      "topicID": "py-np-einsum",
+      "stageID": "s1",
+      "title": "np.einsum(\"ij->j\", A) is the same as…",
+      "options": [
+        "A.sum(axis=0)",
+        "A.sum(axis=1)",
+        "A.T",
+        "A.sum()"
+      ],
+      "answer": 0,
+      "explanation": "`i` disappears, so you sum over it, which is the first axis: **A.sum(axis=0)**."
+    },
+    {
+      "id": "np-q-einsum-outer",
+      "kind": "quiz",
+      "topicID": "py-np-einsum",
+      "stageID": "s1",
+      "title": "np.einsum(\"i,j->ij\", a, b) is…",
+      "options": [
+        "A dot product",
+        "An outer product",
+        "Element-wise product",
+        "Error"
+      ],
+      "answer": 1,
+      "explanation": "Nothing is summed and the output has both axes: every `a[i] * b[j]`, the **outer product**."
+    },
+    {
+      "id": "np-q-einsum-dot",
+      "kind": "quiz",
+      "topicID": "py-np-einsum",
+      "stageID": "s1",
+      "title": "np.einsum(\"i,i->\", a, b) is…",
+      "options": [
+        "The outer product",
+        "The dot product",
+        "Element-wise product",
+        "The sum of a"
+      ],
+      "answer": 1,
+      "explanation": "Multiply matching elements and sum over i, which leaves a scalar: the **dot product**."
+    },
+    {
+      "id": "np-q-einsum-batch",
+      "kind": "quiz",
+      "topicID": "py-np-einsum",
+      "stageID": "s1",
+      "title": "Output shape?",
+      "code": "A = np.zeros((8, 3, 4)); B = np.zeros((8, 4, 5))\nnp.einsum(\"bij,bjk->bik\", A, B).shape",
+      "options": [
+        "(8, 3, 5)",
+        "(8, 4, 5)",
+        "(3, 5)",
+        "(8, 3, 4, 5)"
+      ],
+      "answer": 0,
+      "explanation": "`b` is kept, `j` (4) is summed: a batched matmul giving **(8, 3, 5)**."
+    },
+    {
+      "id": "np-einsum-attention",
+      "kind": "code",
+      "topicID": "py-np-einsum",
+      "stageID": "s1",
+      "title": "Attention scores in one einsum",
+      "body": "`np.einsum(\"bhqd,bhkd->bhqk\", Q, K)` computes every query-key dot product for every batch and head at once. Reading it tells you exactly which axis gets summed (d)."
+    },
+    {
+      "id": "np-q-einsum-transpose",
+      "kind": "quiz",
+      "topicID": "py-np-einsum",
+      "stageID": "s1",
+      "title": "np.einsum(\"ij->ji\", A) is…",
+      "options": [
+        "A.T",
+        "A.sum(1)",
+        "The trace",
+        "A @ A"
+      ],
+      "answer": 0,
+      "explanation": "Nothing is summed, the letters just swap order: **A.T**."
+    },
+    {
+      "id": "np-einsum-history",
+      "kind": "history",
+      "topicID": "py-np-einsum",
+      "stageID": "s1",
+      "title": "einsum is named after Einstein",
+      "body": "Einstein got tired of writing summation signs in relativity, so in 1916 he dropped them: a repeated index means \"sum over it\". NumPy's einsum is that notation, made executable."
+    },
+    {
+      "id": "np-overflow-exp",
+      "kind": "tidbit",
+      "topicID": "py-np-stability",
+      "stageID": "s1",
+      "title": "np.exp(1000) is inf",
+      "body": "float64 tops out around 1.8 × 10³⁰⁸, and e¹⁰⁰⁰ is far beyond that. A softmax over big logits then gives `inf / inf = nan`, and training quietly dies."
+    },
+    {
+      "id": "np-softmax-shift",
+      "kind": "code",
+      "topicID": "py-np-stability",
+      "stageID": "s1",
+      "title": "The softmax trick: subtract the max",
+      "body": "`softmax(z) = softmax(z - z.max())`, since the shift cancels in the ratio. After it, the largest exponent is e⁰ = 1, so nothing can overflow. Every real implementation does this."
+    },
+    {
+      "id": "np-q-softmax-shift",
+      "kind": "quiz",
+      "topicID": "py-np-stability",
+      "stageID": "s1",
+      "title": "Is softmax(z) equal to softmax(z − 5)?",
+      "options": [
+        "Yes, always",
+        "No, it shifts the probabilities",
+        "Only if z > 5",
+        "Only for 2 classes"
+      ],
+      "answer": 0,
+      "explanation": "eᶻ⁻⁵ = eᶻ · e⁻⁵, and the e⁻⁵ appears in both numerator and denominator, so it cancels. Softmax ignores adding a constant to every logit."
+    },
+    {
+      "id": "np-q-log-zero",
+      "kind": "quiz",
+      "topicID": "py-np-stability",
+      "stageID": "s1",
+      "title": "np.log(0) gives…",
+      "options": [
+        "0",
+        "nan",
+        "-inf",
+        "An exception"
+      ],
+      "answer": 2,
+      "explanation": "log approaches −∞ as x → 0, so NumPy returns **−inf** (with a warning). In a loss this becomes inf, which is why people add a small epsilon or work in log-space."
+    },
+    {
+      "id": "np-logsumexp",
+      "kind": "tidbit",
+      "topicID": "py-np-stability",
+      "stageID": "s1",
+      "title": "logsumexp keeps log-probabilities finite",
+      "body": "log Σ eˣ computed naively overflows. Pull out the max: `m + log Σ e^(x − m)`. `scipy.special.logsumexp` does this, and cross-entropy losses use it inside."
+    },
+    {
+      "id": "np-q-nan-compare",
+      "kind": "quiz",
+      "topicID": "py-np-stability",
+      "stageID": "s1",
+      "title": "np.nan == np.nan is…",
+      "options": [
+        "True",
+        "False",
+        "nan",
+        "An error"
+      ],
+      "answer": 1,
+      "explanation": "nan is not equal to anything, even itself. Use `np.isnan(x)` to detect it."
+    },
+    {
+      "id": "np-nan-spread",
+      "kind": "tidbit",
+      "topicID": "py-np-stability",
+      "stageID": "s1",
+      "title": "One nan poisons everything it touches",
+      "body": "Any arithmetic with nan gives nan, so a single bad value in a batch spreads through the loss, the gradients and then every weight. Checking `np.isfinite(loss)` each step catches it early."
+    },
+    {
+      "id": "np-q-float32-precision",
+      "kind": "quiz",
+      "topicID": "py-np-stability",
+      "stageID": "s1",
+      "title": "float32 keeps roughly how many significant decimal digits?",
+      "options": [
+        "3",
+        "7",
+        "16",
+        "32"
+      ],
+      "answer": 1,
+      "explanation": "float32 has a 24-bit mantissa, about **7** decimal digits. float64 gives about 16. That is why `1e8 + 1 == 1e8` in float32."
+    },
+    {
+      "id": "np-q-catastrophic",
+      "kind": "quiz",
+      "topicID": "py-np-stability",
+      "stageID": "s1",
+      "title": "Which is numerically safer for tiny x?",
+      "options": [
+        "np.log(1 + x)",
+        "np.log1p(x)",
+        "They are identical",
+        "np.log(x) + 1"
+      ],
+      "answer": 1,
+      "explanation": "For x = 1e-17, `1 + x` rounds to exactly 1 and the log gives 0. **log1p** computes it directly and keeps the precision."
+    },
+    {
+      "id": "np-allclose",
+      "kind": "code",
+      "topicID": "py-np-stability",
+      "stageID": "s1",
+      "title": "Test numbers with allclose, not ==",
+      "body": "Gradient checks compare an analytic gradient with a numerical one. They will never match exactly, so use `np.allclose(a, b, rtol=1e-5)`, which allows a small relative error."
+    },
+    {
+      "id": "np-q-int-overflow",
+      "kind": "quiz",
+      "topicID": "py-np-stability",
+      "stageID": "s1",
+      "title": "What can np.array([200], dtype=np.uint8) + 100 give?",
+      "options": [
+        "300",
+        "44",
+        "255",
+        "An error"
+      ],
+      "answer": 1,
+      "explanation": "uint8 holds 0 to 255 and wraps around: 300 − 256 = **44**. Image pixel math is a common place this bites. Newer NumPy may also warn."
+    },
+    {
+      "id": "np-mixed-precision",
+      "kind": "peek",
+      "topicID": "py-np-stability",
+      "stageID": "s1",
+      "title": "Training in 16-bit needs loss scaling",
+      "body": "float16 cannot represent very small gradients, so they round to zero. Mixed-precision training multiplies the loss by a big factor before backprop and divides it back afterwards, so the gradients stay representable."
+    }
+  ]
+}

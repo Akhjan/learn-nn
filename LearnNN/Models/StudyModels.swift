@@ -93,7 +93,7 @@ final class SelfExplanation {
 }
 
 enum Persistence {
-    static let schema = Schema([TopicProgress.self, ReviewCard.self, AttemptLog.self, SelfExplanation.self, FeedCardState.self])
+    static let schema = Schema([TopicProgress.self, ReviewCard.self, AttemptLog.self, SelfExplanation.self, FeedCardState.self, GeneratedFeedCard.self])
 
     /// iCloud sync is off while the app is signed with a free Personal Team, which can't
     /// use the iCloud or Push Notifications capabilities. To turn it back on with a paid

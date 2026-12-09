@@ -96,7 +96,8 @@ struct ClaudeTutor {
 
     // MARK: - HTTP
 
-    private func send(user: String, maxTokens: Int, system: String? = nil) async throws -> String {
+    /// `outputFormat` is passed as `output_config.format` (e.g. a json_schema) for structured replies.
+    func send(user: String, maxTokens: Int, system: String? = nil, outputFormat: [String: Any]? = nil) async throws -> String {
         guard let apiKey, !apiKey.isEmpty else { throw TutorError.noAPIKey }
 
         var body: [String: Any] = [
@@ -107,6 +108,10 @@ struct ClaudeTutor {
             // Hints are short; low effort keeps them fast and cheap.
             "output_config": ["effort": "low"],
         ]
+        if let outputFormat {
+            // Writing new feed cards needs more care than a hint: accuracy matters.
+            body["output_config"] = ["effort": "medium", "format": outputFormat]
+        }
         var request = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
         request.httpMethod = "POST"
         request.timeoutInterval = 120

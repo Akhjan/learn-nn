@@ -52,8 +52,9 @@ enum FeedBuilder {
         var now: Date = .now
     }
 
-    static func session(_ filter: FeedFilter, ctx: Context, exclude: Set<String> = [], length: Int = sessionLength) -> [FeedCard] {
-        let all = FeedLibrary.cards.filter { !exclude.contains($0.id) }
+    static func session(_ filter: FeedFilter, ctx: Context, library: [FeedCard] = FeedLibrary.cards,
+                        exclude: Set<String> = [], length: Int = sessionLength) -> [FeedCard] {
+        let all = library.filter { !exclude.contains($0.id) }
         switch filter {
         case .saved:
             return all

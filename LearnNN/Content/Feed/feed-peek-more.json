@@ -1,0 +1,324 @@
+{
+  "cards": [
+    {
+      "id": "pk-derivative-slope",
+      "kind": "peek",
+      "stageID": "s3",
+      "title": "A derivative is a sensitivity",
+      "body": "It answers: if I nudge the input a tiny bit, how much does the output move? A gradient is the same question asked for every weight at once."
+    },
+    {
+      "id": "pk-chain-rule",
+      "kind": "peek",
+      "stageID": "s3",
+      "title": "The chain rule multiplies sensitivities",
+      "body": "If y depends on u and u depends on x, then dy/dx = dy/du · du/dx. Stack 100 layers and backprop is just this product, computed from the end backwards.",
+      "formula": "dy/dx = dy/du · du/dx"
+    },
+    {
+      "id": "pk-grad-direction",
+      "kind": "peek",
+      "stageID": "s3",
+      "title": "The gradient points uphill",
+      "body": "Of all directions you could step, the gradient is the one where the function rises fastest. Gradient descent steps the opposite way."
+    },
+    {
+      "id": "pk-numerical-grad",
+      "kind": "peek",
+      "stageID": "s3",
+      "title": "You can check any gradient with two evaluations",
+      "body": "(f(x + h) − f(x − h)) / 2h with a tiny h approximates the derivative. Comparing this with your backprop code catches most bugs.",
+      "formula": "f′(x) ≈ (f(x+h) − f(x−h)) / 2h"
+    },
+    {
+      "id": "pk-leibniz-newton",
+      "kind": "history",
+      "stageID": "s3",
+      "title": "Calculus had two inventors and one bitter feud",
+      "body": "Newton and Leibniz developed calculus independently in the late 1600s. The dy/dx notation you will use is Leibniz's, and it won because it makes the chain rule look obvious."
+    },
+    {
+      "id": "pk-bayes",
+      "kind": "peek",
+      "stageID": "s4",
+      "title": "Bayes' rule flips a conditional",
+      "body": "P(A | B) = P(B | A) · P(A) / P(B). It turns \"how likely is this evidence if my idea is true\" into \"how likely is my idea given the evidence\".",
+      "formula": "P(A|B) = P(B|A) P(A) / P(B)"
+    },
+    {
+      "id": "pk-expectation",
+      "kind": "peek",
+      "stageID": "s4",
+      "title": "The expected value is a weighted average",
+      "body": "Multiply each outcome by its probability and add. A training loss is an estimate of an expected value over all possible data, using one batch at a time."
+    },
+    {
+      "id": "pk-gaussian",
+      "kind": "peek",
+      "stageID": "s4",
+      "title": "Why the bell curve is everywhere",
+      "body": "Add up lots of small independent effects and the total tends to look Gaussian, whatever the effects look like. That is the central limit theorem, and it is why weight initialisations and noise are usually Gaussian."
+    },
+    {
+      "id": "pk-birthday",
+      "kind": "history",
+      "stageID": "s4",
+      "title": "23 people: a coin flip for a shared birthday",
+      "body": "With 23 people the chance that two share a birthday is just over 50%. There are 253 pairs, which is far more chances than intuition expects."
+    },
+    {
+      "id": "pk-mle",
+      "kind": "peek",
+      "stageID": "s4",
+      "title": "Maximum likelihood: pick what makes the data least surprising",
+      "body": "Choose parameters that give your observed data the highest probability. Fitting a Gaussian this way gives the sample mean, and training a classifier this way gives cross-entropy loss."
+    },
+    {
+      "id": "pk-kl",
+      "kind": "peek",
+      "stageID": "s4",
+      "title": "KL divergence measures the cost of the wrong distribution",
+      "body": "It is how many extra bits you waste encoding data from P with a code built for Q. It shows up in VAEs, knowledge distillation and RLHF."
+    },
+    {
+      "id": "pk-lr",
+      "kind": "peek",
+      "stageID": "s5",
+      "title": "The learning rate is the most important knob",
+      "body": "Too small and training crawls. Too big and the loss bounces around or explodes. Many training failures come down to this single number."
+    },
+    {
+      "id": "pk-momentum",
+      "kind": "peek",
+      "stageID": "s5",
+      "title": "Momentum is a heavy ball rolling downhill",
+      "body": "Instead of stepping along the current gradient alone, keep a running average of past gradients. It speeds through flat valleys and damps zig-zagging."
+    },
+    {
+      "id": "pk-adam",
+      "kind": "peek",
+      "stageID": "s5",
+      "title": "Adam gives every weight its own step size",
+      "body": "Adam tracks each parameter's average gradient and its average squared gradient, and scales steps by both. Weights with noisy, large gradients take smaller steps."
+    },
+    {
+      "id": "pk-sgd-noise",
+      "kind": "peek",
+      "stageID": "s5",
+      "title": "Noisy gradients can help",
+      "body": "Stochastic gradient descent uses a small batch, so each step is a noisy estimate. That noise helps it escape sharp minima and often find solutions that generalise better."
+    },
+    {
+      "id": "pk-convex",
+      "kind": "peek",
+      "stageID": "s5",
+      "title": "Convex problems have no traps",
+      "body": "In a convex function, any local minimum is the global one. Linear and logistic regression are convex. Neural networks are not, yet gradient descent works on them surprisingly well."
+    },
+    {
+      "id": "pk-overfit",
+      "kind": "peek",
+      "stageID": "s6",
+      "title": "Memorising is not learning",
+      "body": "A model that scores 100% on training data and 60% on new data has memorised noise. Everything in classical ML, from validation sets to regularisation, exists to catch and prevent this."
+    },
+    {
+      "id": "pk-bias-variance",
+      "kind": "peek",
+      "stageID": "s6",
+      "title": "Too simple misses, too flexible wobbles",
+      "body": "A straight line through curved data is biased. A degree-20 polynomial through 10 points has huge variance. Good models balance the two."
+    },
+    {
+      "id": "pk-logistic",
+      "kind": "peek",
+      "stageID": "s6",
+      "title": "Logistic regression is a one-neuron network",
+      "body": "A weighted sum, then a sigmoid, trained with cross-entropy. Stack many of these with nonlinearities between them and you have a neural network."
+    },
+    {
+      "id": "pk-train-test",
+      "kind": "peek",
+      "stageID": "s6",
+      "title": "Never touch the test set until the end",
+      "body": "Every time you tune on test data, you leak information and your reported score becomes optimistic. Use a separate validation set for decisions."
+    },
+    {
+      "id": "pk-perceptron",
+      "kind": "history",
+      "stageID": "s7",
+      "title": "The first neural net was a machine",
+      "body": "Frank Rosenblatt's 1958 Perceptron was custom hardware that learned to recognise simple shapes. The New York Times reported the Navy expected it to walk, talk and be conscious."
+    },
+    {
+      "id": "pk-xor",
+      "kind": "peek",
+      "stageID": "s7",
+      "title": "One layer cannot learn XOR",
+      "body": "A single linear layer can only draw one straight line, and XOR needs two. Adding a hidden layer with a nonlinearity fixes it. That is the whole case for depth in one example."
+    },
+    {
+      "id": "pk-micrograd",
+      "kind": "peek",
+      "stageID": "s7",
+      "title": "An autograd engine fits in about 100 lines",
+      "body": "Karpathy's micrograd builds backprop from scratch: each number remembers how it was made, and backward() walks that graph in reverse applying the chain rule. You will write one."
+    },
+    {
+      "id": "pk-relu",
+      "kind": "peek",
+      "stageID": "s7",
+      "title": "ReLU is just max(0, x), and it changed everything",
+      "body": "Sigmoids squash gradients toward zero in deep nets. ReLU passes gradients through unchanged for positive inputs, which made training deep networks much easier."
+    },
+    {
+      "id": "pk-universal",
+      "kind": "peek",
+      "stageID": "s7",
+      "title": "One hidden layer can approximate any function",
+      "body": "The universal approximation theorem says a wide enough single hidden layer can approximate any continuous function. It says nothing about how to find the weights, or how wide is wide enough."
+    },
+    {
+      "id": "pk-init",
+      "kind": "peek",
+      "stageID": "s8",
+      "title": "Initialisation can make or break training",
+      "body": "If weights start too big, activations explode layer after layer. Too small and they vanish. Kaiming and Xavier initialisation scale weights by 1/√fan_in to keep signals steady."
+    },
+    {
+      "id": "pk-batchnorm",
+      "kind": "peek",
+      "stageID": "s8",
+      "title": "Normalising inside the network",
+      "body": "Batch norm and layer norm rescale activations to mean 0 and variance 1 at each layer. It makes training faster and less sensitive to the learning rate. Transformers use layer norm."
+    },
+    {
+      "id": "pk-conv",
+      "kind": "peek",
+      "stageID": "s8",
+      "title": "A convolution reuses one small filter everywhere",
+      "body": "Instead of a separate weight for every pixel pair, a 3 × 3 filter slides across the whole image. That weight sharing is why CNNs need far fewer parameters."
+    },
+    {
+      "id": "pk-alexnet",
+      "kind": "history",
+      "stageID": "s8",
+      "title": "2012: the year deep learning took off",
+      "body": "AlexNet cut the ImageNet error rate from about 26% to 15%, trained on two gaming GPUs. Within a few years almost every vision system was a deep network."
+    },
+    {
+      "id": "pk-dropout",
+      "kind": "peek",
+      "stageID": "s8",
+      "title": "Dropout randomly switches neurons off",
+      "body": "During training, each neuron is zeroed with some probability. The network cannot rely on any single unit, which acts like training many smaller networks at once."
+    },
+    {
+      "id": "pk-residual",
+      "kind": "peek",
+      "stageID": "s8",
+      "title": "Skip connections let networks go deep",
+      "body": "ResNet adds each block's input to its output: x + f(x). Gradients can flow straight through the additions, which made 100+ layer networks trainable. Every Transformer layer does the same.",
+      "formula": "y = x + f(x)"
+    },
+    {
+      "id": "pk-tokens",
+      "kind": "peek",
+      "stageID": "s9",
+      "title": "LLMs read tokens, not letters",
+      "body": "Text is split into chunks like \"learn\", \"ing\" or \" the\". A typical tokenizer has around 50K to 200K of them. It is why models sometimes struggle to count letters in a word."
+    },
+    {
+      "id": "pk-rnn",
+      "kind": "peek",
+      "stageID": "s9",
+      "title": "Before attention, models read one word at a time",
+      "body": "RNNs passed a hidden state from word to word. Long sentences meant information had to survive many steps, and it often did not. Attention lets every word look at every other word directly."
+    },
+    {
+      "id": "pk-bahdanau",
+      "kind": "history",
+      "stageID": "s9",
+      "title": "Attention was invented for translation",
+      "body": "In 2014, Bahdanau, Cho and Bengio let a translation model look back at the whole source sentence while writing each word. Three years later the Transformer used attention alone."
+    },
+    {
+      "id": "pk-sqrt-d",
+      "kind": "peek",
+      "stageID": "s9",
+      "title": "Why divide by √d in attention?",
+      "body": "Dot products of d-dimensional random vectors grow like √d. Without scaling, softmax gets very peaked and its gradients nearly vanish. Dividing by √d keeps scores in a healthy range."
+    },
+    {
+      "id": "pk-positional",
+      "kind": "peek",
+      "stageID": "s9",
+      "title": "Attention has no sense of order on its own",
+      "body": "Shuffle the tokens and plain attention gives the same outputs, just shuffled. Transformers add position information, originally as sine waves and now often as rotations (RoPE)."
+    },
+    {
+      "id": "pk-causal-mask",
+      "kind": "peek",
+      "stageID": "s10",
+      "title": "GPT can't peek at the future",
+      "body": "A causal mask sets attention scores to −∞ for later tokens, so after softmax they get zero weight. That is how one forward pass trains the model to predict every next token at once."
+    },
+    {
+      "id": "pk-next-token",
+      "kind": "peek",
+      "stageID": "s10",
+      "title": "An LLM is trained on one task: guess the next token",
+      "body": "Everything else, from answering questions to writing code, emerges from doing that one task at huge scale on lots of text."
+    },
+    {
+      "id": "pk-scaling-laws",
+      "kind": "peek",
+      "stageID": "s10",
+      "title": "Loss falls predictably with scale",
+      "body": "In 2020, researchers found that language model loss falls smoothly as a power law in model size, data and compute. It turned model building into something closer to engineering."
+    },
+    {
+      "id": "pk-kv-cache",
+      "kind": "peek",
+      "stageID": "s10",
+      "title": "Why the first token is slow and the rest are fast",
+      "body": "When generating, the model caches the keys and values of earlier tokens, so each new token only needs its own attention row. That cache is a big part of serving memory."
+    },
+    {
+      "id": "pk-temperature",
+      "kind": "peek",
+      "stageID": "s10",
+      "title": "Temperature divides the logits",
+      "body": "Before softmax, logits are divided by T. A low T sharpens the distribution toward the top choice, and a high T flattens it so sampling gets more varied.",
+      "formula": "softmax(z / T)"
+    },
+    {
+      "id": "pk-params-count",
+      "kind": "peek",
+      "stageID": "s10",
+      "title": "Where a Transformer's parameters live",
+      "body": "In each layer, roughly a third sits in attention (Q, K, V and output projections) and two thirds in the feed-forward MLP. Embeddings add more on top."
+    },
+    {
+      "id": "pk-gpt2-size",
+      "kind": "history",
+      "stageID": "s10",
+      "title": "GPT-2 was \"too dangerous to release\" in 2019",
+      "body": "OpenAI held back the full 1.5 billion parameter GPT-2 for months, citing misuse risks. You will be able to train a small GPT-2 style model yourself in stage 10."
+    },
+    {
+      "id": "pk-read-papers",
+      "kind": "peek",
+      "stageID": "s11",
+      "title": "Read papers in three passes",
+      "body": "First pass: title, abstract, figures, conclusion (10 minutes). Second: the main ideas without the proofs. Third: work through it as if you had to reimplement it. Most papers only need the first pass."
+    },
+    {
+      "id": "pk-reproduce",
+      "kind": "peek",
+      "stageID": "s11",
+      "title": "The best way to learn a paper is to reproduce it",
+      "body": "Re-implementing a result forces you to resolve every vague sentence. Small reproductions on toy data are how many researchers build real intuition."
+    }
+  ]
+}

@@ -9,6 +9,7 @@ struct FeedView: View {
     @Query private var progress: [TopicProgress]
     @Query private var reviewCards: [ReviewCard]
     @Query private var states: [FeedCardState]
+    @Query private var generated: [GeneratedFeedCard]
 
     @State private var filter: FeedFilter = .forYou
     @State private var items: [FeedItem] = []
@@ -258,6 +259,7 @@ struct FeedView: View {
         items = makeBatch(exclude: [])
         currentID = items.first?.id
         built = true
+        topUpWithAI()
     }
 
     private func loadMore() {
@@ -266,12 +268,13 @@ struct FeedView: View {
         if next.count <= 1 { next = makeBatch(exclude: []) }   // ran out: start over, least-recent first
         items.append(contentsOf: next)
         currentID = next.first?.id
+        topUpWithAI()
     }
 
     private func makeBatch(exclude: Set<String>) -> [FeedItem] {
         let c = ctx
         let due = FeedBuilder.dueTopics(c)
-        let picked = FeedBuilder.session(filter, ctx: c, exclude: exclude)
+        let picked = FeedBuilder.session(filter, ctx: c, library: library, exclude: exclude)
         guard !picked.isEmpty else { return [] }
         let start = items.count
         var batchItems: [FeedItem] = picked.enumerated().map { i, card in
@@ -282,6 +285,19 @@ struct FeedView: View {
             batch += 1
         }
         return batchItems
+    }
+
+    /// Bundled cards plus any the tutor has written.
+    private var library: [FeedCard] {
+        let bundledIDs = Set(FeedLibrary.cards.map(\.id))
+        return FeedLibrary.cards + generated.compactMap(\.card).filter { !bundledIDs.contains($0.id) }
+    }
+
+    /// Asks the tutor for fresh cards on your current topic when the bundled ones run low.
+    private func topUpWithAI() {
+        guard FeedAI.isEnabled, let topic = content.nextTopic(progress: progress.byTopic) else { return }
+        FeedAI.topUpIfNeeded(topic: topic, lesson: content.lessons[topic.id], existing: library,
+                             states: ctx.states, context: context)
     }
 
     private func state(for cardID: String) -> FeedCardState {
@@ -385,11 +401,12 @@ struct FeedCardPage: View {
     @ViewBuilder
     private var quiz: some View {
         let options = card.options ?? []
+        let mono = options.allSatisfy(isCodeLike)
         VStack(spacing: 10) {
             ForEach(options.indices, id: \.self) { i in
                 Button { onAnswer(i) } label: {
                     Text(options[i])
-                        .font(isCodeLike(options[i]) ? Theme.mono(15) : .system(size: 16, weight: .medium))
+                        .font(mono ? Theme.mono(15) : .system(size: 16, weight: .medium))
                         .foregroundStyle(Theme.text)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
@@ -419,7 +436,7 @@ struct FeedCardPage: View {
     }
 
     private func isCodeLike(_ s: String) -> Bool {
-        s.contains("(") || s.contains("[") || Double(s) != nil || s.contains("np.")
+        s == "error" || s.contains("(") || s.contains("[") || Double(s) != nil || s.contains("np.")
     }
 
     private func fill(_ i: Int) -> Color {
@@ -509,10 +526,10 @@ struct FeedCode: View {
     var body: some View {
         ScrollView(.horizontal) {
             Text(code)
+                .fixedSize()
                 .font(Theme.mono(14))
                 .foregroundStyle(Theme.text)
                 .lineSpacing(4)
-                .fixedSize()
                 .padding(14)
         }
         .scrollIndicators(.hidden)

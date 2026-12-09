@@ -1,0 +1,1088 @@
+{
+  "cards": [
+    {
+      "id": "la-q-add",
+      "kind": "quiz",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "[1, 2] + [3, -1] = ?",
+      "options": [
+        "[4, 1]",
+        "[3, -2]",
+        "[4, 3]",
+        "5"
+      ],
+      "answer": 0,
+      "explanation": "Add component by component: 1+3 and 2+(−1) give **[4, 1]**. Geometrically, put the second arrow at the tip of the first."
+    },
+    {
+      "id": "la-q-scale",
+      "kind": "quiz",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "3 · [2, -1] = ?",
+      "options": [
+        "[6, -3]",
+        "[5, 2]",
+        "[6, -1]",
+        "[2, -3]"
+      ],
+      "answer": 0,
+      "explanation": "Scaling multiplies every component: **[6, −3]**. Same direction, 3× as long."
+    },
+    {
+      "id": "la-q-unit",
+      "kind": "quiz",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "Which is a unit vector?",
+      "options": [
+        "[1, 1]",
+        "[0.6, 0.8]",
+        "[0.5, 0.5]",
+        "[2, 0]"
+      ],
+      "answer": 1,
+      "explanation": "0.6² + 0.8² = 0.36 + 0.64 = 1, so its length is **1**. [1, 1] has length √2."
+    },
+    {
+      "id": "la-normalize",
+      "kind": "code",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "Normalising keeps direction, drops length",
+      "body": "`v / np.linalg.norm(v)` gives a unit vector pointing the same way. Normalise two embeddings and their dot product is exactly their cosine similarity."
+    },
+    {
+      "id": "la-q-perp",
+      "kind": "quiz",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "Which vector is perpendicular to [2, 3]?",
+      "options": [
+        "[3, 2]",
+        "[-3, 2]",
+        "[2, -3]",
+        "[4, 6]"
+      ],
+      "answer": 1,
+      "explanation": "Check the dot product: 2·(−3) + 3·2 = 0. **[−3, 2]** is perpendicular. In 2-D, swap the parts and negate one."
+    },
+    {
+      "id": "la-q-cos-90",
+      "kind": "quiz",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "Cosine similarity of perpendicular vectors?",
+      "options": [
+        "1",
+        "0",
+        "−1",
+        "0.5"
+      ],
+      "answer": 1,
+      "explanation": "cos 90° = **0**. In embedding terms, the two have nothing in common along any direction."
+    },
+    {
+      "id": "la-projection",
+      "kind": "tidbit",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "Projection: the shadow of one vector on another",
+      "body": "The part of b along a is `(a·b / a·a) a`. Least squares, Gram-Schmidt and PCA are all built from this one formula.",
+      "formula": "proj_a(b) = (a·b / a·a) a"
+    },
+    {
+      "id": "la-q-proj",
+      "kind": "quiz",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "Projection of [3, 4] onto [1, 0]?",
+      "options": [
+        "[3, 0]",
+        "[0, 4]",
+        "[3, 4]",
+        "[1, 0]"
+      ],
+      "answer": 0,
+      "explanation": "Onto the x-axis you keep only the x-part: **[3, 0]**. Formula check: (3 / 1) · [1, 0]."
+    },
+    {
+      "id": "la-l1-l2",
+      "kind": "tidbit",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "There is more than one way to measure length",
+      "body": "L2 is the straight line √(Σx²). L1 is the city-block distance Σ|x|. L2 penalties shrink all weights a little; L1 penalties push many weights to exactly zero, which is why L1 gives sparse models."
+    },
+    {
+      "id": "la-q-l1",
+      "kind": "quiz",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "L1 norm of [3, -4]?",
+      "options": [
+        "5",
+        "7",
+        "1",
+        "25"
+      ],
+      "answer": 1,
+      "explanation": "Sum of absolute values: 3 + 4 = **7**. The L2 norm would be 5."
+    },
+    {
+      "id": "la-q-linear-combo",
+      "kind": "quiz",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "Can [5, 7] be written as a·[1, 1] + b·[1, 2]?",
+      "options": [
+        "Yes: a=3, b=2",
+        "Yes: a=2, b=3",
+        "No",
+        "Yes: a=5, b=7"
+      ],
+      "answer": 0,
+      "explanation": "3·[1, 1] + 2·[1, 2] = [3+2, 3+4] = **[5, 7]**. Two non-parallel 2-D vectors can reach every point in the plane."
+    },
+    {
+      "id": "la-span",
+      "kind": "tidbit",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "Span: everywhere you can reach",
+      "body": "The span of some vectors is every combination `a·v₁ + b·v₂ + …`. Two non-parallel arrows in 2-D span the whole plane. Two parallel ones only span a line, so one of them is redundant."
+    },
+    {
+      "id": "la-q-mm-entry",
+      "kind": "quiz",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "Entry (0, 1) of A @ B?",
+      "code": "A = [[1, 2], [3, 4]]\nB = [[1, 0], [0, 2]]",
+      "options": [
+        "4",
+        "2",
+        "6",
+        "5"
+      ],
+      "answer": 0,
+      "explanation": "Row 0 of A is [1, 2], column 1 of B is [0, 2]: 1·0 + 2·2 = **4**."
+    },
+    {
+      "id": "la-q-identity",
+      "kind": "quiz",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "What does the identity matrix do?",
+      "options": [
+        "Zeroes a vector",
+        "Leaves every vector unchanged",
+        "Flips the sign",
+        "Transposes it"
+      ],
+      "answer": 1,
+      "explanation": "I has 1s on the diagonal and 0s elsewhere, so Iv = v. Its columns are the basis vectors themselves: nothing moves."
+    },
+    {
+      "id": "la-q-rot90",
+      "kind": "quiz",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "[[0, -1], [1, 0]] does what to the plane?",
+      "options": [
+        "Reflects it",
+        "Rotates it 90° counterclockwise",
+        "Scales it by −1",
+        "Shears it"
+      ],
+      "answer": 1,
+      "explanation": "î = [1, 0] lands on [0, 1] and ĵ = [0, 1] lands on [−1, 0]. Both turn a quarter turn **counterclockwise**."
+    },
+    {
+      "id": "la-q-transpose-product",
+      "kind": "quiz",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "(AB)ᵀ = ?",
+      "options": [
+        "AᵀBᵀ",
+        "BᵀAᵀ",
+        "BA",
+        "AB"
+      ],
+      "answer": 1,
+      "explanation": "Transposing reverses the order: **BᵀAᵀ**. You can check the shapes: (m×n)(n×p) transposed is p×m, which only BᵀAᵀ gives."
+    },
+    {
+      "id": "la-mm-cost",
+      "kind": "tidbit",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "Multiplying n × n matrices costs about n³",
+      "body": "Each of the n² outputs is a dot product of length n. Double the width of a layer and its matmul gets 4× more expensive. That is why model width is a big lever on compute."
+    },
+    {
+      "id": "la-q-mm-flops",
+      "kind": "quiz",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "(64 × 512) @ (512 × 256): about how many multiply-adds?",
+      "options": [
+        "64 × 256",
+        "64 × 512 × 256",
+        "512²",
+        "64 + 512 + 256"
+      ],
+      "answer": 1,
+      "explanation": "Each of the 64 × 256 outputs needs 512 multiply-adds: **64 × 512 × 256** ≈ 8.4 million."
+    },
+    {
+      "id": "la-mm-columns",
+      "kind": "tidbit",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "Ax is a mix of A's columns",
+      "body": "`A @ x` is x₁·(column 1) + x₂·(column 2) + … So the outputs of a linear layer always live in the span of its weight columns. That view makes rank and column space click."
+    },
+    {
+      "id": "la-q-mm-col-view",
+      "kind": "quiz",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "[[1, 4], [2, 5], [3, 6]] @ [0, 1] = ?",
+      "options": [
+        "[1, 2, 3]",
+        "[4, 5, 6]",
+        "[0, 1]",
+        "[5, 7, 9]"
+      ],
+      "answer": 1,
+      "explanation": "x = [0, 1] takes 0 of column 1 and 1 of column 2, so the result is column 2: **[4, 5, 6]**."
+    },
+    {
+      "id": "la-batched-matmul",
+      "kind": "code",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "@ batches automatically",
+      "body": "`(32, 10, 64) @ (64, 128)` treats the leading 32 as a batch and gives `(32, 10, 128)`. Leading axes broadcast like any other NumPy operation."
+    },
+    {
+      "id": "la-q-batched-shape",
+      "kind": "quiz",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "Shape of the result?",
+      "code": "np.zeros((16, 5, 3)) @ np.zeros((3, 7))",
+      "options": [
+        "(16, 5, 7)",
+        "(16, 3, 7)",
+        "(5, 7)",
+        "error"
+      ],
+      "answer": 0,
+      "explanation": "The last two axes do the matmul (5×3)@(3×7) → 5×7, and the 16 is a batch: **(16, 5, 7)**."
+    },
+    {
+      "id": "la-q-assoc",
+      "kind": "quiz",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "Is (AB)C = A(BC)?",
+      "options": [
+        "Always",
+        "Never",
+        "Only for square matrices",
+        "Only if AB = BA"
+      ],
+      "answer": 0,
+      "explanation": "Matrix multiplication is **associative**, though not commutative. The grouping can change the cost a lot, but not the answer."
+    },
+    {
+      "id": "la-assoc-cost",
+      "kind": "tidbit",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "Same answer, very different cost",
+      "body": "With x a vector, `(A @ B) @ x` does a full matrix-matrix product first. `A @ (B @ x)` does two cheap matrix-vector products. For n = 1000 that is about a billion operations versus two million."
+    },
+    {
+      "id": "la-systems-picture",
+      "kind": "tidbit",
+      "topicID": "la-systems",
+      "stageID": "s2",
+      "title": "Solving Ax = b asks one question",
+      "body": "Which combination of A's columns lands exactly on b? If b is in the column space there is a solution. If the columns are also independent, there is exactly one."
+    },
+    {
+      "id": "la-q-solve2",
+      "kind": "quiz",
+      "topicID": "la-systems",
+      "stageID": "s2",
+      "title": "Solve x + y = 3, x − y = 1.",
+      "options": [
+        "x=2, y=1",
+        "x=1, y=2",
+        "x=3, y=0",
+        "No solution"
+      ],
+      "answer": 0,
+      "explanation": "Add the equations: 2x = 4, so x = 2, then y = 1."
+    },
+    {
+      "id": "la-solve-not-inv",
+      "kind": "myth",
+      "topicID": "la-systems",
+      "stageID": "s2",
+      "title": "Use solve, not inv",
+      "body": "`np.linalg.solve(A, b)` is faster and more accurate than `np.linalg.inv(A) @ b`. Computing an explicit inverse is rarely what you actually need."
+    },
+    {
+      "id": "la-q-parallel",
+      "kind": "quiz",
+      "topicID": "la-systems",
+      "stageID": "s2",
+      "title": "How many solutions: x + y = 1 and 2x + 2y = 5?",
+      "options": [
+        "One",
+        "None",
+        "Infinitely many",
+        "Two"
+      ],
+      "answer": 1,
+      "explanation": "The second line has the same slope but a different offset (x + y = 2.5). Parallel lines never meet: **no solution**."
+    },
+    {
+      "id": "la-q-infinite",
+      "kind": "quiz",
+      "topicID": "la-systems",
+      "stageID": "s2",
+      "title": "How many solutions: x + y = 1 and 2x + 2y = 2?",
+      "options": [
+        "One",
+        "None",
+        "Infinitely many",
+        "Two"
+      ],
+      "answer": 2,
+      "explanation": "The second equation is just the first times 2. It is the same line, so every point on it works: **infinitely many**."
+    },
+    {
+      "id": "la-gauss",
+      "kind": "history",
+      "topicID": "la-systems",
+      "stageID": "s2",
+      "title": "Gaussian elimination is 2,000 years old",
+      "body": "Chinese mathematicians described the method in *The Nine Chapters on the Mathematical Art*, compiled around the 1st century. Gauss popularised it in Europe much later."
+    },
+    {
+      "id": "la-q-square-unique",
+      "kind": "quiz",
+      "topicID": "la-systems",
+      "stageID": "s2",
+      "title": "A 3 × 3 system has exactly one solution when…",
+      "options": [
+        "b is nonzero",
+        "det(A) ≠ 0",
+        "A is symmetric",
+        "All entries are positive"
+      ],
+      "answer": 1,
+      "explanation": "det(A) ≠ 0 means A does not squash space, so it is invertible and every b has exactly **one** solution."
+    },
+    {
+      "id": "la-lu",
+      "kind": "tidbit",
+      "topicID": "la-systems",
+      "stageID": "s2",
+      "title": "Solvers factor once, solve many times",
+      "body": "np.linalg.solve uses an LU factorisation: A = LU with triangular L and U. Triangular systems are cheap to solve, so with many right-hand sides you factor once and reuse it."
+    },
+    {
+      "id": "la-q-det-2x2",
+      "kind": "quiz",
+      "topicID": "la-determinant",
+      "stageID": "s2",
+      "title": "det [[3, 1], [2, 4]] = ?",
+      "options": [
+        "10",
+        "14",
+        "12",
+        "−10"
+      ],
+      "answer": 0,
+      "explanation": "For [[a, b], [c, d]] it is ad − bc = 3·4 − 1·2 = **10**."
+    },
+    {
+      "id": "la-q-det-singular",
+      "kind": "quiz",
+      "topicID": "la-determinant",
+      "stageID": "s2",
+      "title": "det [[1, 2], [2, 4]] = ?",
+      "options": [
+        "0",
+        "8",
+        "−4",
+        "4"
+      ],
+      "answer": 0,
+      "explanation": "1·4 − 2·2 = **0**. The second column is twice the first, so the plane is squashed onto a line."
+    },
+    {
+      "id": "la-q-det-product",
+      "kind": "quiz",
+      "topicID": "la-determinant",
+      "stageID": "s2",
+      "title": "If det A = 2 and det B = 5, det(AB) = ?",
+      "options": [
+        "7",
+        "10",
+        "2.5",
+        "25"
+      ],
+      "answer": 1,
+      "explanation": "Determinants multiply: scaling area by 2 and then by 5 scales it by **10**."
+    },
+    {
+      "id": "la-q-det-neg",
+      "kind": "quiz",
+      "topicID": "la-determinant",
+      "stageID": "s2",
+      "title": "det [[0, 1], [1, 0]] = ?",
+      "options": [
+        "1",
+        "0",
+        "−1",
+        "2"
+      ],
+      "answer": 2,
+      "explanation": "0·0 − 1·1 = **−1**. It swaps î and ĵ, which is a mirror flip, and that flip shows up as the negative sign."
+    },
+    {
+      "id": "la-q-det-scale",
+      "kind": "quiz",
+      "topicID": "la-determinant",
+      "stageID": "s2",
+      "title": "A is 3 × 3 with det A = 2. det(2A) = ?",
+      "options": [
+        "4",
+        "8",
+        "16",
+        "6"
+      ],
+      "answer": 2,
+      "explanation": "Each of the 3 dimensions gets scaled by 2, so volume scales by 2³ = 8. Then 8 · 2 = **16**."
+    },
+    {
+      "id": "la-q-det-inverse",
+      "kind": "quiz",
+      "topicID": "la-determinant",
+      "stageID": "s2",
+      "title": "det(A⁻¹) when det A = 4?",
+      "options": [
+        "−4",
+        "1/4",
+        "4",
+        "16"
+      ],
+      "answer": 1,
+      "explanation": "A⁻¹ undoes A's scaling, so it scales volume by **1/4**."
+    },
+    {
+      "id": "la-det-flows",
+      "kind": "peek",
+      "topicID": "la-determinant",
+      "stageID": "s2",
+      "title": "Determinants power normalizing flows",
+      "body": "Some generative models transform simple noise into data through invertible maps. To get exact probabilities they track how each map stretches volume, which is the log-determinant of its Jacobian."
+    },
+    {
+      "id": "la-q-det-triangular",
+      "kind": "quiz",
+      "topicID": "la-determinant",
+      "stageID": "s2",
+      "title": "det [[2, 7, 1], [0, 3, 5], [0, 0, 4]] = ?",
+      "options": [
+        "24",
+        "9",
+        "0",
+        "42"
+      ],
+      "answer": 0,
+      "explanation": "For a triangular matrix the determinant is the product of the diagonal: 2·3·4 = **24**."
+    },
+    {
+      "id": "la-rank-meaning",
+      "kind": "tidbit",
+      "topicID": "la-rank",
+      "stageID": "s2",
+      "title": "Rank counts the real dimensions of the output",
+      "body": "A 3 × 3 matrix with rank 2 squashes 3-D space onto a plane. Rank is the number of independent columns, and also the dimension of everything Ax can reach."
+    },
+    {
+      "id": "la-q-rank-dup",
+      "kind": "quiz",
+      "topicID": "la-rank",
+      "stageID": "s2",
+      "title": "Rank of [[1, 2], [2, 4]]?",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "4"
+      ],
+      "answer": 1,
+      "explanation": "Row 2 is twice row 1, so only one direction is independent: rank **1**."
+    },
+    {
+      "id": "la-q-rank-outer",
+      "kind": "quiz",
+      "topicID": "la-rank",
+      "stageID": "s2",
+      "title": "Rank of an outer product u vᵀ (u, v nonzero)?",
+      "options": [
+        "1",
+        "2",
+        "min(len u, len v)",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "Every column is a multiple of u, so the rank is **1**. Rank-1 matrices are the building blocks of SVD and LoRA."
+    },
+    {
+      "id": "la-q-rank-max",
+      "kind": "quiz",
+      "topicID": "la-rank",
+      "stageID": "s2",
+      "title": "Maximum possible rank of a 5 × 3 matrix?",
+      "options": [
+        "5",
+        "3",
+        "15",
+        "8"
+      ],
+      "answer": 1,
+      "explanation": "Rank cannot exceed the smaller dimension: at most **3** independent columns."
+    },
+    {
+      "id": "la-lora",
+      "kind": "peek",
+      "topicID": "la-rank",
+      "stageID": "s2",
+      "title": "LoRA fine-tunes with low-rank updates",
+      "body": "Instead of updating a 4096 × 4096 weight (16.8M numbers), LoRA learns B (4096 × 8) times A (8 × 4096), about 65K numbers. The bet is that the change you need is low-rank, and it often is."
+    },
+    {
+      "id": "la-q-lora-params",
+      "kind": "quiz",
+      "topicID": "la-rank",
+      "stageID": "s2",
+      "title": "LoRA with rank 8 on a 1000 × 1000 weight trains how many numbers?",
+      "options": [
+        "8,000",
+        "16,000",
+        "1,000,000",
+        "64"
+      ],
+      "answer": 1,
+      "explanation": "B is 1000 × 8 and A is 8 × 1000: 8,000 + 8,000 = **16,000**, versus a million for the full matrix."
+    },
+    {
+      "id": "la-rank-nullity",
+      "kind": "tidbit",
+      "topicID": "la-rank",
+      "stageID": "s2",
+      "title": "What gets lost goes to the null space",
+      "body": "Rank + nullity = number of columns. If a 5-column matrix has rank 3, there is a 2-D space of inputs it maps to zero. Those directions are invisible to the layer.",
+      "formula": "rank(A) + dim N(A) = n"
+    },
+    {
+      "id": "la-q-nullity",
+      "kind": "quiz",
+      "topicID": "la-rank",
+      "stageID": "s2",
+      "title": "A is 4 × 6 with rank 4. Dimension of its null space?",
+      "options": [
+        "0",
+        "2",
+        "4",
+        "6"
+      ],
+      "answer": 1,
+      "explanation": "Rank–nullity: 6 columns − rank 4 = **2**."
+    },
+    {
+      "id": "la-q-independent",
+      "kind": "quiz",
+      "topicID": "la-rank",
+      "stageID": "s2",
+      "title": "Are [1, 0, 1], [0, 1, 1], [1, 1, 2] independent?",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "answer": 1,
+      "explanation": "The third is the sum of the first two, so they are **dependent** and span only a plane."
+    },
+    {
+      "id": "la-ls-idea",
+      "kind": "tidbit",
+      "topicID": "la-leastsquares",
+      "stageID": "s2",
+      "title": "When Ax = b has no solution, get as close as you can",
+      "body": "Least squares finds the x that minimises |Ax − b|². Geometrically, it projects b onto the column space of A. Fitting a line through noisy points is exactly this."
+    },
+    {
+      "id": "la-normal-eq",
+      "kind": "tidbit",
+      "topicID": "la-leastsquares",
+      "stageID": "s2",
+      "title": "The normal equations",
+      "body": "Setting the gradient of |Ax − b|² to zero gives AᵀA x = Aᵀb. It is the solution to linear regression in one line, though libraries prefer QR or SVD for accuracy.",
+      "formula": "Aᵀ A x = Aᵀ b"
+    },
+    {
+      "id": "la-q-ls-residual",
+      "kind": "quiz",
+      "topicID": "la-leastsquares",
+      "stageID": "s2",
+      "title": "At the least-squares solution, the residual b − Ax is…",
+      "options": [
+        "Zero",
+        "Perpendicular to the columns of A",
+        "Parallel to b",
+        "The smallest entry of b"
+      ],
+      "answer": 1,
+      "explanation": "The best fit leaves an error that is **perpendicular** to the column space. Otherwise you could move a bit along a column and get closer."
+    },
+    {
+      "id": "la-q-ls-shape",
+      "kind": "quiz",
+      "topicID": "la-leastsquares",
+      "stageID": "s2",
+      "title": "Fitting y ≈ w₀ + w₁x to 100 points: shape of A?",
+      "options": [
+        "(100, 2)",
+        "(2, 100)",
+        "(100, 1)",
+        "(100, 100)"
+      ],
+      "answer": 0,
+      "explanation": "One row per point and one column per parameter (a column of 1s for w₀, and x for w₁): **(100, 2)**."
+    },
+    {
+      "id": "la-lstsq",
+      "kind": "code",
+      "topicID": "la-leastsquares",
+      "stageID": "s2",
+      "title": "np.linalg.lstsq does it properly",
+      "body": "`w, *_ = np.linalg.lstsq(A, b, rcond=None)` solves least squares stably using the SVD, even when AᵀA is nearly singular."
+    },
+    {
+      "id": "la-ls-gauss-legendre",
+      "kind": "history",
+      "topicID": "la-leastsquares",
+      "stageID": "s2",
+      "title": "Least squares started a priority fight",
+      "body": "Legendre published the method in 1805. Gauss said he had used it since 1795 to predict where the asteroid Ceres would reappear, and the two argued about credit for years."
+    },
+    {
+      "id": "la-q-ls-ridge",
+      "kind": "quiz",
+      "topicID": "la-leastsquares",
+      "stageID": "s2",
+      "title": "Ridge regression changes the normal equations to…",
+      "options": [
+        "AᵀA x = Aᵀb + λ",
+        "(AᵀA + λI) x = Aᵀb",
+        "AᵀA x = λAᵀb",
+        "(AᵀA − λI) x = Aᵀb"
+      ],
+      "answer": 1,
+      "explanation": "The L2 penalty adds **λI** to AᵀA. This also makes it invertible, which helps when features are nearly collinear."
+    },
+    {
+      "id": "la-q-ls-exact",
+      "kind": "quiz",
+      "topicID": "la-leastsquares",
+      "stageID": "s2",
+      "title": "If b is already in the column space of A, the least-squares residual is…",
+      "options": [
+        "Zero",
+        "Negative",
+        "Equal to |b|",
+        "Undefined"
+      ],
+      "answer": 0,
+      "explanation": "Then some x hits b exactly, so the error is **zero**. Least squares only compromises when it has to."
+    },
+    {
+      "id": "la-q-eig-diag",
+      "kind": "quiz",
+      "topicID": "la-eigen",
+      "stageID": "s2",
+      "title": "Eigenvalues of [[3, 0], [0, 5]]?",
+      "options": [
+        "3 and 5",
+        "8 and 0",
+        "15",
+        "0 and 0"
+      ],
+      "answer": 0,
+      "explanation": "A diagonal matrix just scales each axis, so its eigenvalues are the diagonal entries **3 and 5**, with the axes as eigenvectors."
+    },
+    {
+      "id": "la-q-eig-check",
+      "kind": "quiz",
+      "topicID": "la-eigen",
+      "stageID": "s2",
+      "title": "Is [1, 1] an eigenvector of [[2, 1], [1, 2]]?",
+      "options": [
+        "Yes, with λ = 3",
+        "Yes, with λ = 1",
+        "No",
+        "Yes, with λ = 2"
+      ],
+      "answer": 0,
+      "explanation": "[[2, 1], [1, 2]] @ [1, 1] = [3, 3] = 3 · [1, 1]. So yes, with **λ = 3**."
+    },
+    {
+      "id": "la-q-eig-trace",
+      "kind": "quiz",
+      "topicID": "la-eigen",
+      "stageID": "s2",
+      "title": "The eigenvalues of a matrix add up to its…",
+      "options": [
+        "Determinant",
+        "Trace",
+        "Rank",
+        "Largest entry"
+      ],
+      "answer": 1,
+      "explanation": "The sum of eigenvalues equals the **trace** (sum of the diagonal). Their product equals the determinant."
+    },
+    {
+      "id": "la-q-eig-det",
+      "kind": "quiz",
+      "topicID": "la-eigen",
+      "stageID": "s2",
+      "title": "Eigenvalues are 2, 3 and 0. Is the matrix invertible?",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "answer": 1,
+      "explanation": "The determinant is the product 2·3·0 = 0. A zero eigenvalue means some direction gets squashed to nothing, so it is **not invertible**."
+    },
+    {
+      "id": "la-q-eig-rotation",
+      "kind": "quiz",
+      "topicID": "la-eigen",
+      "stageID": "s2",
+      "title": "A 90° rotation in 2-D has how many real eigenvectors?",
+      "options": [
+        "Two",
+        "One",
+        "None",
+        "Infinitely many"
+      ],
+      "answer": 2,
+      "explanation": "Every direction gets turned, so **none** stays on its own line. Its eigenvalues are the complex numbers ±i."
+    },
+    {
+      "id": "la-power-iter",
+      "kind": "code",
+      "topicID": "la-eigen",
+      "stageID": "s2",
+      "title": "Multiply by A again and again",
+      "body": "Start with any vector and keep applying A, normalising each time. It swings toward the eigenvector with the largest eigenvalue. Google's original PageRank was this power iteration on the link graph."
+    },
+    {
+      "id": "la-pagerank",
+      "kind": "history",
+      "topicID": "la-eigen",
+      "stageID": "s2",
+      "title": "PageRank was an eigenvector",
+      "body": "Google's 1998 ranking treated the web as a giant matrix of links. The importance score of every page was the main eigenvector of that matrix."
+    },
+    {
+      "id": "la-eig-powers",
+      "kind": "peek",
+      "topicID": "la-eigen",
+      "stageID": "s2",
+      "title": "Eigenvalues predict what happens over many steps",
+      "body": "Applying A n times scales each eigen-direction by λⁿ. If the largest |λ| > 1 things blow up, if < 1 they die out. That is the exploding and vanishing gradient problem in RNNs."
+    },
+    {
+      "id": "la-q-eig-power",
+      "kind": "quiz",
+      "topicID": "la-eigen",
+      "stageID": "s2",
+      "title": "v is an eigenvector with λ = 2. What is A³v?",
+      "options": [
+        "6v",
+        "8v",
+        "2v",
+        "v"
+      ],
+      "answer": 1,
+      "explanation": "Each application multiplies by 2, so three give 2³ = **8v**."
+    },
+    {
+      "id": "la-q-eig-symmetric",
+      "kind": "quiz",
+      "topicID": "la-eigen",
+      "stageID": "s2",
+      "title": "A real symmetric matrix always has…",
+      "options": [
+        "Real eigenvalues and orthogonal eigenvectors",
+        "Only positive eigenvalues",
+        "Complex eigenvalues",
+        "Zero determinant"
+      ],
+      "answer": 0,
+      "explanation": "That is the spectral theorem: **real eigenvalues** and an **orthogonal** set of eigenvectors."
+    },
+    {
+      "id": "la-diagonalize",
+      "kind": "tidbit",
+      "topicID": "la-eigen",
+      "stageID": "s2",
+      "title": "Diagonalising: change basis, scale, change back",
+      "body": "A = PDP⁻¹ says: switch to the eigenvector basis (P⁻¹), scale each axis (D), switch back (P). In the right coordinates, the matrix is just stretching.",
+      "formula": "A = P D P⁻¹"
+    },
+    {
+      "id": "la-q-sv-nonneg",
+      "kind": "quiz",
+      "topicID": "la-svd",
+      "stageID": "s2",
+      "title": "Singular values are always…",
+      "options": [
+        "Non-negative",
+        "Integers",
+        "Equal to the eigenvalues",
+        "Less than 1"
+      ],
+      "answer": 0,
+      "explanation": "They are stretch amounts, so they are **non-negative**. They are the square roots of the eigenvalues of AᵀA."
+    },
+    {
+      "id": "la-q-svd-shapes",
+      "kind": "quiz",
+      "topicID": "la-svd",
+      "stageID": "s2",
+      "title": "Full SVD of a 5 × 3 matrix: shape of U?",
+      "options": [
+        "(5, 5)",
+        "(3, 3)",
+        "(5, 3)",
+        "(3, 5)"
+      ],
+      "answer": 0,
+      "explanation": "In the full SVD, U is m × m = **(5, 5)**, Σ is 5 × 3 and Vᵀ is 3 × 3. With `full_matrices=False` U would be (5, 3)."
+    },
+    {
+      "id": "la-q-svd-rank",
+      "kind": "quiz",
+      "topicID": "la-svd",
+      "stageID": "s2",
+      "title": "A has singular values [9, 4, 0, 0]. Its rank?",
+      "options": [
+        "4",
+        "2",
+        "9",
+        "0"
+      ],
+      "answer": 1,
+      "explanation": "Rank equals the number of nonzero singular values: **2**."
+    },
+    {
+      "id": "la-eckart-young",
+      "kind": "tidbit",
+      "topicID": "la-svd",
+      "stageID": "s2",
+      "title": "Keep the top k, get the best rank-k copy",
+      "body": "Zero out all but the k largest singular values and you get the closest rank-k matrix to A (the Eckart–Young theorem). That is image compression, PCA and LoRA's intuition in one result."
+    },
+    {
+      "id": "la-q-svd-energy",
+      "kind": "quiz",
+      "topicID": "la-svd",
+      "stageID": "s2",
+      "title": "Singular values [3, 4]. Fraction of \"energy\" in the top one?",
+      "options": [
+        "4/7",
+        "16/25",
+        "4/5",
+        "1/2"
+      ],
+      "answer": 1,
+      "explanation": "Energy is the sum of squared singular values: 16 + 9 = 25, and the top one has 16, so **16/25** = 64%."
+    },
+    {
+      "id": "la-svd-image",
+      "kind": "code",
+      "topicID": "la-svd",
+      "stageID": "s2",
+      "title": "An image is a matrix, and SVD can compress it",
+      "body": "A 1000 × 1000 grayscale image kept at rank 50 stores 50 × (1000 + 1000 + 1) ≈ 100K numbers instead of a million, and often looks nearly the same."
+    },
+    {
+      "id": "la-q-svd-vs-eig",
+      "kind": "quiz",
+      "topicID": "la-svd",
+      "stageID": "s2",
+      "title": "Which matrices have an SVD?",
+      "options": [
+        "Only square ones",
+        "Only symmetric ones",
+        "Every matrix",
+        "Only invertible ones"
+      ],
+      "answer": 2,
+      "explanation": "**Every** real matrix has an SVD, even non-square and singular ones. That is what makes it more useful than eigendecomposition."
+    },
+    {
+      "id": "la-svd-netflix",
+      "kind": "history",
+      "topicID": "la-svd",
+      "stageID": "s2",
+      "title": "The Netflix Prize ran on matrix factorisation",
+      "body": "Netflix offered $1M in 2006 for 10% better movie predictions. The winning approaches leaned heavily on low-rank factorisation of the huge user × movie ratings matrix, an idea close to the SVD."
+    },
+    {
+      "id": "la-q-cond",
+      "kind": "quiz",
+      "topicID": "la-svd",
+      "stageID": "s2",
+      "title": "The condition number σ_max / σ_min = 10⁸ means…",
+      "options": [
+        "The matrix is well-behaved",
+        "Small input errors can be hugely amplified",
+        "It is orthogonal",
+        "It has rank 8"
+      ],
+      "answer": 1,
+      "explanation": "A big ratio means some direction gets stretched 10⁸ times more than another, so tiny errors in the input can **blow up** in the solution."
+    },
+    {
+      "id": "la-pca-idea",
+      "kind": "tidbit",
+      "topicID": "la-pca",
+      "stageID": "s2",
+      "title": "PCA finds the directions where data varies most",
+      "body": "Center the data, then find the axis along which points spread out the most, then the next one perpendicular to it, and so on. Keep the first few and you have compressed the data with minimal loss."
+    },
+    {
+      "id": "la-pca-svd",
+      "kind": "code",
+      "topicID": "la-pca",
+      "stageID": "s2",
+      "title": "PCA is just SVD of centered data",
+      "body": "Center X, run `U, S, Vt = np.linalg.svd(X, full_matrices=False)`. The rows of Vt are the principal directions and S²/(n − 1) are their variances."
+    },
+    {
+      "id": "la-q-pca-center",
+      "kind": "quiz",
+      "topicID": "la-pca",
+      "stageID": "s2",
+      "title": "Why center the data before PCA?",
+      "options": [
+        "To make it positive",
+        "So directions measure spread, not distance from the origin",
+        "To speed up the SVD",
+        "It is optional"
+      ],
+      "answer": 1,
+      "explanation": "Without centering, the first \"principal direction\" mostly points at the mean. You want **spread around the mean**."
+    },
+    {
+      "id": "la-q-pca-variance",
+      "kind": "quiz",
+      "topicID": "la-pca",
+      "stageID": "s2",
+      "title": "Variances along components: [6, 3, 1]. How much does the first explain?",
+      "options": [
+        "60%",
+        "50%",
+        "6%",
+        "90%"
+      ],
+      "answer": 0,
+      "explanation": "6 / (6 + 3 + 1) = **60%** of the total variance."
+    },
+    {
+      "id": "la-q-pca-orth",
+      "kind": "quiz",
+      "topicID": "la-pca",
+      "stageID": "s2",
+      "title": "Principal components are mutually…",
+      "options": [
+        "Parallel",
+        "Orthogonal",
+        "Equal in length",
+        "Random"
+      ],
+      "answer": 1,
+      "explanation": "They are eigenvectors of the symmetric covariance matrix, so they are **orthogonal**."
+    },
+    {
+      "id": "la-pca-scale",
+      "kind": "myth",
+      "topicID": "la-pca",
+      "stageID": "s2",
+      "title": "Scale your features first",
+      "body": "If height is in millimetres and weight in kilograms, PCA will think height varies more just because its numbers are bigger. Standardise each feature to unit variance first, unless the units really are comparable."
+    },
+    {
+      "id": "la-q-pca-dims",
+      "kind": "quiz",
+      "topicID": "la-pca",
+      "stageID": "s2",
+      "title": "Reducing 784-pixel MNIST images to 50 components: shape of the result for 10,000 images?",
+      "options": [
+        "(10000, 50)",
+        "(50, 784)",
+        "(784, 50)",
+        "(10000, 784)"
+      ],
+      "answer": 0,
+      "explanation": "Each image becomes 50 coordinates along the principal directions: **(10000, 50)**."
+    },
+    {
+      "id": "la-pca-pearson",
+      "kind": "history",
+      "topicID": "la-pca",
+      "stageID": "s2",
+      "title": "PCA dates back to 1901",
+      "body": "Karl Pearson described \"lines and planes of closest fit\" in 1901. Harold Hotelling developed it further in the 1930s and gave it the name principal components."
+    },
+    {
+      "id": "la-cov-matrix",
+      "kind": "tidbit",
+      "topicID": "la-pca",
+      "stageID": "s2",
+      "title": "The covariance matrix is XᵀX / (n − 1)",
+      "body": "For centered data X (n × d), the d × d matrix XᵀX/(n − 1) holds every feature's variance on the diagonal and every pair's covariance off it. PCA is the eigendecomposition of this matrix.",
+      "formula": "C = Xᵀ X / (n − 1)"
+    },
+    {
+      "id": "la-q-cov-shape",
+      "kind": "quiz",
+      "topicID": "la-pca",
+      "stageID": "s2",
+      "title": "Covariance matrix shape for 1000 samples × 20 features?",
+      "options": [
+        "(1000, 1000)",
+        "(20, 20)",
+        "(1000, 20)",
+        "(20,)"
+      ],
+      "answer": 1,
+      "explanation": "Covariance is between **features**, so it is d × d = **(20, 20)**."
+    }
+  ]
+}
