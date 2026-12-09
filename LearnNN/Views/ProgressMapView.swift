@@ -16,10 +16,15 @@ struct ProgressMapView: View {
             VStack(alignment: .leading, spacing: 12) {
                 header(graph)
                 legend
-                WebGraphView(graph: graph, selectedID: selected?.id) { selectedID = $0 }
-                    .aspectRatio(1, contentMode: .fit)
-                    .frame(maxWidth: 460)
-                    .frame(maxWidth: .infinity)
+                // The web keeps a fixed size so its labels fit; on narrow phones it scrolls sideways.
+                ScrollView(.horizontal, showsIndicators: false) {
+                    WebGraphView(graph: graph, selectedID: selected?.id) { selectedID = $0 }
+                        .frame(width: WebGraphView.side, height: WebGraphView.side)
+                        .containerRelativeFrame(.horizontal) { width, _ in max(width, WebGraphView.side) }
+                }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                .defaultScrollAnchor(.center)
+                .frame(height: WebGraphView.side)
                 if let selected {
                     NodeDetailCard(node: selected, content: content)
                         .padding(.horizontal, 20)
@@ -183,7 +188,7 @@ struct MapGraph {
             let offset = ring.isMultiple(of: 2) ? 0 : step / 2
             for (k, i) in indices.enumerated() {
                 built[i].angle = -90 + offset + Double(k) * step
-                if indices.count > 6 && ring < 3 && !k.isMultiple(of: 2) { built[i].lift = 0.09 }
+                if indices.count > 6 && ring < 3 && !k.isMultiple(of: 2) { built[i].lift = 0.08 }
             }
         }
         let known = Set(built.map(\.id) + [MapGraph.startID])
@@ -211,18 +216,18 @@ struct MapGraph {
         }
     }
 
-    /// A label short enough to sit under a node: whole words up to ~12 characters.
+    /// A label short enough to fit between crowded nodes: whole words up to ~10 characters.
     static func shorten(_ title: String) -> String {
         var out = ""
         for word in title.split(separator: " ") {
             let next = out.isEmpty ? String(word) : out + " " + word
-            if !out.isEmpty && next.count > 13 { break }
+            if !out.isEmpty && next.count > 10 { break }
             out = next
         }
         while let last = out.split(separator: " ").last, ["&", "and", "with", "from"].contains(String(last)) {
             out = out.split(separator: " ").dropLast().joined(separator: " ")
         }
-        return out
+        return out.hasSuffix(",") ? String(out.dropLast()) : out
     }
 }
 
@@ -233,7 +238,10 @@ private struct WebGraphView: View {
     let selectedID: String?
     let onSelect: (String) -> Void
 
-    private static let ringFractions: [CGFloat] = [0.32, 0.60, 0.84, 1.0]
+    /// Side of the square web in points. Checked against the current curriculum
+    /// (8 code + 12 math nodes) so no label overlaps a node or another label.
+    static let side: CGFloat = 460
+    private static let ringFractions: [CGFloat] = [0.30, 0.66, 0.86, 1.0]
 
     var body: some View {
         GeometryReader { geo in
@@ -241,6 +249,7 @@ private struct WebGraphView: View {
             let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
             let radius = side / 2 - 34
             let points = positions(center: center, radius: radius)
+            let placements = labelPlacements(points: points, center: center, bounds: CGRect(origin: .zero, size: geo.size))
 
             ZStack {
                 TimelineView(.animation) { timeline in
@@ -265,7 +274,7 @@ private struct WebGraphView: View {
                 ForEach(graph.nodes) { node in
                     if let p = points[node.id] {
                         NodeView(node: node, selected: node.id == selectedID,
-                                 placement: LabelPlacement(angle: node.angle, outer: node.ring >= Self.ringFractions.count - 2)) {
+                                 placement: placements[node.id] ?? .below) {
                             onSelect(node.id)
                         }
                         .position(p)
@@ -281,6 +290,32 @@ private struct WebGraphView: View {
             let r = radius * (Self.ringFractions[min(node.ring, Self.ringFractions.count - 1)] + node.lift)
             let a = node.angle * .pi / 180
             out[node.id] = CGPoint(x: center.x + r * cos(a), y: center.y + r * sin(a))
+        }
+        return out
+    }
+
+    /// Picks each label's side greedily, ring by ring from the centre: the side facing away
+    /// from the centre first, then the others, taking the first that stays on screen and clears
+    /// every node, the START hub and the labels already placed.
+    private func labelPlacements(points: [String: CGPoint], center: CGPoint, bounds: CGRect) -> [String: LabelPlacement] {
+        var out: [String: LabelPlacement] = [:]
+        var taken: [CGRect] = []
+        let dots: [(CGPoint, CGFloat)] = graph.nodes.compactMap { n in
+            points[n.id].map { ($0, NodeView.dotSize(n.state) / 2 + 3) }
+        } + [(center, 21)]
+        let area = bounds.insetBy(dx: 2, dy: 0)
+        for node in graph.nodes {
+            guard let p = points[node.id] else { continue }
+            let candidates = LabelPlacement.candidates(angle: node.angle)
+            let fits = candidates.first { placement in
+                let r = NodeView.labelRect(node: node, at: p, placement: placement)
+                return area.contains(r)
+                    && !taken.contains { $0.insetBy(dx: -1, dy: -1).intersects(r) }
+                    && !dots.contains { d in d.0 != p && r.distance(to: d.0) < d.1 }
+            }
+            let chosen = fits ?? candidates[0]
+            out[node.id] = chosen
+            taken.append(NodeView.labelRect(node: node, at: p, placement: chosen))
         }
         return out
     }
@@ -328,19 +363,36 @@ private struct WebGraphView: View {
     }
 }
 
-/// Which side of its node a label sits on: pointing away from the centre so labels
-/// don't collide with inner rings. Nodes on the two outer rings only go above/below so labels stay on screen.
+/// Which side of its node a label sits on.
 enum LabelPlacement {
     case above, below, leading, trailing
 
-    init(angle: Double, outer: Bool) {
+    /// All four sides, best first: away from the centre along the main axis, then the cross
+    /// axis, then the two sides facing inward.
+    static func candidates(angle: Double) -> [LabelPlacement] {
         let a = angle * .pi / 180
         let dx = cos(a), dy = sin(a)
-        if outer || abs(dy) >= abs(dx) {
-            self = dy < 0 ? .above : .below
-        } else {
-            self = dx < 0 ? .leading : .trailing
+        let vertical: LabelPlacement = dy < 0 ? .above : .below
+        let horizontal: LabelPlacement = dx < 0 ? .leading : .trailing
+        let first = abs(dy) >= abs(dx) ? [vertical, horizontal] : [horizontal, vertical]
+        return first + [first[1].opposite, first[0].opposite]
+    }
+
+    var opposite: LabelPlacement {
+        switch self {
+        case .above: .below
+        case .below: .above
+        case .leading: .trailing
+        case .trailing: .leading
         }
+    }
+}
+
+private extension CGRect {
+    /// Distance from a point to the nearest point of the rectangle (0 inside).
+    func distance(to p: CGPoint) -> CGFloat {
+        let x = Swift.min(Swift.max(p.x, minX), maxX), y = Swift.min(Swift.max(p.y, minY), maxY)
+        return hypot(p.x - x, p.y - y)
     }
 }
 
@@ -398,7 +450,7 @@ private struct NodeView: View {
     @ViewBuilder
     private var label: some View {
         let text = Text(node.short)
-            .font(.system(size: 10.5, weight: .medium))
+            .font(Self.labelFont)
             .foregroundStyle(labelColor)
             .lineLimit(1)
             .fixedSize()
@@ -414,11 +466,29 @@ private struct NodeView: View {
         }
     }
 
-    private var size: CGFloat {
-        switch node.state {
+    private var size: CGFloat { Self.dotSize(node.state) }
+
+    static func dotSize(_ state: NodeState) -> CGFloat {
+        switch state {
         case .now: 22
         case .locked: 14
         default: 18
+        }
+    }
+
+    static let labelFont = Font.system(size: 10.5, weight: .medium)
+    static let labelHeight: CGFloat = 15
+
+    /// Estimated frame of a node's label (10.5pt medium averages under 6.4pt a character,
+    /// plus 8pt padding), used to keep labels apart before they are drawn.
+    static func labelRect(node: MapNode, at p: CGPoint, placement: LabelPlacement) -> CGRect {
+        let w = CGFloat(node.short.count) * 6.4 + 8, h = labelHeight
+        let d = dotSize(node.state) / 2 + 7
+        switch placement {
+        case .above: return CGRect(x: p.x - w / 2, y: p.y - d - h, width: w, height: h)
+        case .below: return CGRect(x: p.x - w / 2, y: p.y + d, width: w, height: h)
+        case .leading: return CGRect(x: p.x - d - w, y: p.y - h / 2, width: w, height: h)
+        case .trailing: return CGRect(x: p.x + d, y: p.y - h / 2, width: w, height: h)
         }
     }
     private var fill: Color {
