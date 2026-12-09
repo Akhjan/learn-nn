@@ -1,0 +1,62 @@
+{
+  "cards": [
+    {
+      "id": "peek-attention-matmul",
+      "kind": "peek",
+      "stageID": "s9",
+      "title": "Attention is mostly the matmul you're learning now",
+      "formula": "softmax(QKᵀ / √d) V",
+      "body": "QKᵀ is a grid of dot products: how much each token should look at every other token. Softmax turns each row into weights, then the rows of V get mixed by them. It comes down to shapes, matmuls and dot products."
+    },
+    {
+      "id": "peek-backprop-chain-rule",
+      "kind": "peek",
+      "stageID": "s7",
+      "title": "Backprop is just the chain rule, done backwards",
+      "body": "Training a network means asking how much each weight affected the loss. Backprop answers that for millions of weights in one backward pass, by reusing the chain rule from calculus. You'll build it from scratch in about 100 lines."
+    },
+    {
+      "id": "peek-gradient-descent-1847",
+      "kind": "history",
+      "stageID": "s5",
+      "title": "Gradient descent is older than the light bulb",
+      "body": "Augustin-Louis Cauchy described it in 1847 to solve systems of equations from astronomy. Every neural net you'll train runs a fancier version of his idea: take a step downhill, then repeat."
+    },
+    {
+      "id": "peek-softmax",
+      "kind": "peek",
+      "stageID": "s6",
+      "title": "Softmax turns any scores into probabilities",
+      "formula": "softmax(z)ᵢ = eᶻⁱ / Σⱼ eᶻʲ",
+      "body": "Exponentiate so everything is positive, then divide by the total so it sums to 1. Every classifier and every LLM's next-token choice ends with this step. In NumPy it's one line with `keepdims=True`."
+    },
+    {
+      "id": "peek-transformer-2017",
+      "kind": "history",
+      "stageID": "s10",
+      "title": "One 2017 paper, eight authors",
+      "body": "\"Attention Is All You Need\" proposed the Transformer for machine translation. It dropped recurrence entirely and used attention alone. Nearly every modern LLM is built on that architecture."
+    },
+    {
+      "id": "peek-embeddings-arithmetic",
+      "kind": "peek",
+      "stageID": "s9",
+      "title": "king − man + woman ≈ queen",
+      "body": "In word2vec (2013), word vectors picked up meaning as directions, so vector arithmetic roughly worked on concepts. It's the dot products and vector addition from linear algebra, applied to language."
+    },
+    {
+      "id": "peek-mle-cross-entropy",
+      "kind": "peek",
+      "stageID": "s4",
+      "title": "The loss every LLM minimises is a probability idea",
+      "body": "Cross-entropy loss is just the negative log-probability the model gave to the right answer. Minimising it is maximum likelihood estimation from statistics. Stage 4 shows why the log is there."
+    },
+    {
+      "id": "peek-jacobian",
+      "kind": "peek",
+      "stageID": "s3",
+      "title": "Gradients have shapes too",
+      "body": "The gradient of the loss with respect to a weight matrix W has exactly the same shape as W. That one fact lets you sanity-check backprop code the same way you check `x.shape` in NumPy."
+    }
+  ]
+}

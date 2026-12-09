@@ -77,15 +77,32 @@ struct ClaudeTutor {
         return ExplanationReview(passed: passed, feedback: body.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
+    private static let feedSystemPrompt = """
+    You are a friendly tutor inside a personal study app for someone learning machine learning \
+    from NumPy up to Transformers. They are looking at a short feed card and have a question about it.
+    - Explain clearly and concretely, with a tiny example when it helps.
+    - If the card is a quiz they haven't answered yet, do not say which option is correct; give a nudge instead.
+    - Use Markdown; write math in LaTeX with $...$ or $$...$$.
+    - Keep replies under 150 words.
+    """
+
+    /// A question about a feed card. Explains freely, except it won't give away an unanswered quiz.
+    func ask(aboutCard card: String, question: String, hideAnswer: Bool) async throws -> String {
+        var text = "The card:\n\(card)\n"
+        if hideAnswer { text += "\n(This quiz is not answered yet: don't reveal the correct option.)\n" }
+        text += "\nMy question: \(question)"
+        return try await send(user: text, maxTokens: 1024, system: Self.feedSystemPrompt)
+    }
+
     // MARK: - HTTP
 
-    private func send(user: String, maxTokens: Int) async throws -> String {
+    private func send(user: String, maxTokens: Int, system: String? = nil) async throws -> String {
         guard let apiKey, !apiKey.isEmpty else { throw TutorError.noAPIKey }
 
         var body: [String: Any] = [
             "model": model,
             "max_tokens": maxTokens,
-            "system": Self.systemPrompt,
+            "system": system ?? Self.systemPrompt,
             "messages": [["role": "user", "content": user]],
             // Hints are short; low effort keeps them fast and cheap.
             "output_config": ["effort": "low"],

@@ -1,0 +1,213 @@
+{
+  "cards": [
+    {
+      "id": "la-vector-two-views",
+      "kind": "tidbit",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "A vector is an arrow and a list at once",
+      "body": "Physicists see an arrow, computer scientists see a list of numbers, mathematicians see anything you can add and scale. In ML it's all three: an embedding is a list of 768 numbers *and* a point in a space where direction means something."
+    },
+    {
+      "id": "la-dot-alignment",
+      "kind": "tidbit",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "The dot product measures how aligned two vectors are",
+      "body": "Divide out the lengths and you get **cosine similarity**, which is how search engines and LLM embeddings decide two pieces of text mean nearly the same thing.",
+      "formula": "a · b = |a| |b| cos θ"
+    },
+    {
+      "id": "la-quiz-dot",
+      "kind": "quiz",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "[1, 2, 3] · [4, -5, 2] = ?",
+      "options": [
+        "0",
+        "12",
+        "-4",
+        "[4, -10, 6]"
+      ],
+      "answer": 0,
+      "explanation": "1·4 + 2·(−5) + 3·2 = 4 − 10 + 6 = **0**. A zero dot product means the vectors are **perpendicular**."
+    },
+    {
+      "id": "la-quiz-norm",
+      "kind": "quiz",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "Length of [3, 4]?",
+      "options": [
+        "7",
+        "5",
+        "25",
+        "12"
+      ],
+      "answer": 1,
+      "explanation": "|v| = √(3² + 4²) = √25 = **5**. It's Pythagoras, and in NumPy it's `np.linalg.norm(v)`."
+    },
+    {
+      "id": "la-quiz-cos-opposite",
+      "kind": "quiz",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "Cosine similarity of v and −2v?",
+      "options": [
+        "−2",
+        "0",
+        "−1",
+        "1"
+      ],
+      "answer": 2,
+      "explanation": "Scaling changes length, not direction, and cosine ignores length. −2v points exactly the **opposite** way, so it's **−1**."
+    },
+    {
+      "id": "la-high-dim",
+      "kind": "tidbit",
+      "topicID": "la-vectors",
+      "stageID": "s2",
+      "title": "In high dimensions, random vectors are nearly perpendicular",
+      "body": "Pick two random directions in 1,000-D space and their cosine is almost always close to 0. That's partly why embeddings can pack so many distinct meanings: there's room for a huge number of almost-orthogonal directions."
+    },
+    {
+      "id": "la-matrix-function",
+      "kind": "tidbit",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "A matrix is a function that moves space",
+      "body": "Its **columns** tell you where the basis vectors î and ĵ land. Know those two and you know where every vector goes. This one, `[[1, ¼], [0, 1]]`, is a shear.",
+      "visual": "basis"
+    },
+    {
+      "id": "la-quiz-matmul-shape",
+      "kind": "quiz",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "Shape of the result?",
+      "code": "np.zeros((2, 3)) @ np.ones((3, 5))",
+      "options": [
+        "(3, 3)",
+        "(2, 5)",
+        "(2, 3, 5)",
+        "error"
+      ],
+      "answer": 1,
+      "explanation": "Inner dimensions cancel: (2, **3**) @ (**3**, 5) → **(2, 5)**. This one rule covers most of the shape debugging you'll do in deep learning."
+    },
+    {
+      "id": "la-matmul-dots",
+      "kind": "tidbit",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "Matrix multiply is a grid of dot products",
+      "body": "Entry (i, j) of **AB** is row i of A dotted with column j of B. So a neural net layer `X @ W` is every input compared against every learned feature direction at once."
+    },
+    {
+      "id": "la-quiz-not-commutative",
+      "kind": "quiz",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "True or false: for square matrices, AB = BA.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explanation": "Order matters. Rotating then shearing isn't the same as shearing then rotating. Matrix multiplication is **composition of functions**, read right to left."
+    },
+    {
+      "id": "la-quiz-2x2",
+      "kind": "quiz",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "[[1, 2], [3, 4]] @ [1, 1] = ?",
+      "options": [
+        "[3, 7]",
+        "[4, 6]",
+        "[1, 2]",
+        "10"
+      ],
+      "answer": 0,
+      "explanation": "Row by row: 1·1 + 2·1 = 3 and 3·1 + 4·1 = 7, so **[3, 7]**. Equivalently, it's the sum of the two columns."
+    },
+    {
+      "id": "la-matmul-at-symbol",
+      "kind": "history",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "Python got the @ operator just for matrices",
+      "body": "PEP 465 added `@` in Python 3.5 (2015), after years of people writing `np.dot(np.dot(A, B), C)`. It's one of the very few operators Python ever added for a single community: scientific computing."
+    },
+    {
+      "id": "la-star-vs-at",
+      "kind": "myth",
+      "topicID": "la-matmul",
+      "stageID": "s2",
+      "title": "* is not matrix multiply",
+      "body": "In NumPy `A * B` multiplies **element by element** (and broadcasts). `A @ B` is the matrix product. Mixing them up often doesn't crash when the shapes happen to broadcast, so it silently gives wrong numbers."
+    },
+    {
+      "id": "la-det-area",
+      "kind": "tidbit",
+      "topicID": "la-determinant",
+      "stageID": "s2",
+      "title": "The determinant is how much a matrix scales area",
+      "body": "A determinant of 3 means every shape's area triples. **0** means space gets squashed flat onto a line, so the matrix has no inverse. A negative value means space got flipped, like a mirror."
+    },
+    {
+      "id": "la-quiz-det",
+      "kind": "quiz",
+      "topicID": "la-determinant",
+      "stageID": "s2",
+      "title": "det [[2, 0], [0, 3]] = ?",
+      "body": "Think about what it does to a 1 × 1 square.",
+      "options": [
+        "5",
+        "6",
+        "0",
+        "1"
+      ],
+      "answer": 1,
+      "explanation": "The square becomes a 2 × 3 rectangle, so area scales by **6**."
+    },
+    {
+      "id": "la-quiz-eigen-orthogonal",
+      "kind": "quiz",
+      "topicID": "la-eigen",
+      "stageID": "s2",
+      "title": "True or false: a matrix's eigenvectors are always orthogonal.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "explanation": "Only guaranteed for **symmetric** matrices (the spectral theorem). Covariance matrices are symmetric, which is why PCA's axes are perpendicular."
+    },
+    {
+      "id": "la-eigen-meaning",
+      "kind": "tidbit",
+      "topicID": "la-eigen",
+      "stageID": "s2",
+      "title": "Eigenvectors are the directions a matrix doesn't turn",
+      "body": "Most vectors get knocked off their line by a matrix. Eigenvectors stay on theirs and only get stretched by λ. Find them and a messy transformation becomes simple scaling along a few axes.",
+      "formula": "A v = λ v"
+    },
+    {
+      "id": "la-svd-everything",
+      "kind": "tidbit",
+      "topicID": "la-svd",
+      "stageID": "s2",
+      "title": "Every matrix is rotate, stretch, rotate",
+      "body": "The SVD says any matrix, even a non-square one, is a rotation, then a stretch along the axes, then another rotation. Keep only the biggest stretches and you get the best low-rank approximation. LoRA fine-tuning relies on the same low-rank idea.",
+      "formula": "A = U Σ Vᵀ"
+    },
+    {
+      "id": "la-history-matrix-word",
+      "kind": "history",
+      "stageID": "s2",
+      "title": "\"Matrix\" is Latin for womb",
+      "body": "James Joseph Sylvester coined the term in 1850 because he saw a matrix as the thing that gives birth to determinants. His friend Arthur Cayley then worked out matrix multiplication and inverses in 1858."
+    }
+  ]
+}

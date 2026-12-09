@@ -93,7 +93,7 @@ final class SelfExplanation {
 }
 
 enum Persistence {
-    static let schema = Schema([TopicProgress.self, ReviewCard.self, AttemptLog.self, SelfExplanation.self])
+    static let schema = Schema([TopicProgress.self, ReviewCard.self, AttemptLog.self, SelfExplanation.self, FeedCardState.self])
 
     /// Uses CloudKit (iCloud container from the entitlements) when signing allows it,
     /// otherwise falls back to a local-only store so the app always launches.

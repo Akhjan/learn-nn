@@ -1,0 +1,269 @@
+{
+  "cards": [
+    {
+      "id": "np-shape-is-everything",
+      "kind": "tidbit",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "Most deep learning bugs are shape bugs",
+      "body": "Before you ask *what's in* an array, ask **what shape is it**. Printing `x.shape` after every step is the cheapest debugger you'll ever use."
+    },
+    {
+      "id": "np-array-one-type",
+      "kind": "tidbit",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "An array holds one type, packed tight",
+      "body": "A Python list is a row of pointers to objects scattered around memory. A NumPy array is one block of same-typed numbers side by side. That's why the math can run in fast C loops instead of Python."
+    },
+    {
+      "id": "np-quiz-ndim",
+      "kind": "quiz",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "What is x.ndim?",
+      "code": "x = np.zeros((4, 1, 3))",
+      "options": [
+        "1",
+        "3",
+        "12",
+        "4"
+      ],
+      "answer": 1,
+      "explanation": "`ndim` counts axes, not elements. The shape `(4, 1, 3)` has **3 axes**, even though one of them has length 1. `x.size` would be 12."
+    },
+    {
+      "id": "np-reshape-view",
+      "kind": "myth",
+      "topicID": "py-np-axes",
+      "stageID": "s1",
+      "title": "\"a.T makes a copy.\" Nope.",
+      "body": "Transpose returns a **view**. NumPy just swaps the *strides*, the byte steps it uses to walk memory, so it's instant even on a huge array.",
+      "code": "a = np.zeros((1000, 3))\na.strides    # (24, 8)\na.T.strides  # (8, 24)\na.T.base is a  # True"
+    },
+    {
+      "id": "np-quiz-reshape-minus1",
+      "kind": "quiz",
+      "topicID": "py-np-arrays",
+      "stageID": "s1",
+      "title": "Shape of the result?",
+      "code": "np.arange(24).reshape(2, -1, 4).shape",
+      "options": [
+        "(2, 3, 4)",
+        "(2, 12, 4)",
+        "(2, 4, 3)",
+        "error"
+      ],
+      "answer": 0,
+      "explanation": "`-1` means \"work it out\". 24 elements / (2 × 4) = **3**, so the shape is `(2, 3, 4)`."
+    },
+    {
+      "id": "np-view-trap",
+      "kind": "code",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "Slices share memory",
+      "body": "A basic slice is a view into the same data. Changing it changes the original. Use `.copy()` when you need your own.",
+      "code": "a = np.arange(5)\nb = a[1:3]\nb[0] = 99\nprint(a)  # [ 0 99  2  3  4]"
+    },
+    {
+      "id": "np-quiz-fancy-copy",
+      "kind": "quiz",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "Does this change a?",
+      "code": "a = np.arange(5)\nb = a[[1, 2]]\nb[0] = 99",
+      "options": [
+        "Yes, a[1] becomes 99",
+        "No, a is unchanged"
+      ],
+      "answer": 1,
+      "explanation": "Indexing with a **list** (fancy indexing) always makes a **copy**. Only basic slices like `a[1:3]` give a view."
+    },
+    {
+      "id": "np-broadcast-rule",
+      "kind": "tidbit",
+      "topicID": "py-np-broadcasting",
+      "stageID": "s1",
+      "title": "Shapes are compared from the right",
+      "body": "Two dimensions fit if they're **equal** or one of them is **1**. The 1 gets stretched, without copying any memory.",
+      "visual": "broadcast"
+    },
+    {
+      "id": "np-quiz-broadcast-3d",
+      "kind": "quiz",
+      "topicID": "py-np-broadcasting",
+      "stageID": "s1",
+      "title": "(5, 1, 4) + (3, 1) gives…",
+      "options": [
+        "error",
+        "(5, 3, 1)",
+        "(5, 3, 4)",
+        "(5, 1, 4)"
+      ],
+      "answer": 2,
+      "explanation": "Pad the shorter shape on the **left** with 1s, then compare: `(5,1,4)` vs `(1,3,1)`. Each pair is equal or has a 1, so you take the bigger one: **(5, 3, 4)**."
+    },
+    {
+      "id": "np-quiz-broadcast-fail",
+      "kind": "quiz",
+      "topicID": "py-np-broadcasting",
+      "stageID": "s1",
+      "title": "Which one raises an error?",
+      "options": [
+        "(3, 4) + (4,)",
+        "(3, 4) + (3,)",
+        "(3, 4) + (3, 1)",
+        "(3, 4) + (1, 4)"
+      ],
+      "answer": 1,
+      "explanation": "`(3,)` lines up with the **last** axis, which is 4. 3 ≠ 4 and neither is 1, so it fails. To add a per-row value, reshape to `(3, 1)`."
+    },
+    {
+      "id": "np-broadcast-center",
+      "kind": "code",
+      "topicID": "py-np-broadcasting",
+      "stageID": "s1",
+      "title": "Centering data is one line",
+      "body": "Subtract each column's mean from every row. `(1000, 5) - (5,)` broadcasts the means down all 1000 rows.",
+      "code": "X = np.random.randn(1000, 5)\nX_centered = X - X.mean(axis=0)\nX_centered.mean(axis=0)  # ≈ [0 0 0 0 0]"
+    },
+    {
+      "id": "np-newaxis",
+      "kind": "tidbit",
+      "topicID": "py-np-axes",
+      "stageID": "s1",
+      "title": "None is a shape tool",
+      "body": "`x[:, None]` turns shape `(n,)` into `(n, 1)`. With it, `x[:, None] - x[None, :]` builds the full **n × n** table of pairwise differences, with no loop."
+    },
+    {
+      "id": "np-quiz-pairwise",
+      "kind": "quiz",
+      "topicID": "py-np-axes",
+      "stageID": "s1",
+      "title": "Shape of D?",
+      "code": "a = np.zeros(6)\nb = np.zeros(4)\nD = a[:, None] - b[None, :]",
+      "options": [
+        "(6,)",
+        "(4, 6)",
+        "(6, 4)",
+        "error"
+      ],
+      "answer": 2,
+      "explanation": "`(6, 1) - (1, 4)` broadcasts to **(6, 4)**: one row per element of `a`, one column per element of `b`."
+    },
+    {
+      "id": "np-vectorize-speed",
+      "kind": "tidbit",
+      "topicID": "py-np-vectorize",
+      "stageID": "s1",
+      "title": "Same math, often 50 to 100× faster",
+      "body": "A Python loop pays interpreter overhead on every element. `a * b` hands the whole loop to compiled code that can also use your CPU's vector instructions. The math is the same, but there's far less overhead."
+    },
+    {
+      "id": "np-vectorize-myth",
+      "kind": "myth",
+      "topicID": "py-np-vectorize",
+      "stageID": "s1",
+      "title": "\"np.vectorize makes it fast.\" Nope.",
+      "body": "`np.vectorize` is a convenience wrapper. The docs say it's essentially a **for loop**. Real speed comes from rewriting the logic with array operations like `np.where`, broadcasting and reductions."
+    },
+    {
+      "id": "np-where",
+      "kind": "code",
+      "topicID": "py-np-vectorize",
+      "stageID": "s1",
+      "title": "if/else for a whole array",
+      "body": "`np.where(cond, a, b)` picks from `a` where the condition is true and from `b` elsewhere. Here it's ReLU:",
+      "code": "x = np.array([-2.0, 0.5, -0.1, 3.0])\nnp.where(x > 0, x, 0.0)\n# [0.  0.5 0.  3. ]"
+    },
+    {
+      "id": "np-quiz-boolean-mask",
+      "kind": "quiz",
+      "topicID": "py-np-indexing",
+      "stageID": "s1",
+      "title": "What does this print?",
+      "code": "x = np.array([3, -1, 4, -1, 5])\nprint(x[x > 0].sum())",
+      "options": [
+        "10",
+        "12",
+        "3",
+        "9"
+      ],
+      "answer": 1,
+      "explanation": "`x > 0` is a boolean mask `[T, F, T, F, T]`. Indexing keeps `[3, 4, 5]`, which sums to **12**."
+    },
+    {
+      "id": "np-axis-disappears",
+      "kind": "tidbit",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "The axis you name is the one that disappears",
+      "body": "`x.sum(axis=0)` on shape `(3, 4)` gives shape `(4,)`: axis 0 got squashed. Read it as *\"sum along axis 0\"*, i.e. down the rows."
+    },
+    {
+      "id": "np-quiz-axis0",
+      "kind": "quiz",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "What does this print?",
+      "code": "a = np.arange(6).reshape(2, 3)\n# [[0 1 2]\n#  [3 4 5]]\nprint(a.sum(axis=0))",
+      "options": [
+        "[ 3 12]",
+        "[3 5 7]",
+        "15",
+        "[0 1 2 3 4 5]"
+      ],
+      "answer": 1,
+      "explanation": "**axis=0 collapses the rows**, so you add down each column: 0+3, 1+4, 2+5 = `[3 5 7]`."
+    },
+    {
+      "id": "np-keepdims",
+      "kind": "code",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "keepdims saves you a reshape",
+      "body": "Normalising each row means dividing `(n, d)` by the row sums. Without `keepdims` the sums have shape `(n,)` and won't broadcast. With it they're `(n, 1)`, which does.",
+      "code": "P = np.random.rand(4, 3)\nP = P / P.sum(axis=1, keepdims=True)\nP.sum(axis=1)  # [1. 1. 1. 1.]"
+    },
+    {
+      "id": "np-quiz-mean-shape",
+      "kind": "quiz",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "Shape of the result?",
+      "code": "x = np.zeros((32, 10, 64))\nx.mean(axis=(0, 1)).shape",
+      "options": [
+        "(64,)",
+        "(32, 10)",
+        "(32,)",
+        "(1, 1, 64)"
+      ],
+      "answer": 0,
+      "explanation": "Axes 0 and 1 both disappear, leaving **(64,)**. That's a per-channel average over a batch of sequences, which is what normalisation layers compute."
+    },
+    {
+      "id": "np-argmax-predict",
+      "kind": "tidbit",
+      "topicID": "py-np-reductions",
+      "stageID": "s1",
+      "title": "argmax is how a classifier picks",
+      "body": "A model outputs scores of shape `(batch, classes)`. `scores.argmax(axis=1)` gives the predicted class for each example, and `(preds == labels).mean()` is your accuracy. That's two reductions."
+    },
+    {
+      "id": "np-history",
+      "kind": "history",
+      "stageID": "s1",
+      "title": "NumPy was a peace treaty",
+      "body": "In the early 2000s Python had two rival array libraries, Numeric and Numarray. In 2005 Travis Oliphant merged them into NumPy, and that single array type is why PyTorch, JAX and pandas can all talk to each other today."
+    },
+    {
+      "id": "np-float-trap",
+      "kind": "myth",
+      "topicID": "py-np-stability",
+      "stageID": "s1",
+      "title": "0.1 + 0.2 == 0.3 is False",
+      "body": "Floats are binary fractions, so most decimals are stored slightly off. Compare with `np.isclose` or `np.allclose`, never `==`, when checking numeric results like gradients."
+    }
+  ]
+}
