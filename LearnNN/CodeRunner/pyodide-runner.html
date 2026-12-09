@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Loaded with baseURL https://cdn.jsdelivr.net/ so Pyodide's wasm and package fetches are same-origin. -->
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+</head>
+<body>
+<script>
+  window.pyodideReady = (async () => {
+    const py = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/" });
+    await py.loadPackage("numpy");
+    return py;
+  })();
+
+  // Runs the learner's code, then the problem's tests, each in a fresh namespace
+  // shared between the two. Returns {ok, phase, output, error}.
+  window.runPython = async (code, tests) => {
+    const py = await window.pyodideReady;
+    const out = [];
+    py.setStdout({ batched: (s) => out.push(s) });
+    py.setStderr({ batched: (s) => out.push(s) });
+    const ns = py.globals.get("dict")();
+    try {
+      await py.runPythonAsync(code, { globals: ns });
+    } catch (e) {
+      return { ok: false, phase: "code", output: out.join("\n"), error: String(e) };
+    }
+    if (tests && tests.trim().length > 0) {
+      try {
+        await py.runPythonAsync(tests, { globals: ns });
+      } catch (e) {
+        return { ok: false, phase: "tests", output: out.join("\n"), error: String(e) };
+      }
+    }
+    return { ok: true, phase: "done", output: out.join("\n"), error: "" };
+  };
+</script>
+</body>
+</html>

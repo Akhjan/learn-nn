@@ -1,0 +1,21 @@
+import SwiftUI
+import SwiftData
+
+struct RootView: View {
+    var body: some View {
+        TabView {
+            Tab("Today", systemImage: "sun.max") { NavigationStack { TodayView() } }
+            Tab("Map", systemImage: "point.3.connected.trianglepath.dotted") { NavigationStack { ProgressMapView() } }
+            Tab("Review", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") { NavigationStack { ReviewHomeView() } }
+            Tab("Settings", systemImage: "gearshape") { NavigationStack { SettingsView() } }
+        }
+        .task { PyodideRunner.shared.preload() }
+    }
+}
+
+/// Shared lookup from topicID to its progress record.
+extension Array where Element == TopicProgress {
+    var byTopic: [String: TopicProgress] {
+        Dictionary(map { ($0.topicID, $0) }, uniquingKeysWith: { a, _ in a })
+    }
+}

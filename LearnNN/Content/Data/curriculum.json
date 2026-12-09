@@ -1,0 +1,164 @@
+{
+  "stages": [
+    {
+      "id": "s1",
+      "number": 1,
+      "track": "code",
+      "title": "Python & NumPy fluency",
+      "summary": "Write vectorised NumPy without loops; think in shapes.",
+      "anchorResource": "Python for Data Analysis (3e), numpy-100, Tensor Puzzles",
+      "anchorURL": "https://wesmckinney.com/book/"
+    },
+    {
+      "id": "s2",
+      "number": 2,
+      "track": "math",
+      "title": "Linear algebra",
+      "summary": "Vectors, matrices, projections, eigen-things, SVD.",
+      "anchorResource": "3Blue1Brown Essence of Linear Algebra + MIT 18.06",
+      "anchorURL": "https://www.3blue1brown.com/topics/linear-algebra"
+    },
+    {
+      "id": "s3",
+      "number": 3,
+      "track": "math",
+      "title": "Calculus & matrix calculus",
+      "summary": "Derivatives, chain rule, gradients and Jacobians of matrix expressions.",
+      "anchorResource": "Mathematics for Machine Learning ch. 5; Parr & Howard",
+      "anchorURL": "https://mml-book.github.io/"
+    },
+    {
+      "id": "s4",
+      "number": 4,
+      "track": "math",
+      "title": "Probability & statistics",
+      "summary": "Random variables, expectation, common distributions, MLE.",
+      "anchorResource": "Harvard Stat 110",
+      "anchorURL": "https://projects.iq.harvard.edu/stat110"
+    },
+    {
+      "id": "s5",
+      "number": 5,
+      "track": "math",
+      "title": "Optimization",
+      "summary": "Gradient descent, momentum, Adam, convexity.",
+      "anchorResource": "MML ch. 7; Dive into Deep Learning",
+      "anchorURL": "https://d2l.ai/"
+    },
+    {
+      "id": "s6",
+      "number": 6,
+      "track": "ml",
+      "title": "Classical ML",
+      "summary": "Linear/logistic regression, regularisation, bias-variance, evaluation.",
+      "anchorResource": "CS229 notes; ISLP labs",
+      "anchorURL": "https://cs229.stanford.edu/"
+    },
+    {
+      "id": "s7",
+      "number": 7,
+      "track": "ml",
+      "title": "Neural nets from scratch",
+      "summary": "Backprop by hand, micrograd, MLPs, makemore.",
+      "anchorResource": "Karpathy, Neural Networks: Zero to Hero",
+      "anchorURL": "https://karpathy.ai/zero-to-hero.html"
+    },
+    {
+      "id": "s8",
+      "number": 8,
+      "track": "ml",
+      "title": "Deep learning with PyTorch",
+      "summary": "Tensors, autograd, CNNs, training loops, initialisation, normalisation.",
+      "anchorResource": "Prince, Understanding Deep Learning; d2l",
+      "anchorURL": "https://udlbook.github.io/udlbook/"
+    },
+    {
+      "id": "s9",
+      "number": 9,
+      "track": "ml",
+      "title": "Sequences & attention",
+      "summary": "RNNs, embeddings, attention, the Transformer block.",
+      "anchorResource": "CS224n; The Annotated Transformer",
+      "anchorURL": "https://nlp.seas.harvard.edu/annotated-transformer/"
+    },
+    {
+      "id": "s10",
+      "number": 10,
+      "track": "ml",
+      "title": "Transformers & LLMs",
+      "summary": "Build and train a small GPT; tokenisation, scaling, inference.",
+      "anchorResource": "nanoGPT; Stanford CS336",
+      "anchorURL": "https://github.com/karpathy/nanoGPT"
+    },
+    {
+      "id": "s11",
+      "number": 11,
+      "track": "research",
+      "title": "Research skills",
+      "summary": "Reading papers, reproducing results, running experiments.",
+      "anchorResource": "Ongoing from stage 7",
+      "anchorURL": null
+    }
+  ],
+  "topics": [
+    {
+      "id": "py-np-arrays",
+      "stageID": "s1",
+      "title": "NumPy arrays and shapes",
+      "summary": "Create arrays, read their shape, index and reshape them.",
+      "prerequisites": [],
+      "lessonFile": "lesson-np-arrays"
+    },
+    {
+      "id": "py-np-broadcasting",
+      "stageID": "s1",
+      "title": "Broadcasting",
+      "summary": "How NumPy combines arrays of different shapes without copying.",
+      "prerequisites": [
+        "py-np-arrays"
+      ],
+      "lessonFile": "lesson-np-broadcasting"
+    },
+    {
+      "id": "py-np-vectorize",
+      "stageID": "s1",
+      "title": "Vectorising loops",
+      "summary": "Replace Python loops with array expressions.",
+      "prerequisites": [
+        "py-np-broadcasting"
+      ],
+      "lessonFile": null
+    },
+    {
+      "id": "py-np-reductions",
+      "stageID": "s1",
+      "title": "Reductions and axes",
+      "summary": "sum, mean, max and argmax along an axis; keepdims.",
+      "prerequisites": [
+        "py-np-arrays"
+      ],
+      "lessonFile": null
+    },
+    {
+      "id": "la-vectors",
+      "stageID": "s2",
+      "title": "Vectors and dot products",
+      "summary": "Geometry of vectors, length, angle, projection.",
+      "prerequisites": [
+        "py-np-arrays"
+      ],
+      "lessonFile": null
+    },
+    {
+      "id": "la-matmul",
+      "stageID": "s2",
+      "title": "Matrix multiplication",
+      "summary": "Matrices as linear maps; why shapes must line up.",
+      "prerequisites": [
+        "la-vectors",
+        "py-np-broadcasting"
+      ],
+      "lessonFile": null
+    }
+  ]
+}

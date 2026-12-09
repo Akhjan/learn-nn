@@ -1,0 +1,166 @@
+{
+  "topicID": "py-np-broadcasting",
+  "masteryStreak": 3,
+  "intro": "**Broadcasting** lets NumPy combine arrays of different shapes, as if the smaller one were copied along the missing axes (no copy is actually made).\n\nThe rule, applied to shapes aligned **from the right**:\n\n1. If one shape has fewer axes, pad it with 1s on the left.\n2. Two lengths are compatible if they are equal or one of them is 1.\n3. The result takes the larger length on each axis.\n\nFor $A$ of shape `(3, 1)` and $b$ of shape `(4,)`, the sum $C = A + b$ has shape `(3, 4)` with\n\n$$C_{ij} = A_{i1} + b_j$$\n\nThis is how a bias vector gets added to every row of a batch in a neural net.",
+  "workedExample": {
+    "title": "Centring the columns of a matrix",
+    "problem": "`X` has shape `(100, 3)` (100 samples, 3 features). Subtract each column's mean.",
+    "steps": [
+      "`X.mean(axis=0)` averages over the 100 rows, leaving shape `(3,)`.",
+      "Align from the right: `(100, 3)` and `(3,)`. Pad the shorter one to `(1, 3)`.",
+      "Axis by axis: $100$ vs $1$ is fine (1 stretches), $3$ vs $3$ is equal. Result shape `(100, 3)`.",
+      "So `X - X.mean(axis=0)` subtracts $\\mu_j$ from every entry of column $j$: $X'_{ij} = X_{ij} - \\mu_j$. No loop needed."
+    ]
+  },
+  "fadedExample": {
+    "title": "Centring the rows instead",
+    "problem": "Same `X` of shape `(100, 3)`, but now subtract each **row's** mean.",
+    "steps": [
+      {
+        "text": "`m = X.mean(axis=1)` averages over the 3 columns. Its shape is:",
+        "blank": {
+          "value": "(100,)",
+          "accepted": [
+            "(100)",
+            "100"
+          ]
+        }
+      },
+      {
+        "text": "`X - m` fails: aligning `(100, 3)` with `(100,)` from the right compares 3 with 100."
+      },
+      {
+        "text": "Fix it by making `m` a column. With `keepdims=True` (or `m[:, None]`), its shape becomes:",
+        "blank": {
+          "value": "(100,1)"
+        }
+      },
+      {
+        "text": "Now `(100, 3)` and `(100, 1)` broadcast to `(100, 3)`, and each row has its own mean removed."
+      }
+    ]
+  },
+  "practice": [
+    {
+      "id": "bc-p1",
+      "kind": "math",
+      "prompt": "What is the shape of `np.ones((5, 1)) + np.ones((1, 4))`?",
+      "answer": {
+        "value": "(5,4)"
+      },
+      "hints": [
+        "On each axis, a length of 1 stretches to match the other."
+      ],
+      "solution": "$5$ vs $1$ gives $5$; $1$ vs $4$ gives $4$: `(5, 4)`."
+    },
+    {
+      "id": "bc-p2",
+      "kind": "math",
+      "prompt": "What is the shape of `np.ones((8, 1, 6)) * np.ones((7, 1))`? Write `error` if they don't broadcast.",
+      "answer": {
+        "value": "(8,7,6)"
+      },
+      "hints": [
+        "Pad the shorter shape on the left: `(7, 1)` becomes `(1, 7, 1)`."
+      ],
+      "solution": "`(8,1,6)` with `(1,7,1)`: lengths 8, 7, 6. Result `(8, 7, 6)`."
+    },
+    {
+      "id": "bc-p3",
+      "kind": "math",
+      "prompt": "Do shapes `(4, 3)` and `(4,)` broadcast? Answer `yes` or `no`.",
+      "answer": {
+        "value": "no"
+      },
+      "hints": [
+        "Align from the **right**, not the left."
+      ],
+      "solution": "From the right, 3 is compared with 4: neither is 1, so it's an error. You'd need `(4, 1)`."
+    },
+    {
+      "id": "bc-p4",
+      "kind": "code",
+      "prompt": "Write `pairwise_sq_dists(X, Y)` returning the matrix $D$ with $D_{ij} = \\lVert x_i - y_j \\rVert^2$ for `X` of shape `(n, d)` and `Y` of shape `(m, d)`. Use broadcasting, no loops.",
+      "starterCode": "import numpy as np\n\ndef pairwise_sq_dists(X, Y):\n    pass\n",
+      "tests": "import numpy as np\nrng = np.random.default_rng(0)\nX = rng.normal(size=(4, 3)); Y = rng.normal(size=(5, 3))\nD = pairwise_sq_dists(X, Y)\nassert D.shape == (4, 5), D.shape\nref = np.array([[((x - y)**2).sum() for y in Y] for x in X])\nassert np.allclose(D, ref)\n",
+      "hints": [
+        "Give `X` shape `(n, 1, d)` and `Y` shape `(1, m, d)`.",
+        "Subtract, square, then sum over the last axis."
+      ],
+      "solution": "```python\ndef pairwise_sq_dists(X, Y):\n    diff = X[:, None, :] - Y[None, :, :]   # (n, m, d)\n    return (diff ** 2).sum(axis=-1)        # (n, m)\n```"
+    },
+    {
+      "id": "bc-p5",
+      "kind": "math",
+      "prompt": "A batch `H` has shape `(32, 128)` and a bias `b` has shape `(128,)`. What is the shape of `H + b`?",
+      "answer": {
+        "value": "(32,128)"
+      },
+      "hints": [
+        "`b` is treated as shape `(1, 128)`."
+      ],
+      "solution": "`(32, 128)`: the bias is added to every row."
+    }
+  ],
+  "reviewPool": [
+    {
+      "id": "bc-r1",
+      "kind": "math",
+      "prompt": "Shape of `np.ones((2, 1, 5)) + np.ones((3, 1))`? Write `error` if they don't broadcast.",
+      "answer": {
+        "value": "(2,3,5)"
+      },
+      "hints": [
+        "Pad `(3, 1)` to `(1, 3, 1)`."
+      ],
+      "solution": "`(2, 3, 5)`."
+    },
+    {
+      "id": "bc-r2",
+      "kind": "math",
+      "prompt": "Shape of `np.ones((6, 2)) - np.ones((6,))`? Write `error` if they don't broadcast.",
+      "answer": {
+        "value": "error"
+      },
+      "hints": [
+        "Compare the last axes first."
+      ],
+      "solution": "2 vs 6: neither is 1, so it raises an error."
+    },
+    {
+      "id": "bc-r3",
+      "kind": "math",
+      "prompt": "`x` has shape `(10,)`. What is the shape of `x[:, None] * x[None, :]`?",
+      "answer": {
+        "value": "(10,10)"
+      },
+      "hints": [
+        "`(10, 1)` times `(1, 10)`."
+      ],
+      "solution": "The outer product, shape `(10, 10)`."
+    },
+    {
+      "id": "bc-r4",
+      "kind": "explanation",
+      "prompt": "Why does `X - X.mean(axis=1)` fail for `X` of shape `(100, 3)`, and what's the fix?",
+      "rubric": [
+        "Mean over axis 1 has shape (100,)",
+        "Broadcasting aligns shapes from the right, so 3 is compared with 100",
+        "Neither length is 1, so it errors",
+        "Fix: keepdims=True or [:, None] to get shape (100, 1)"
+      ],
+      "hints": [
+        "Write both shapes one above the other, right-aligned."
+      ]
+    }
+  ],
+  "selfExplanation": {
+    "prompt": "Teach broadcasting to someone who knows Python but not NumPy. Cover the rule, one example that works, one that fails, and why it matters for neural networks.",
+    "rubric": [
+      "Shapes are aligned from the right and padded with 1s on the left",
+      "Each axis must be equal or have a 1; the result takes the larger length",
+      "A correct working example and a correct failing example",
+      "Connects to ML, e.g. adding a bias vector to every row of a batch"
+    ]
+  }
+}

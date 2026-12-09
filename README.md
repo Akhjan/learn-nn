@@ -1,0 +1,43 @@
+# LearnNN
+
+Personal iOS + macOS app for going from NumPy to Transformers, math and code together.
+Single user, no backend.
+
+## Architecture
+
+| Piece | Choice | Where |
+|---|---|---|
+| UI | SwiftUI, one multiplatform target (iPhone, iPad, Mac) | `LearnNN/Views` |
+| Storage | SwiftData: topic progress, FSRS cards, attempts, self-explanations | `LearnNN/Models/StudyModels.swift` |
+| Sync | CloudKit via SwiftData (`iCloud.ax74n.LearnNN`), falls back to local if unavailable | `Persistence.makeContainer()` |
+| Content | Bundled JSON (Markdown + LaTeX fields): curriculum graph + one file per lesson | `LearnNN/Content/Data` |
+| Math rendering | marked + KaTeX in a WKWebView (from jsDelivr, cached) | `Views/MarkdownMathView.swift` |
+| Spaced repetition | FSRS-5 on device, ratings derived from correctness + hint use | `Scheduling/FSRS.swift` |
+| Reviews | Interleaved queue, fresh problem from each topic's review pool | `Scheduling/ReviewQueue.swift` |
+| AI tutor | Claude Messages API, hints-only system prompt, key in Keychain | `Tutor/` |
+| Code exercises | Pyodide (Python + NumPy in WebAssembly) in a hidden WKWebView, tests are Python asserts | `CodeRunner/` |
+
+Lesson loop (`Views/LessonView.swift`): intro, worked example (step by step), faded example
+(fill the blanks), practice until N right in a row, typed self-explanation (tutor or rubric
+self-check), then the topic is mastered and gets an FSRS card.
+
+## Build
+
+1. Open `LearnNN.xcodeproj` in Xcode 26.
+2. Signing & Capabilities: team is preset; check the iCloud container `iCloud.ax74n.LearnNN`
+   exists (Xcode creates it on first signed build) and Push Notifications is on.
+3. Run on "My Mac" or an iPhone simulator.
+4. Settings tab: paste an Anthropic API key to turn on the AI tutor (optional).
+
+First code run downloads Pyodide + NumPy (~15 MB) and needs internet once.
+
+## Adding content
+
+Add a topic to `Content/Data/curriculum.json` (`prerequisites` drive the map), then a
+`lesson-<name>.json` matching the `Lesson` struct in `Content/ContentModels.swift`.
+File names must be unique across the folder (Xcode copies resources flat).
+
+## Not built yet
+
+Diagnostic placement test, FIRe implicit review credit, streak freezes, visual widgets,
+Parsons problems, syntax highlighting, offline KaTeX/Pyodide bundles, unit tests target.

@@ -1,0 +1,157 @@
+{
+  "topicID": "py-np-arrays",
+  "masteryStreak": 3,
+  "intro": "A NumPy array is a grid of numbers with a fixed **shape**: a tuple giving the length along each axis.\n\n- A vector of 5 numbers has shape `(5,)`.\n- A matrix with 3 rows and 4 columns has shape `(3, 4)`.\n- A batch of 32 RGB images, 28 by 28 pixels, might have shape `(32, 28, 28, 3)`.\n\nThe number of elements is the product of the shape: $3 \\times 4 = 12$. Almost every bug in ML code is a shape bug, so we start here.",
+  "workedExample": {
+    "title": "Reshaping a vector",
+    "problem": "`x = np.arange(12)`. What is `x.reshape(3, -1).shape`, and what is `x.reshape(3, -1)[1, 2]`?",
+    "steps": [
+      "`np.arange(12)` is `[0, 1, ..., 11]` with shape `(12,)`.",
+      "`-1` means *work it out*: $12 / 3 = 4$, so the new shape is `(3, 4)`.",
+      "NumPy fills row by row (C order): row 0 is `0 1 2 3`, row 1 is `4 5 6 7`, row 2 is `8 9 10 11`.",
+      "`[1, 2]` is row 1, column 2, which is `6`. In general, element `[i, j]` of a `(3, 4)` reshape of `arange` is $4i + j$."
+    ]
+  },
+  "fadedExample": {
+    "title": "Now you fill in the gaps",
+    "problem": "`y = np.arange(24).reshape(2, 3, 4)`. Find `y.shape`, `y.size`, and `y[1, 0, 3]`.",
+    "steps": [
+      {
+        "text": "The shape is given directly by the reshape: `(2, 3, 4)`."
+      },
+      {
+        "text": "`y.size` is the product of the shape, $2 \\times 3 \\times 4$:",
+        "blank": {
+          "value": "24"
+        }
+      },
+      {
+        "text": "Element `[i, j, k]` sits at flat position $12i + 4j + k$. For `[1, 0, 3]` that position, which is also the value, is:",
+        "blank": {
+          "value": "15"
+        }
+      }
+    ]
+  },
+  "practice": [
+    {
+      "id": "arr-p1",
+      "kind": "math",
+      "prompt": "`a = np.zeros((4, 5))`. What is `a.T.shape`? Answer like `(5, 4)`.",
+      "answer": {
+        "value": "(5,4)"
+      },
+      "hints": [
+        "`.T` transposes: it reverses the order of the axes."
+      ],
+      "solution": "Transpose reverses the axes, so `(4, 5)` becomes `(5, 4)`."
+    },
+    {
+      "id": "arr-p2",
+      "kind": "math",
+      "prompt": "`b = np.arange(30).reshape(5, 6)`. What is `b[2:4].shape`?",
+      "answer": {
+        "value": "(2,6)"
+      },
+      "hints": [
+        "Slicing the first axis keeps rows 2 and 3.",
+        "The second axis is untouched."
+      ],
+      "solution": "Rows 2 and 3 are kept and all 6 columns remain: `(2, 6)`."
+    },
+    {
+      "id": "arr-p3",
+      "kind": "math",
+      "prompt": "`c = np.arange(30).reshape(5, 6)`. What is the value of `c[3, 4]`?",
+      "answer": {
+        "value": "22"
+      },
+      "hints": [
+        "Each row holds 6 numbers, so row $i$ starts at $6i$."
+      ],
+      "solution": "$6 \\cdot 3 + 4 = 22$."
+    },
+    {
+      "id": "arr-p4",
+      "kind": "code",
+      "prompt": "Write a function `to_column(v)` that turns a 1-D array of length $n$ into a column with shape `(n, 1)`. Don't use a loop.",
+      "starterCode": "import numpy as np\n\ndef to_column(v):\n    # your code here\n    pass\n",
+      "tests": "import numpy as np\nr = to_column(np.arange(5))\nassert r.shape == (5, 1), f'got shape {r.shape}'\nassert (r[:, 0] == np.arange(5)).all()\nassert to_column(np.ones(1)).shape == (1, 1)\n",
+      "hints": [
+        "`reshape` accepts `-1` for one axis.",
+        "Or index with `None` (same as `np.newaxis`) to add an axis."
+      ],
+      "solution": "```python\ndef to_column(v):\n    return v.reshape(-1, 1)   # or v[:, None]\n```"
+    },
+    {
+      "id": "arr-p5",
+      "kind": "math",
+      "prompt": "`d = np.ones((2, 3, 4))`. What is `d.reshape(4, -1).shape`?",
+      "answer": {
+        "value": "(4,6)"
+      },
+      "hints": [
+        "`d` has $2 \\cdot 3 \\cdot 4 = 24$ elements."
+      ],
+      "solution": "$24 / 4 = 6$, so `(4, 6)`."
+    }
+  ],
+  "reviewPool": [
+    {
+      "id": "arr-r1",
+      "kind": "math",
+      "prompt": "`e = np.arange(40).reshape(8, 5)`. What is `e[5, 1]`?",
+      "answer": {
+        "value": "26"
+      },
+      "hints": [
+        "Row $i$ starts at $5i$."
+      ],
+      "solution": "$5 \\cdot 5 + 1 = 26$."
+    },
+    {
+      "id": "arr-r2",
+      "kind": "math",
+      "prompt": "`f = np.zeros((3, 1, 7))`. What is `f.squeeze().shape`?",
+      "answer": {
+        "value": "(3,7)"
+      },
+      "hints": [
+        "`squeeze` removes axes of length 1."
+      ],
+      "solution": "The length-1 middle axis goes: `(3, 7)`."
+    },
+    {
+      "id": "arr-r3",
+      "kind": "math",
+      "prompt": "`g = np.arange(60).reshape(3, 4, 5)`. What is `g[:, 1].shape`?",
+      "answer": {
+        "value": "(3,5)"
+      },
+      "hints": [
+        "An integer index removes that axis; a slice keeps it."
+      ],
+      "solution": "Axis 1 is indexed by an integer and disappears: `(3, 5)`."
+    },
+    {
+      "id": "arr-r4",
+      "kind": "code",
+      "prompt": "Write `flatten_batch(x)` that turns a batch of shape `(B, H, W)` into shape `(B, H*W)`, keeping each example's pixels together.",
+      "starterCode": "import numpy as np\n\ndef flatten_batch(x):\n    pass\n",
+      "tests": "import numpy as np\nx = np.arange(2*3*4).reshape(2, 3, 4)\nr = flatten_batch(x)\nassert r.shape == (2, 12), r.shape\nassert (r[1] == np.arange(12, 24)).all()\n",
+      "hints": [
+        "Keep the first axis and let `-1` absorb the rest."
+      ],
+      "solution": "```python\ndef flatten_batch(x):\n    return x.reshape(x.shape[0], -1)\n```"
+    }
+  ],
+  "selfExplanation": {
+    "prompt": "In your own words: what does an array's **shape** tell you, how does `reshape(..., -1)` decide the missing length, and what order does NumPy fill the new shape in?",
+    "rubric": [
+      "Shape gives the length of each axis; the number of axes is ndim",
+      "Total size is the product of the shape and reshape must keep it the same",
+      "-1 is inferred as total size divided by the product of the other lengths",
+      "Default fill order is row-major (C order): last axis changes fastest"
+    ]
+  }
+}
