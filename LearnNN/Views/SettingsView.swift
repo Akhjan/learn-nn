@@ -23,7 +23,7 @@ struct SettingsView: View {
                     Button("Save key") {
                         saved = KeychainStore.save(apiKey.trimmingCharacters(in: .whitespacesAndNewlines))
                     }
-                    if saved { Image(systemName: "checkmark").foregroundStyle(.green) }
+                    if saved { Image(systemName: "checkmark").foregroundStyle(Theme.mint) }
                     Spacer()
                     if !apiKey.isEmpty {
                         Button("Remove", role: .destructive) {
@@ -39,24 +39,28 @@ struct SettingsView: View {
             } footer: {
                 Text("The key stays in this device's Keychain. Get one at console.anthropic.com. Without a key, lessons use built-in hints and rubric self-checks.")
             }
+            .listRowBackground(Theme.surface)
 
             Section {
                 VStack(alignment: .leading) {
                     Text("Target recall: \(Int(retention * 100))%")
-                    Slider(value: $retention, in: 0.8...0.95, step: 0.01)
+                    Slider(value: $retention, in: 0.8...0.95, step: 0.01).tint(Theme.accent)
                 }
             } header: {
                 Text("Spaced repetition (FSRS)")
             } footer: {
                 Text("Higher means more frequent reviews. 90% is the usual sweet spot.")
             }
+            .listRowBackground(Theme.surface)
 
             Section("Sync") {
                 Label("Progress syncs through your iCloud account (CloudKit) when signed in.", systemImage: "icloud")
                     .font(.subheadline)
             }
+            .listRowBackground(Theme.surface)
         }
         .formStyle(.grouped)
+        .themedList()
         .navigationTitle("Settings")
     }
 }

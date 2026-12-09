@@ -51,14 +51,14 @@ struct ProblemView: View {
     private var mathInput: some View {
         HStack {
             TextField("Your answer", text: $answer)
-                .textFieldStyle(.roundedBorder)
-                .font(.body.monospaced())
+                .textFieldStyle(InsetFieldStyle())
                 .autocorrectionDisabled()
                 .disabled(result != nil)
                 .onSubmit(checkMath)
             if result == nil {
                 Button("Check", action: checkMath)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PrimaryButtonStyle(height: 44))
+                    .fixedSize()
                     .disabled(answer.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
@@ -70,39 +70,48 @@ struct ProblemView: View {
     }
 
     private var codeInput: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            CodeEditor(text: $code)
-                .frame(minHeight: 180)
+        VStack(alignment: .leading, spacing: 12) {
+            CodeEditor(text: $code, pythonReady: pythonReady)
+                .frame(minHeight: 200)
                 .disabled(result == true)
-            HStack {
+            if let r = runResult {
+                Callout(kind: r.passed ? .success : .failure) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label(r.passed ? "All tests passed" : "Tests failed",
+                              systemImage: r.passed ? "checkmark.circle" : "xmark.circle")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(r.passed ? Theme.mint : Theme.accentText)
+                        let detail = r.passed ? r.output : [r.output, r.error].filter { !$0.isEmpty }.joined(separator: "\n")
+                        if !detail.isEmpty {
+                            ScrollView(.horizontal) {
+                                Text(detail)
+                                    .font(Theme.mono(12))
+                                    .foregroundStyle(r.passed ? Color(hex: 0x8FD9BD) : Theme.accentSoft)
+                                    .textSelection(.enabled)
+                            }
+                        }
+                    }
+                }
+            }
+            HStack(spacing: 10) {
                 Button {
                     Task { await runCode() }
                 } label: {
-                    if running { ProgressView().controlSize(.small) } else { Label("Run tests", systemImage: "play.fill") }
+                    if running { ProgressView().controlSize(.small).tint(.white) } else { Label("Run tests", systemImage: "play.fill") }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.primary)
                 .disabled(running || result == true)
-                if case .loading = PyodideRunner.shared.state {
-                    Text("Starting Python…").font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
                 if result == nil, runResult != nil {
-                    Button("Give up and see solution") { result = false }
-                        .font(.caption)
+                    Button("See solution") { result = false }
+                        .buttonStyle(.secondary)
                 }
-            }
-            if let r = runResult {
-                ScrollView(.horizontal) {
-                    Text(r.passed ? (r.output.isEmpty ? "All tests passed." : r.output + "\nAll tests passed.")
-                                  : [r.output, r.error].filter { !$0.isEmpty }.joined(separator: "\n"))
-                        .font(.caption.monospaced())
-                        .foregroundStyle(r.passed ? .green : .red)
-                        .textSelection(.enabled)
-                        .padding(8)
-                }
-                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
             }
         }
+    }
+
+    private var pythonReady: Bool {
+        if case .loading = PyodideRunner.shared.state { return false }
+        return true
     }
 
     private func runCode() async {
@@ -115,10 +124,8 @@ struct ProblemView: View {
 
     private var explanationInput: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextEditor(text: $answer)
+            DarkTextEditor(text: $answer, placeholder: "Your explanation…")
                 .frame(minHeight: 140)
-                .padding(4)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(.quaternary))
                 .disabled(result != nil)
             if result == nil {
                 if tutor.isConfigured {
@@ -127,21 +134,19 @@ struct ProblemView: View {
                     } label: {
                         if grading { ProgressView().controlSize(.small) } else { Text("Submit for feedback") }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.primary)
                     .disabled(answer.count < 20 || grading)
                 } else {
                     RubricChecklist(rubric: problem.rubric ?? [], checks: $rubricChecks)
                     Button("Grade myself") {
                         result = rubricChecks.count == (problem.rubric ?? []).count
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.primary)
                     .disabled(answer.count < 20)
                 }
             }
             if let tutorFeedback {
-                MarkdownMathView(markdown: tutorFeedback)
-                    .padding(8)
-                    .background(.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                Callout(kind: .tutor) { MarkdownMathView(markdown: tutorFeedback) }
             }
         }
     }
@@ -164,13 +169,15 @@ struct ProblemView: View {
     private var hintSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(hints.enumerated()), id: \.offset) { _, hint in
-                HStack(alignment: .top) {
-                    Image(systemName: "lightbulb").foregroundStyle(.yellow)
-                    MarkdownMathView(markdown: hint)
+                Callout(kind: .tutor) {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "lightbulb").foregroundStyle(Theme.accentSoft)
+                        MarkdownMathView(markdown: hint)
+                    }
                 }
             }
             if let hintError {
-                Text(hintError).font(.caption).foregroundStyle(.red)
+                Text(hintError).font(.caption).foregroundStyle(Theme.accentText)
             }
             if result == nil && canHint {
                 Button {
@@ -178,7 +185,7 @@ struct ProblemView: View {
                 } label: {
                     if hintLoading { ProgressView().controlSize(.small) } else { Label(hints.isEmpty ? "Hint" : "Another hint", systemImage: "lightbulb") }
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.pill)
                 .disabled(hintLoading)
             }
         }
@@ -216,25 +223,26 @@ struct ProblemView: View {
     private func resultBanner(_ correct: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(correct ? "Correct" : "Not quite", systemImage: correct ? "checkmark.circle.fill" : "xmark.circle.fill")
-                .font(.headline)
-                .foregroundStyle(correct ? .green : .red)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(correct ? Theme.mint : Theme.accentText)
             if let solution = problem.solution {
                 DisclosureGroup(correct ? "Compare with the worked solution" : "See the solution") {
                     MarkdownMathView(markdown: solution)
                 }
+                .tint(Theme.accentText)
+                .foregroundStyle(Theme.body)
             } else if !correct, let expected = problem.answer?.value {
-                Text("Expected: \(expected)").font(.body.monospaced())
+                Text("Expected: \(expected)").font(Theme.mono(15)).foregroundStyle(Theme.text)
             }
             Button("Continue") {
                 let response = problem.kind == .code ? code : answer
                 onFinish(ProblemOutcome(correct: correct, usedHint: !hints.isEmpty, response: response))
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.primary)
             .keyboardShortcut(.defaultAction)
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background((correct ? Color.green : Color.red).opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+        .card(fill: correct ? Theme.mintTint : Theme.accentTint,
+              stroke: correct ? Theme.mintBorder : Theme.accentBorder, radius: 16)
     }
 }
 
@@ -244,14 +252,15 @@ struct RubricChecklist: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Check each point your explanation covers:").font(.caption).foregroundStyle(.secondary)
+            Text("Check each point your explanation covers:").font(.caption).foregroundStyle(Theme.muted)
             ForEach(Array(rubric.enumerated()), id: \.offset) { i, item in
                 Toggle(isOn: Binding(
                     get: { checks.contains(i) },
                     set: { if $0 { checks.insert(i) } else { checks.remove(i) } }
                 )) {
-                    Text(item).font(.subheadline)
+                    Text(item).font(.subheadline).foregroundStyle(Theme.body)
                 }
+                .tint(Theme.accent)
                 #if os(macOS)
                 .toggleStyle(.checkbox)
                 #endif
@@ -260,19 +269,61 @@ struct RubricChecklist: View {
     }
 }
 
-/// Plain monospaced editor. TODO: syntax highlighting and Parsons-style scaffolds.
+/// Code editor panel: file header with Python status, line numbers, monospaced text.
+/// TODO: syntax highlighting and Parsons-style scaffolds.
 struct CodeEditor: View {
     @Binding var text: String
+    var pythonReady = true
 
     var body: some View {
-        TextEditor(text: $text)
-            .font(.system(.callout, design: .monospaced))
-            .autocorrectionDisabled()
-            #if os(iOS)
-            .textInputAutocapitalization(.never)
-            #endif
-            .scrollContentBackground(.hidden)
-            .padding(6)
-            .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
+        VStack(spacing: 0) {
+            HStack {
+                Text("solution.py")
+                    .font(Theme.mono(12))
+                    .foregroundStyle(Theme.muted)
+                Spacer()
+                HStack(spacing: 6) {
+                    Circle().fill(pythonReady ? Theme.mint : Theme.amber).frame(width: 6, height: 6)
+                    Text(pythonReady ? "Python ready" : "Starting Python…")
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(pythonReady ? Theme.mint : Theme.amber)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Theme.surface)
+            Rectangle().fill(Theme.border).frame(height: 1)
+            HStack(alignment: .top, spacing: 0) {
+                let lines = max(text.split(separator: "\n", omittingEmptySubsequences: false).count, 1)
+                Text((1...lines).map(String.init).joined(separator: "\n"))
+                    .font(Theme.mono(14))
+                    .foregroundStyle(Color(hex: 0x4A5064))
+                    .multilineTextAlignment(.trailing)
+                    .padding(.top, 8 + editorInset)
+                    .padding(.horizontal, 10)
+                    .accessibilityHidden(true)
+                TextEditor(text: $text)
+                    .font(Theme.mono(14))
+                    .foregroundStyle(Theme.text)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                    .scrollContentBackground(.hidden)
+                    .padding(.vertical, 8)
+            }
+        }
+        .background(Theme.codeBg)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.border, lineWidth: 1))
+    }
+
+    /// TextEditor's own top text inset, so line numbers line up with the text.
+    private var editorInset: CGFloat {
+        #if os(iOS)
+        8
+        #else
+        0
+        #endif
     }
 }

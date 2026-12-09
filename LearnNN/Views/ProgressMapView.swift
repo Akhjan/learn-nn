@@ -1,96 +1,506 @@
 import SwiftUI
 import SwiftData
 
-/// The prerequisite graph, shown stage by stage. Locked topics name what they're waiting on.
+/// The prerequisite graph drawn as a spider web: rings go outward from Code to Math
+/// to ML to LLMs, lines are prerequisites. Tap a node for its detail card.
 struct ProgressMapView: View {
     @Environment(ContentStore.self) private var content
     @Query private var progress: [TopicProgress]
+    @State private var selectedID: String?
 
     var body: some View {
-        let progressMap = progress.byTopic
-        List {
-            ForEach(content.curriculum.stages.sorted { $0.number < $1.number }) { stage in
-                Section {
-                    let topics = content.topics(in: stage)
-                    if topics.isEmpty {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(stage.summary).font(.subheadline)
-                            anchorLink(stage)
-                            Text("Lessons coming soon").font(.caption).foregroundStyle(.secondary)
-                        }
-                    } else {
-                        ForEach(topics) { topic in
-                            row(topic, status: content.status(of: topic, progress: progressMap))
-                        }
-                        anchorLink(stage)
-                    }
-                } header: {
-                    Text("Stage \(stage.number): \(stage.title)")
+        let graph = MapGraph(content: content, progress: progress.byTopic)
+        let selected = graph.nodes.first { $0.id == selectedID } ?? graph.defaultSelection
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                header(graph)
+                legend
+                WebGraphView(graph: graph, selectedID: selected?.id) { selectedID = $0 }
+                    .aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: 460)
+                    .frame(maxWidth: .infinity)
+                if let selected {
+                    NodeDetailCard(node: selected, content: content)
+                        .padding(.horizontal, 20)
+                        .animation(.snappy, value: selected.id)
                 }
             }
+            .padding(.bottom, 24)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
         }
-        .navigationTitle("Progress map")
+        .screenBackground()
+        #if os(iOS)
+        .toolbar(.hidden, for: .navigationBar)
+        #endif
     }
 
-    @ViewBuilder
-    private func anchorLink(_ stage: Stage) -> some View {
-        if let s = stage.anchorURL, let url = URL(string: s) {
-            Link(destination: url) {
-                Label("Anchor: \(stage.anchorResource)", systemImage: "book").font(.caption)
+    private func header(_ graph: MapGraph) -> some View {
+        HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("NN → Transformers")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.muted)
+                Text("Map")
+                    .font(Theme.display(34))
+                    .tracking(-0.6)
+                    .foregroundStyle(Theme.text)
             }
-        } else {
-            Label("Anchor: \(stage.anchorResource)", systemImage: "book").font(.caption).foregroundStyle(.secondary)
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("\(Text("\(graph.masteredCount)").foregroundStyle(Theme.text))\(Text(" / \(graph.nodes.count)").font(Theme.display(15, .semibold)).foregroundStyle(Theme.faint))")
+                    .font(Theme.display(22))
+                Text("nodes mastered")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.muted)
+            }
         }
+        .padding(.horizontal, 20)
+        .padding(.top, 16)
     }
 
-    @ViewBuilder
-    private func row(_ topic: Topic, status: TopicStatus) -> some View {
-        let label = TopicRow(topic: topic, status: status,
-                             waitingOn: topic.prerequisites.compactMap { content.topic($0)?.title },
-                             hasLesson: content.lessons[topic.id] != nil)
-        if status != .locked, let lesson = content.lessons[topic.id] {
-            NavigationLink { LessonView(topic: topic, lesson: lesson) } label: { label }
-        } else {
-            label
+    private var legend: some View {
+        HStack(spacing: 14) {
+            LegendDot(label: "Mastered") { Circle().fill(Theme.mint) }
+            LegendDot(label: "Now") { Circle().fill(Theme.accent) }
+            LegendDot(label: "Ready") { Circle().strokeBorder(Theme.amber, lineWidth: 2) }
+            LegendDot(label: "Locked") { Circle().fill(Theme.track) }
+        }
+        .padding(.horizontal, 20)
+    }
+}
+
+private struct LegendDot<Shape: View>: View {
+    let label: String
+    @ViewBuilder var shape: Shape
+    var body: some View {
+        HStack(spacing: 5) {
+            shape.frame(width: 8, height: 8)
+            Text(label).font(.system(size: 11)).foregroundStyle(Theme.muted)
         }
     }
 }
 
-private struct TopicRow: View {
-    let topic: Topic
-    let status: TopicStatus
-    let waitingOn: [String]
-    let hasLesson: Bool
+// MARK: - Graph model
+
+enum NodeState {
+    case done, now, ready, locked
+
+    var label: String {
+        switch self {
+        case .done: "Mastered"
+        case .now: "In progress"
+        case .ready: "Ready"
+        case .locked: "Locked"
+        }
+    }
+    var color: Color {
+        switch self {
+        case .done: Theme.mint
+        case .now: Theme.accentText
+        case .ready: Theme.amber
+        case .locked: Theme.muted
+        }
+    }
+    var lit: Bool { self == .done || self == .now }
+}
+
+struct MapNode: Identifiable {
+    let id: String
+    let title: String
+    let short: String
+    let stage: Stage
+    let topic: Topic?
+    let state: NodeState
+    let note: String
+    let ring: Int
+    var angle: Double = 0
+}
+
+struct MapEdge: Identifiable {
+    let from: String
+    let to: String
+    var id: String { from + ">" + to }
+}
+
+struct MapGraph {
+    static let startID = "_start"
+    private(set) var nodes: [MapNode] = []
+    private(set) var edges: [MapEdge] = []
+
+    init(content: ContentStore, progress: [String: TopicProgress]) {
+        let stages = content.curriculum.stages.sorted { $0.number < $1.number }
+        var built: [MapNode] = []
+        var terminalsOfPrevious: [String] = [MapGraph.startID]
+
+        for stage in stages {
+            let ring = MapGraph.ring(for: stage)
+            let topics = content.topics(in: stage)
+            if topics.isEmpty {
+                built.append(MapNode(id: "stage-" + stage.id, title: stage.title, short: MapGraph.shorten(stage.title),
+                                     stage: stage, topic: nil, state: .locked,
+                                     note: "\(stage.summary) Lessons coming soon.", ring: ring))
+                edges += terminalsOfPrevious.map { MapEdge(from: $0, to: "stage-" + stage.id) }
+                terminalsOfPrevious = ["stage-" + stage.id]
+            } else {
+                for topic in topics {
+                    let status = content.status(of: topic, progress: progress)
+                    let hasLesson = content.lessons[topic.id] != nil
+                    let state: NodeState = switch status {
+                    case .mastered: .done
+                    case .inProgress: .now
+                    case .available: .ready
+                    case .locked: .locked
+                    }
+                    let needs = topic.prerequisites.compactMap { content.topic($0)?.title }
+                    let note: String = switch state {
+                    case .done: "Mastered. It's in your review queue."
+                    case .now: "In progress. Pick up where you left off."
+                    case .ready: hasLesson ? topic.summary : "\(topic.summary) Lesson not written yet."
+                    case .locked: needs.isEmpty ? topic.summary : "Needs: \(needs.joined(separator: ", "))."
+                    }
+                    built.append(MapNode(id: topic.id, title: topic.title, short: MapGraph.shorten(topic.title),
+                                         stage: stage, topic: topic, state: state, note: note, ring: ring))
+                    if topic.prerequisites.isEmpty {
+                        edges += terminalsOfPrevious.map { MapEdge(from: $0, to: topic.id) }
+                    } else {
+                        edges += topic.prerequisites.map { MapEdge(from: $0, to: topic.id) }
+                    }
+                }
+                // Topics nothing else in this stage depends on lead into the next stage.
+                let required = Set(topics.flatMap(\.prerequisites))
+                terminalsOfPrevious = topics.map(\.id).filter { !required.contains($0) }
+            }
+        }
+
+        // Spread each ring's nodes evenly, starting at the top, offset per ring so spokes alternate.
+        let rings = Dictionary(grouping: built.indices, by: { built[$0].ring })
+        for (ring, indices) in rings {
+            let step = 360.0 / Double(indices.count)
+            let offset = ring.isMultiple(of: 2) ? 0 : step / 2
+            for (k, i) in indices.enumerated() {
+                built[i].angle = -90 + offset + Double(k) * step
+            }
+        }
+        let known = Set(built.map(\.id) + [MapGraph.startID])
+        edges = edges.filter { known.contains($0.from) && known.contains($0.to) }
+        nodes = built
+    }
+
+    var masteredCount: Int { nodes.filter { $0.state == .done }.count }
+
+    var defaultSelection: MapNode? {
+        nodes.first { $0.state == .now } ?? nodes.first { $0.state == .ready && $0.topic != nil } ?? nodes.first
+    }
+
+    func state(of id: String) -> NodeState {
+        id == MapGraph.startID ? .done : (nodes.first { $0.id == id }?.state ?? .locked)
+    }
+
+    /// Code is the inner ring, then math, early ML, then sequences / LLMs / research.
+    static func ring(for stage: Stage) -> Int {
+        switch stage.track {
+        case "code": 0
+        case "math": 1
+        case "ml" where stage.number <= 8: 2
+        default: 3
+        }
+    }
+
+    /// A label short enough to sit under a node: whole words up to ~12 characters.
+    static func shorten(_ title: String) -> String {
+        var out = ""
+        for word in title.split(separator: " ") {
+            let next = out.isEmpty ? String(word) : out + " " + word
+            if !out.isEmpty && next.count > 13 { break }
+            out = next
+        }
+        while let last = out.split(separator: " ").last, ["&", "and", "with", "from"].contains(String(last)) {
+            out = out.split(separator: " ").dropLast().joined(separator: " ")
+        }
+        return out
+    }
+}
+
+// MARK: - Web drawing
+
+private struct WebGraphView: View {
+    let graph: MapGraph
+    let selectedID: String?
+    let onSelect: (String) -> Void
+
+    private static let ringFractions: [CGFloat] = [0.30, 0.56, 0.80, 1.0]
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon).foregroundStyle(color).frame(width: 24)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(topic.title).foregroundStyle(status == .locked ? .secondary : .primary)
-                if status == .locked && !waitingOn.isEmpty {
-                    Text("Needs: \(waitingOn.joined(separator: ", "))").font(.caption).foregroundStyle(.secondary)
-                } else if !hasLesson {
-                    Text("Lesson not written yet").font(.caption).foregroundStyle(.secondary)
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
+            let radius = side / 2 - 34
+            let points = positions(center: center, radius: radius)
+
+            ZStack {
+                TimelineView(.animation) { timeline in
+                    let phase = timeline.date.timeIntervalSinceReferenceDate * 24
+                    Canvas { ctx, _ in
+                        drawWeb(ctx, center: center, radius: radius)
+                        drawEdges(ctx, points: points, phase: phase)
+                    }
+                }
+                .accessibilityHidden(true)
+
+                Text("START")
+                    .font(.system(size: 9, weight: .semibold))
+                    .tracking(0.5)
+                    .foregroundStyle(Theme.muted)
+                    .frame(width: 40, height: 40)
+                    .background(Theme.surface, in: Circle())
+                    .overlay(Circle().stroke(Theme.track, lineWidth: 1))
+                    .position(center)
+                    .accessibilityHidden(true)
+
+                ForEach(graph.nodes) { node in
+                    if let p = points[node.id] {
+                        NodeView(node: node, selected: node.id == selectedID,
+                                 placement: LabelPlacement(angle: node.angle, outer: node.ring >= Self.ringFractions.count - 2)) {
+                            onSelect(node.id)
+                        }
+                        .position(p)
+                    }
                 }
             }
         }
     }
 
-    private var icon: String {
-        switch status {
-        case .locked: "lock"
-        case .available: "circle"
-        case .inProgress: "circle.lefthalf.filled"
-        case .mastered: "checkmark.circle.fill"
+    private func positions(center: CGPoint, radius: CGFloat) -> [String: CGPoint] {
+        var out: [String: CGPoint] = [MapGraph.startID: center]
+        for node in graph.nodes {
+            let r = radius * Self.ringFractions[min(node.ring, Self.ringFractions.count - 1)]
+            let a = node.angle * .pi / 180
+            out[node.id] = CGPoint(x: center.x + r * cos(a), y: center.y + r * sin(a))
+        }
+        return out
+    }
+
+    private func drawWeb(_ ctx: GraphicsContext, center: CGPoint, radius: CGFloat) {
+        let strands = Theme.raised
+        for f in Self.ringFractions {
+            let r = radius * f
+            var path = Path()
+            for k in 0...8 {
+                let a = (-90 + Double(k) * 45) * .pi / 180
+                let p = CGPoint(x: center.x + r * cos(a), y: center.y + r * sin(a))
+                k == 0 ? path.move(to: p) : path.addLine(to: p)
+            }
+            ctx.stroke(path, with: .color(strands), lineWidth: 1)
+        }
+        for k in 0..<8 {
+            let a = (-90 + Double(k) * 45) * .pi / 180
+            var path = Path()
+            path.move(to: center)
+            path.addLine(to: CGPoint(x: center.x + (radius + 8) * cos(a), y: center.y + (radius + 8) * sin(a)))
+            ctx.stroke(path, with: .color(strands), lineWidth: 1)
         }
     }
 
-    private var color: Color {
-        switch status {
-        case .locked: .secondary
-        case .available: .accentColor
-        case .inProgress: .orange
-        case .mastered: .green
+    private func drawEdges(_ ctx: GraphicsContext, points: [String: CGPoint], phase: Double) {
+        for edge in graph.edges {
+            guard let a = points[edge.from], let b = points[edge.to] else { continue }
+            var path = Path()
+            path.move(to: a)
+            path.addLine(to: b)
+            let from = graph.state(of: edge.from), to = graph.state(of: edge.to)
+            if from.lit && to == .now {
+                ctx.stroke(path, with: .color(Theme.accentBorder), lineWidth: 2)
+                ctx.stroke(path, with: .color(Theme.accent),
+                           style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [6, 6], dashPhase: -phase))
+            } else if from.lit && to.lit {
+                ctx.stroke(path, with: .color(Theme.mint.opacity(0.85)), lineWidth: 2)
+            } else if from.lit && to == .ready {
+                ctx.stroke(path, with: .color(Theme.amber.opacity(0.45)), lineWidth: 1.5)
+            } else {
+                ctx.stroke(path, with: .color(Theme.border), lineWidth: 1.5)
+            }
+        }
+    }
+}
+
+/// Which side of its node a label sits on: pointing away from the centre so labels
+/// don't collide with inner rings. Nodes on the two outer rings only go above/below so labels stay on screen.
+enum LabelPlacement {
+    case above, below, leading, trailing
+
+    init(angle: Double, outer: Bool) {
+        let a = angle * .pi / 180
+        let dx = cos(a), dy = sin(a)
+        if outer || abs(dy) >= abs(dx) {
+            self = dy < 0 ? .above : .below
+        } else {
+            self = dx < 0 ? .leading : .trailing
+        }
+    }
+}
+
+private struct NodeView: View {
+    let node: MapNode
+    let selected: Bool
+    let placement: LabelPlacement
+    let action: () -> Void
+    @State private var pulse = false
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                    if node.state == .now {
+                        Circle()
+                            .stroke(Theme.accent, lineWidth: 2)
+                            .frame(width: size, height: size)
+                            .scaleEffect(pulse ? 2.1 : 1)
+                            .opacity(pulse ? 0 : 0.7)
+                    }
+                    Circle()
+                        .fill(fill)
+                        .overlay(Circle().strokeBorder(ring, lineWidth: 2))
+                        .frame(width: size, height: size)
+                if selected {
+                    Circle()
+                        .stroke(Theme.accentSoft, lineWidth: 2)
+                        .frame(width: size + 10, height: size + 10)
+                }
+            }
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+            .overlay(alignment: overlayAlignment) { label }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(node.title), \(node.state.label)")
+        .onAppear {
+            guard node.state == .now else { return }
+            withAnimation(.easeOut(duration: 1.8).repeatForever(autoreverses: false)) { pulse = true }
+        }
+    }
+
+    /// Distance from the 44pt hit frame's edge in to just outside the drawn circle (and selection ring).
+    private var inset: CGFloat { 22 - size / 2 - 7 }
+
+    private var overlayAlignment: Alignment {
+        switch placement {
+        case .above: .top
+        case .below: .bottom
+        case .leading: .leading
+        case .trailing: .trailing
+        }
+    }
+
+    @ViewBuilder
+    private var label: some View {
+        let text = Text(node.short)
+            .font(.system(size: 10.5, weight: .medium))
+            .foregroundStyle(labelColor)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1)
+            .background(Theme.ink.opacity(0.9), in: RoundedRectangle(cornerRadius: 4))
+        switch placement {
+        // A zero-size frame pinned to the hit frame's edge; the label hangs off it outward.
+        case .above: text.frame(width: 0, height: 0, alignment: .bottom).offset(y: inset)
+        case .below: text.frame(width: 0, height: 0, alignment: .top).offset(y: -inset)
+        case .leading: text.frame(width: 0, height: 0, alignment: .trailing).offset(x: inset)
+        case .trailing: text.frame(width: 0, height: 0, alignment: .leading).offset(x: -inset)
+        }
+    }
+
+    private var size: CGFloat {
+        switch node.state {
+        case .now: 22
+        case .locked: 14
+        default: 18
+        }
+    }
+    private var fill: Color {
+        switch node.state {
+        case .done: Theme.mint
+        case .now: Theme.accent
+        case .ready: Theme.ink
+        case .locked: Theme.surface
+        }
+    }
+    private var ring: Color {
+        switch node.state {
+        case .done: Theme.mint
+        case .now: Theme.accent
+        case .ready: Theme.amber
+        case .locked: Theme.track
+        }
+    }
+    private var labelColor: Color {
+        switch node.state {
+        case .now: .white
+        case .done: Theme.body
+        case .ready: Theme.text
+        case .locked: Theme.faint
+        }
+    }
+}
+
+// MARK: - Detail card
+
+private struct NodeDetailCard: View {
+    let node: MapNode
+    let content: ContentStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Eyebrow("Stage \(node.stage.number) · \(node.stage.track.capitalized)")
+                Spacer()
+                Text(node.state.label)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(node.state.color)
+            }
+            Text(node.title)
+                .font(Theme.display(20, .semibold))
+                .foregroundStyle(Theme.text)
+            Text(node.note)
+                .font(.system(size: 13))
+                .lineSpacing(2)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let topic = node.topic, let lesson = content.lessons[topic.id], node.state != .locked {
+                NavigationLink {
+                    LessonView(topic: topic, lesson: lesson)
+                } label: {
+                    Text(cta)
+                }
+                .buttonStyle(PrimaryButtonStyle(height: 44))
+                .padding(.top, 4)
+            }
+
+            anchor
+                .padding(.top, 4)
+        }
+        .card(radius: 20)
+    }
+
+    private var cta: String {
+        switch node.state {
+        case .done: "Review lesson"
+        case .now: "Resume lesson"
+        default: "Start lesson"
+        }
+    }
+
+    @ViewBuilder
+    private var anchor: some View {
+        let label = Label("Anchor: \(node.stage.anchorResource)", systemImage: "book")
+            .font(.system(size: 13))
+            .lineLimit(1)
+        if let s = node.stage.anchorURL, let url = URL(string: s) {
+            Link(destination: url) { label.foregroundStyle(Theme.accentText) }
+        } else {
+            label.foregroundStyle(Theme.muted)
         }
     }
 }

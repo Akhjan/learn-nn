@@ -9,6 +9,9 @@ struct RootView: View {
             Tab("Review", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") { NavigationStack { ReviewHomeView() } }
             Tab("Settings", systemImage: "gearshape") { NavigationStack { SettingsView() } }
         }
+        .tint(Theme.accent)
+        .preferredColorScheme(.dark)
+        .background(Theme.ink.ignoresSafeArea())
         .task { PyodideRunner.shared.preload() }
     }
 }

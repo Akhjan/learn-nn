@@ -46,7 +46,7 @@ struct LessonView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 PhaseBar(current: phase)
-                Text(phase.title).font(.title2.bold())
+                Eyebrow(phase.title)
                 switch phase {
                 case .intro: intro
                 case .worked: worked
@@ -56,10 +56,12 @@ struct LessonView: View {
                 case .done: done
                 }
             }
-            .padding()
+            .padding(20)
             .frame(maxWidth: 760, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .screenBackground()
         .navigationTitle(topic.title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -72,21 +74,21 @@ struct LessonView: View {
     private var intro: some View {
         VStack(alignment: .leading, spacing: 16) {
             MarkdownMathView(markdown: lesson.intro)
-            Button("Start") { phase = .worked }.buttonStyle(.borderedProminent)
+            Button("Start") { phase = .worked }.buttonStyle(.primary)
         }
     }
 
     private var worked: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(lesson.workedExample.title).font(.headline)
+            LessonTitle(lesson.workedExample.title)
             MarkdownMathView(markdown: lesson.workedExample.problem)
             ForEach(0..<min(revealedSteps, lesson.workedExample.steps.count), id: \.self) { i in
-                StepCard(number: i + 1) { MarkdownMathView(markdown: lesson.workedExample.steps[i]) }
+                StepCard(number: i + 1, highlighted: i == revealedSteps - 1) { MarkdownMathView(markdown: lesson.workedExample.steps[i]) }
             }
             if revealedSteps < lesson.workedExample.steps.count {
-                Button("Next step") { revealedSteps += 1 }.buttonStyle(.bordered)
+                Button("Next step") { withAnimation(.snappy) { revealedSteps += 1 } }.buttonStyle(.secondary)
             } else {
-                Button("I follow it, continue") { phase = .faded }.buttonStyle(.borderedProminent)
+                Button("I follow it, continue") { phase = .faded }.buttonStyle(.primary)
             }
         }
     }
@@ -94,7 +96,7 @@ struct LessonView: View {
     private var faded: some View {
         let steps = lesson.fadedExample.steps
         return VStack(alignment: .leading, spacing: 14) {
-            Text(lesson.fadedExample.title).font(.headline)
+            LessonTitle(lesson.fadedExample.title)
             MarkdownMathView(markdown: lesson.fadedExample.problem)
             ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
                 StepCard(number: i + 1) {
@@ -106,27 +108,26 @@ struct LessonView: View {
                                     get: { fadedAnswers[i] ?? "" },
                                     set: { fadedAnswers[i] = $0 }
                                 ))
-                                .textFieldStyle(.roundedBorder)
-                                .font(.body.monospaced())
+                                .textFieldStyle(InsetFieldStyle())
                                 .autocorrectionDisabled()
                                 .disabled(fadedChecked)
                                 if fadedChecked {
                                     let ok = blank.matches(fadedAnswers[i] ?? "")
                                     Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle.fill")
-                                        .foregroundStyle(ok ? .green : .red)
+                                        .foregroundStyle(ok ? Theme.mint : Theme.accentText)
                                 }
                             }
                             if fadedChecked && !blank.matches(fadedAnswers[i] ?? "") {
-                                Text("Expected: \(blank.value)").font(.caption.monospaced()).foregroundStyle(.secondary)
+                                Text("Expected: \(blank.value)").font(Theme.mono(12)).foregroundStyle(Theme.muted)
                             }
                         }
                     }
                 }
             }
             if fadedChecked {
-                Button("Continue to practice") { phase = .practice }.buttonStyle(.borderedProminent)
+                Button("Continue to practice") { phase = .practice }.buttonStyle(.primary)
             } else {
-                Button("Check") { fadedChecked = true }.buttonStyle(.borderedProminent)
+                Button("Check") { fadedChecked = true }.buttonStyle(.primary)
             }
         }
     }
@@ -135,12 +136,15 @@ struct LessonView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Get \(masteryStreak) right in a row to master this.")
+                    .foregroundStyle(Theme.body)
                 Spacer()
                 HStack(spacing: 4) {
                     ForEach(0..<masteryStreak, id: \.self) { i in
-                        Image(systemName: i < streak ? "circle.fill" : "circle").foregroundStyle(.tint)
+                        Circle().fill(i < streak ? Theme.mint : Theme.track).frame(width: 10, height: 10)
                     }
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Streak \(streak) of \(masteryStreak)")
             }
             .font(.subheadline)
             if !lesson.practice.isEmpty {
@@ -158,7 +162,7 @@ struct LessonView: View {
                 }
                 .id("\(problem.id)-\(practiceAttempts)")
             } else {
-                Button("Continue") { phase = .explain }
+                Button("Continue") { phase = .explain }.buttonStyle(.primary)
             }
         }
     }
@@ -167,16 +171,12 @@ struct LessonView: View {
         let tutor = ClaudeTutor()
         return VStack(alignment: .leading, spacing: 14) {
             MarkdownMathView(markdown: lesson.selfExplanation.prompt)
-            TextEditor(text: $explanation)
+            DarkTextEditor(text: $explanation, placeholder: "Explain it like you'd teach it…")
                 .frame(minHeight: 160)
-                .padding(4)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(.quaternary))
             if let explanationFeedback {
-                MarkdownMathView(markdown: explanationFeedback)
-                    .padding(8)
-                    .background(.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                Callout(kind: .tutor) { MarkdownMathView(markdown: explanationFeedback) }
             }
-            if let errorText { Text(errorText).font(.caption).foregroundStyle(.red) }
+            if let errorText { Text(errorText).font(.caption).foregroundStyle(Theme.accentText) }
             if tutor.isConfigured {
                 HStack {
                     Button {
@@ -184,16 +184,16 @@ struct LessonView: View {
                     } label: {
                         if submitting { ProgressView().controlSize(.small) } else { Text(explanationFeedback == nil ? "Get feedback" : "Resubmit") }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.primary)
                     .disabled(explanation.count < 40 || submitting)
                     if explanationFeedback != nil {
-                        Button("Finish lesson") { finish(feedback: explanationFeedback ?? "") }.buttonStyle(.bordered)
+                        Button("Finish lesson") { finish(feedback: explanationFeedback ?? "") }.buttonStyle(.secondary)
                     }
                 }
             } else {
                 RubricChecklist(rubric: lesson.selfExplanation.rubric, checks: $rubricChecks)
                 Button("Finish lesson") { finish(feedback: "Self-checked \(rubricChecks.count)/\(lesson.selfExplanation.rubric.count) rubric points") }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.primary)
                     .disabled(explanation.count < 40)
             }
         }
@@ -201,10 +201,16 @@ struct LessonView: View {
 
     private var done: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("\(topic.title) mastered", systemImage: "checkmark.seal.fill").font(.title3).foregroundStyle(.green)
+            Label("\(topic.title) mastered", systemImage: "checkmark.seal.fill")
+                .font(Theme.display(20, .semibold))
+                .foregroundStyle(Theme.mint)
             Text("It's now in your review queue. The first review comes back in a few days, then at growing intervals.")
-            Text("Practice: \(practiceAttempts) problems, \(hintsUsedInPractice) with hints.").foregroundStyle(.secondary)
+                .foregroundStyle(Theme.body)
+            Text("Practice: \(practiceAttempts) problems, \(hintsUsedInPractice) with hints.")
+                .font(Theme.mono(13))
+                .foregroundStyle(Theme.muted)
         }
+        .card(fill: Theme.mintTint, stroke: Theme.mintBorder)
     }
 
     // MARK: Persistence
@@ -261,26 +267,71 @@ struct LessonView: View {
 private struct PhaseBar: View {
     let current: LessonView.Phase
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
             ForEach(LessonView.Phase.allCases, id: \.self) { p in
                 Capsule()
-                    .fill(p.rawValue <= current.rawValue ? Color.accentColor : Color.secondary.opacity(0.25))
+                    .fill(p.rawValue < current.rawValue ? Theme.mint : (p == current ? Theme.accent : Theme.track))
                     .frame(height: 4)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \(current.rawValue + 1) of \(LessonView.Phase.allCases.count): \(current.title)")
+    }
+}
+
+private struct LessonTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text)
+            .font(Theme.display(26, .semibold))
+            .tracking(-0.3)
+            .foregroundStyle(Theme.text)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
 struct StepCard<Content: View>: View {
     let number: Int
+    var highlighted: Bool = false
     @ViewBuilder var content: Content
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: 12) {
             Text("\(number)")
-                .font(.caption.bold())
-                .frame(width: 22, height: 22)
-                .background(Circle().fill(Color.accentColor.opacity(0.15)))
+                .font(Theme.mono(13, .semibold))
+                .foregroundStyle(highlighted ? .white : Theme.mint)
+                .frame(width: 26, height: 26)
+                .background(highlighted ? Theme.accent : Theme.mintTint, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             content
         }
+        .card(fill: highlighted ? Theme.accentTint : Theme.surface,
+              stroke: highlighted ? Theme.accentBorder : Theme.border,
+              radius: 16, padding: 14)
+    }
+}
+
+/// Multi-line editor on a dark inset with a placeholder.
+struct DarkTextEditor: View {
+    @Binding var text: String
+    var placeholder: String = ""
+    var monospaced = false
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if text.isEmpty {
+                Text(placeholder)
+                    .foregroundStyle(Theme.faint)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 16)
+                    .allowsHitTesting(false)
+            }
+            TextEditor(text: $text)
+                .font(monospaced ? Theme.mono(14) : .system(size: 16))
+                .foregroundStyle(Theme.text)
+                .scrollContentBackground(.hidden)
+                .padding(8)
+        }
+        .background(Theme.codeBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.border, lineWidth: 1))
     }
 }

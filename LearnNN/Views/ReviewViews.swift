@@ -10,24 +10,28 @@ struct ReviewHomeView: View {
         List {
             Section {
                 if due.isEmpty {
-                    Text("Nothing due. Nice.").foregroundStyle(.secondary)
+                    Text("Nothing due. Nice.").foregroundStyle(Theme.muted)
                 } else {
                     NavigationLink { ReviewSessionView() } label: {
                         Label("Start review (\(due.count))", systemImage: "play.fill")
+                            .foregroundStyle(Theme.accentText)
                     }
                 }
             }
+            .listRowBackground(Theme.surface)
             Section("Upcoming") {
                 ForEach(cards.filter { $0.due > .now }) { card in
                     HStack {
                         Text(content.topic(card.topicID)?.title ?? card.topicID)
                         Spacer()
                         Text(card.due, format: .relative(presentation: .named))
-                            .foregroundStyle(.secondary).font(.caption)
+                            .foregroundStyle(Theme.muted).font(.caption)
                     }
                 }
             }
+            .listRowBackground(Theme.surface)
         }
+        .themedList()
         .navigationTitle("Review")
     }
 }
@@ -52,10 +56,11 @@ struct ReviewSessionView: View {
                 } else if index < queue.count {
                     let item = queue[index]
                     HStack {
-                        Text(item.topic.title).font(.caption).padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(Capsule().fill(Color.accentColor.opacity(0.15)))
+                        Text(item.topic.title).font(.caption.weight(.semibold)).foregroundStyle(Theme.accentSoft)
+                            .padding(.horizontal, 10).padding(.vertical, 4)
+                            .background(Capsule().fill(Theme.accentTintStrong))
                         Spacer()
-                        Text("\(index + 1) of \(queue.count)").font(.caption).foregroundStyle(.secondary)
+                        Text("\(index + 1) of \(queue.count)").font(Theme.mono(12)).foregroundStyle(Theme.muted)
                     }
                     ProblemView(problem: item.problem, topicTitle: item.topic.title) { outcome in
                         grade(item, outcome)
@@ -63,15 +68,16 @@ struct ReviewSessionView: View {
                     .id(item.id)
                 } else {
                     Label("Review done: \(correctCount) of \(queue.count) right", systemImage: "checkmark.seal.fill")
-                        .font(.title3).foregroundStyle(.green)
+                        .font(Theme.display(20, .semibold)).foregroundStyle(Theme.mint)
                     Text("Missed topics come back tomorrow; the rest are spaced further out.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.muted)
                 }
             }
-            .padding()
+            .padding(20)
             .frame(maxWidth: 760, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .screenBackground()
         .navigationTitle("Review")
         .onAppear {
             guard !built else { return }
