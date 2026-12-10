@@ -5,7 +5,7 @@ schema matches the Swift Lesson struct, ids unique across all lessons, every cod
 problem's reference solution passes its tests and the starter code fails them,
 every math answer matches itself, faded blanks are present.
 """
-import json, sys, pathlib, textwrap, traceback
+import json, re, sys, pathlib, textwrap, traceback
 
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "out"
@@ -21,12 +21,44 @@ def M(id, prompt, value, accepted=None, tol=None, hints=None, solution=None):
     return p
 
 
-def C(id, prompt, starter, tests, solution, hints=None, note=None):
-    starter = textwrap.dedent(starter).lstrip("\n")
+STUB = ("{ind}# Your code goes here. Indent every line by {n} spaces.\n"
+        "{ind}return None  # replace None with your answer")
+
+
+def _stub(starter):
+    """Replace placeholder `pass` lines with a stub that returns None."""
+    def rep(m):
+        ind = m.group(1)
+        return STUB.format(ind=ind, n=len(ind))
+    return re.sub(r"^([ \t]*)pass[ \t]*$", rep, starter, flags=re.M)
+
+
+def _compose(prompt, inputs, returns, example, tools):
+    """Build the full prompt: task, inputs, return value, a worked call, allowed tools."""
+    parts = [prompt.strip()]
+    if inputs:
+        parts.append("**Inputs**\n\n" + "\n".join(f"- `{n}`: {d}" for n, d in inputs))
+    if returns:
+        parts.append("**Returns** " + returns)
+    if example:
+        setup, call, expected, *label = example
+        setup = textwrap.dedent(setup).strip("\n")
+        label = label[0] if label else "returns"
+        code = (setup + "\n" if setup else "") + call + f"\n# {label} " + expected
+        parts.append("**Example**\n\n```python\n" + code + "\n```")
+    if tools:
+        parts.append("**Tools you may need**\n\n" + "\n".join(f"- {t}" for t in tools))
+    return "\n\n".join(parts)
+
+
+def C(id, prompt, starter, tests, solution, hints=None, note=None,
+      inputs=None, returns=None, example=None, tools=None):
+    starter = _stub(textwrap.dedent(starter).lstrip("\n"))
     tests = textwrap.dedent(tests).lstrip("\n")
     solution = textwrap.dedent(solution).strip("\n")
-    p = {"id": id, "kind": "code", "prompt": prompt, "starterCode": starter, "tests": tests,
-         "_ref": solution}
+    p = {"id": id, "kind": "code", "prompt": _compose(prompt, inputs, returns, example, tools),
+         "starterCode": starter, "tests": tests, "_ref": solution,
+         "_spec": {"inputs": inputs, "returns": returns, "example": example}}
     if hints: p["hints"] = hints
     sol = "```python\n" + solution + "\n```"
     if note: sol += "\n\n" + note
@@ -64,6 +96,31 @@ def run(code, tests):
     exec(compile(tests, "<tests>", "exec"), ns)
 
 
+def same(a, b):
+    import numpy as np
+    if isinstance(b, (tuple, list)) and not isinstance(a, np.ndarray):
+        return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+    if b is None or isinstance(b, (bool, str)):
+        return a == b
+    a, b = np.asarray(a), np.asarray(b)
+    return a.shape == b.shape and np.allclose(a, b, atol=1e-3)
+
+
+def check_example(ref, example):
+    import numpy as np
+    setup, call, expected = example[:3]
+    ns = {}
+    try:
+        exec(compile(ref, "<ref>", "exec"), ns)
+        exec("import numpy as np\n" + textwrap.dedent(setup), ns)
+        got = eval(call, ns)
+        want = eval(expected, {"np": np})
+        return same(got, want)
+    except Exception:
+        traceback.print_exc(limit=2)
+        return False
+
+
 def normalize(s):
     return "".join(s.lower().split())
 
@@ -97,6 +154,17 @@ def check_lesson(L, errors, seen_ids):
                     run(p["_ref"], p["tests"])
                 except Exception:
                     errors.append(f"{p['id']}: reference solution fails tests\n" + traceback.format_exc(limit=2))
+                spec = p.get("_spec", {})
+                if not (spec.get("inputs") and spec.get("returns") and spec.get("example")):
+                    errors.append(f"{p['id']}: code problem needs inputs, returns and example")
+                elif not check_example(p["_ref"], spec["example"]):
+                    errors.append(f"{p['id']}: example output doesn't match the reference solution")
+                if re.search(r"^\s*pass\s*$", p["starterCode"], re.M):
+                    errors.append(f"{p['id']}: starter still has a bare `pass`")
+                try:
+                    compile(p["starterCode"], "<starter>", "exec")
+                except SyntaxError as e:
+                    errors.append(f"{p['id']}: starter doesn't parse: {e}")
                 try:
                     run(p["starterCode"], p["tests"])
                     errors.append(f"{p['id']}: starter code passes tests")

@@ -59,7 +59,7 @@ In ML you use masks to filter data (`X[y == 1]`), fancy indexing to gather rows 
       "yes", hints=["Is a basic slice a view or a copy?"],
       solution="Yes. A basic slice is a view, so `b` and `X` share memory."),
     C("ix-p5",
-      "Write `gather_correct(probs, y)` returning the probability each sample gave its true class: `probs` has shape `(N, K)`, `y` is an int array of shape `(N,)`. No loops.",
+      'Write `gather_correct(probs, y)` that returns the probability each sample gave to its **true** class. No loops.',
       """
       import numpy as np
 
@@ -82,9 +82,15 @@ In ML you use masks to filter data (`X[y == 1]`), fancy indexing to gather rows 
           return probs[np.arange(len(y)), y]
       """,
       hints=["You need a row index array and a column index array of the same length.",
-             "`np.arange(N)` gives the row indices."]),
+             "`np.arange(N)` gives the row indices."],
+      inputs=[('probs', "a NumPy array of shape `(N, K)`. Row `i` holds sample `i`'s probabilities for the `K` classes. `N` is the number of samples and `K` the number of classes."),
+              ('y', 'a NumPy array of `N` integers, shape `(N,)`. `y[i]` is the true class of sample `i`, a number from `0` to `K - 1`.')],
+      returns='a NumPy array of shape `(N,)` whose entry `i` is `probs[i, y[i]]`.',
+      example=('probs = np.array([[0.1, 0.7, 0.2],\n                  [0.5, 0.3, 0.2]])\ny = np.array([1, 0])', 'gather_correct(probs, y)', 'np.array([0.7, 0.5])'),
+      tools=["`N` isn't passed in, so get it from an input: `len(y)` or `probs.shape[0]`.",
+             '`np.arange(N)` gives the array `[0, 1, ..., N-1]`.']),
     C("ix-p6",
-      "Write `class_means(X, y, k)` returning an array of shape `(k, d)` whose row `c` is the mean of the rows of `X` (shape `(N, d)`) with label `c`. You may loop over the `k` classes but not over samples.",
+      'Write `class_means(X, y, k)` that returns the average data point of each class. You may loop over the `k` classes, but not over the samples.',
       """
       import numpy as np
 
@@ -104,7 +110,14 @@ In ML you use masks to filter data (`X[y == 1]`), fancy indexing to gather rows 
       def class_means(X, y, k):
           return np.stack([X[y == c].mean(axis=0) for c in range(k)])
       """,
-      hints=["`X[y == c]` selects the rows with label `c`.", "Average those rows over axis 0, then stack the k results."]),
+      hints=["`X[y == c]` selects the rows with label `c`.", "Average those rows over axis 0, then stack the k results."],
+      inputs=[('X', 'a NumPy array of shape `(N, d)`: `N` data points (rows), each with `d` features (columns).'),
+              ('y', 'a NumPy array of shape `(N,)` of integer labels. `y[i]` is the class of row `i` of `X`, a number from `0` to `k - 1`.'),
+              ('k', 'a Python `int`, the number of classes. Every class has at least one row.')],
+      returns='a NumPy array of shape `(k, d)`. Row `c` is the mean of all the rows of `X` whose label is `c`.',
+      example=('X = np.array([[1., 2.],\n              [3., 4.],\n              [10., 20.]])\ny = np.array([0, 0, 1])', 'class_means(X, y, 2)', 'np.array([[2., 3.], [10., 20.]])'),
+      tools=['`A.mean(axis=0)` averages the rows of a 2-D array `A` together, giving one mean per column (shape `(d,)`). The reductions lesson covers this in depth.',
+             '`np.array(list_of_rows)` turns a Python list of equal-length 1-D arrays into a 2-D array.']),
     M("ix-p7", "`E` is an embedding table of shape `(1000, 64)` and `ids` has shape `(8, 16)` (8 sequences of 16 token ids). What is the shape of `E[ids]`?",
       "(8,16,64)", accepted=["(8, 16, 64)"],
       hints=["Fancy indexing on the first axis replaces that axis with the shape of the index array."],
@@ -139,7 +152,10 @@ In ML you use masks to filter data (`X[y == 1]`), fancy indexing to gather rows 
           x[x < 0] = 0
           return x
       """,
-      hints=["Assigning through a boolean mask writes into the original array."]),
+      hints=["Assigning through a boolean mask writes into the original array."],
+      inputs=[('x', 'a NumPy array of floats, any shape (the tests use a `(2, 2)` matrix).')],
+      returns='nothing is required. The job is to change `x` itself; returning `x` as well is fine.',
+      example=('x = np.array([[1.0, -2.0],\n              [-0.5, 3.0]])\nrelu_inplace(x)', 'x', 'np.array([[1.0, 0.0], [0.0, 3.0]])', 'x is now')),
     E("ix-r5", "You write `b = X[X > 0]` and then `b[:] = 0`. Explain why `X` is unchanged, and how you would actually zero the positive entries of `X`.",
       ["Boolean mask indexing returns a copy, not a view",
        "So writing into b doesn't touch X",

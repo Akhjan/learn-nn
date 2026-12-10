@@ -25,7 +25,7 @@
       "kind": "read"
     }
   ],
-  "intro": "Eigendecomposition needs a square matrix and doesn't always exist. The **singular value decomposition** works for **every** matrix $A$ ($m\\times n$):\n\n$$A = U \\Sigma V^\\top$$\n\n- $V$ ($n\\times n$) and $U$ ($m \\times m$) are orthogonal: their columns are orthonormal.\n- $\\Sigma$ is diagonal with **singular values** $\\sigma_1 \\ge \\sigma_2 \\ge \\dots \\ge 0$.\n\nGeometrically: **every linear map is a rotation, then an axis-aligned stretch, then another rotation.** It sends the right-singular vector $v_i$ to $\\sigma_i u_i$.\n\nConnection to eigenvalues: $A^\\top A = V\\Sigma^2 V^\\top$. So the $v_i$ are eigenvectors of $A^\\top A$ and $\\sigma_i = \\sqrt{\\lambda_i(A^\\top A)}$. The number of nonzero $\\sigma_i$ is the **rank**.\n\nAs a sum of rank-1 pieces, $A = \\sum_i \\sigma_i u_i v_i^\\top$. Keeping only the first $k$ terms gives $A_k$, the **best rank-$k$ approximation** of $A$ (Eckart–Young), with error\n\n$$\\lVert A - A_k \\rVert_F^2 = \\sigma_{k+1}^2 + \\dots + \\sigma_r^2$$\n\nThat's image compression, PCA, LoRA intuition and the pseudoinverse all in one tool.",
+  "intro": "Eigendecomposition needs a square matrix and doesn't always exist. The **singular value decomposition** works for **every** matrix $A$ ($m\\times n$):\n\n$$A = U \\Sigma V^\\top$$\n\n- $V$ ($n\\times n$) and $U$ ($m \\times m$) are orthogonal: their columns are orthonormal.\n- $\\Sigma$ is diagonal with **singular values** $\\sigma_1 \\ge \\sigma_2 \\ge \\dots \\ge 0$.\n\nGeometrically: **every linear map is a rotation, then an axis-aligned stretch, then another rotation.** It sends the right-singular vector $v_i$ to $\\sigma_i u_i$.\n\nConnection to eigenvalues: $A^\\top A = V\\Sigma^2 V^\\top$. So the $v_i$ are eigenvectors of $A^\\top A$ and $\\sigma_i = \\sqrt{\\lambda_i(A^\\top A)}$. The number of nonzero $\\sigma_i$ is the **rank**.\n\nAs a sum of rank-1 pieces, $A = \\sum_i \\sigma_i u_i v_i^\\top$. Keeping only the first $k$ terms gives $A_k$, the **best rank-$k$ approximation** of $A$ (Eckart–Young), with error measured in the **Frobenius norm** $\\lVert M \\rVert_F^2 = \\sum_{ij} M_{ij}^2$ (the sum of every squared entry):\n\n$$\\lVert A - A_k \\rVert_F^2 = \\sigma_{k+1}^2 + \\dots + \\sigma_r^2$$\n\nThat's image compression, PCA, LoRA intuition and the pseudoinverse all in one tool.",
   "workedExample": {
     "title": "SVD of a simple 2×2",
     "problem": "Find the singular values of $A = \\begin{pmatrix} 3 & 0 \\\\ 4 & 5\\end{pmatrix}$.",
@@ -116,8 +116,8 @@
     {
       "id": "sv-p5",
       "kind": "code",
-      "prompt": "Write `low_rank(A, k)` returning the best rank-`k` approximation of `A` using `np.linalg.svd(A, full_matrices=False)`.",
-      "starterCode": "import numpy as np\n\ndef low_rank(A, k):\n    pass\n",
+      "prompt": "Write `low_rank(A, k)` returning the best rank-`k` approximation of `A` using `np.linalg.svd(A, full_matrices=False)`.\n\n**Inputs**\n\n- `A`: a NumPy array of shape `(m, n)`.\n- `k`: a Python `int`, the rank to keep, from 1 to `min(m, n)`.\n\n**Returns** a NumPy array of shape `(m, n)`: $A_k = \\sum_{i=1}^{k} \\sigma_i u_i v_i^\\top$, the best rank-`k` approximation of `A`.\n\n**Example**\n\n```python\nA = np.array([[3., 0.],\n              [0., 1.]])\nlow_rank(A, 1)\n# returns np.array([[3., 0.], [0., 0.]])\n```\n\n**Tools you may need**\n\n- `U, S, Vt = np.linalg.svd(A, full_matrices=False)` gives the $u_i$ as the columns of `U`, the singular values `S` (1-D, largest first) and the $v_i^\\top$ as the rows of `Vt`.",
+      "starterCode": "import numpy as np\n\ndef low_rank(A, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nrng = np.random.default_rng(13); A = rng.normal(size=(8, 6))\nA2 = low_rank(A, 2)\nassert A2.shape == A.shape\nassert np.linalg.matrix_rank(A2) == 2\ns = np.linalg.svd(A, compute_uv=False)\nassert np.isclose(np.linalg.norm(A - A2)**2, (s[2:]**2).sum())\nassert np.allclose(low_rank(A, 6), A)\n",
       "hints": [
         "Keep the first `k` columns of `U`, the first `k` singular values and the first `k` rows of `Vt`.",
@@ -128,8 +128,8 @@
     {
       "id": "sv-p6",
       "kind": "code",
-      "prompt": "Write `compression_ratio(m, n, k)` returning (numbers stored for a rank-`k` SVD approximation) / (numbers in the full `m × n` matrix). Store `k` columns of `U`, `k` singular values and `k` rows of `Vt`.",
-      "starterCode": "def compression_ratio(m, n, k):\n    pass\n",
+      "prompt": "Write `compression_ratio(m, n, k)` returning (numbers stored for a rank-`k` SVD approximation) / (numbers in the full `m × n` matrix). Store `k` columns of `U`, `k` singular values and `k` rows of `Vt`.\n\n**Inputs**\n\n- `m`: a Python `int`, the number of rows of the matrix.\n- `n`: a Python `int`, the number of columns.\n- `k`: a Python `int`, the rank kept.\n\n**Returns** a float: (how many numbers the rank-`k` version stores) ÷ (`m * n`).\n\n**Example**\n\n```python\ncompression_ratio(10, 10, 1)\n# returns 0.21\n```",
+      "starterCode": "def compression_ratio(m, n, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "assert abs(compression_ratio(1000, 1000, 20) - 0.04002) < 1e-9\nassert abs(compression_ratio(10, 10, 10) - 2.1) < 1e-9\n",
       "hints": [
         "$U_k$ has $mk$ numbers, $V_k^\\top$ has $kn$, plus $k$ singular values."
@@ -192,8 +192,8 @@
     {
       "id": "sv-r4",
       "kind": "code",
-      "prompt": "Write `energy_rank(A, frac)` returning the smallest `k` such that the first `k` singular values hold at least `frac` of $\\sum \\sigma_i^2$.",
-      "starterCode": "import numpy as np\n\ndef energy_rank(A, frac):\n    pass\n",
+      "prompt": "Write `energy_rank(A, frac)` returning the smallest `k` such that the first `k` singular values hold at least `frac` of $\\sum \\sigma_i^2$.\n\n**Inputs**\n\n- `A`: a NumPy array of shape `(m, n)`, not all zeros.\n- `frac`: a float between 0 and 1.\n\n**Returns** a Python `int` `k`: the smallest number of leading singular values with $\\sigma_1^2 + \\dots + \\sigma_k^2 \\ge \\text{frac} \\cdot \\sum_i \\sigma_i^2$.\n\n**Example**\n\n```python\nA = np.diag([10., 3., 1.])   # singular values 10, 3, 1\nenergy_rank(A, 0.9)\n# returns 1\n```\n\n**Tools you may need**\n\n- `np.linalg.svd(A, compute_uv=False)` returns just the singular values, largest first.\n- `np.cumsum(a)` gives running totals.",
+      "starterCode": "import numpy as np\n\ndef energy_rank(A, frac):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nA = np.diag([10., 3., 1.])\nassert energy_rank(A, 0.9) == 1\nassert energy_rank(A, 0.95) == 2\nassert energy_rank(A, 1.0) == 3\n",
       "hints": [
         "Cumulative sum of squared singular values, divided by the total.",

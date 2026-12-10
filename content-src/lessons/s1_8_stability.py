@@ -9,7 +9,7 @@ LESSON = {
     R("Python for Data Analysis, appendix A: Advanced NumPy (dtypes)", "https://wesmckinney.com/book/advanced-numpy.html", "read"),
     R("NumPy reference: numpy.finfo (float limits)", "https://numpy.org/doc/stable/reference/generated/numpy.finfo.html", "read"),
   ],
-  "intro": r"""Floating-point numbers have limits. In `float64`, `np.exp(710)` overflows to `inf`; in `float32` (what GPUs use) overflow starts near `exp(89)`. Very negative inputs underflow to exactly 0, and `np.log(0)` is `-inf`.
+  "intro": r"""Floating-point numbers have limits. In `float64`, `np.exp(710)` overflows to `inf`; in `float32` (what GPUs use) overflow starts near `exp(89)`. Very negative inputs underflow to exactly 0, and `np.log(0)` is `-inf`. Throughout, $\log$ and $\ln$ both mean the natural log (`np.log`), and $e^x$ is `np.exp(x)`.
 
 **Softmax** turns scores into probabilities:
 
@@ -56,7 +56,7 @@ and from it the stable **log-softmax** $\log p_i = z_i - \text{logsumexp}(z)$, w
     M("st-p3", "Is softmax$([5, 6, 7])$ equal to softmax$([0, 1, 2])$? Answer `yes` or `no`.", "yes",
       hints=["Adding a constant to every logit cancels in the ratio."], solution="Yes. Softmax is invariant to adding the same constant to all logits."),
     C("st-p4",
-      "Write a numerically stable `softmax(z)` that works on a 2-D array `z` of shape `(N, K)`, applying softmax to each row.",
+      'Write a numerically stable `softmax(z)` that applies softmax to each row of `z`.',
       """
       import numpy as np
 
@@ -79,9 +79,12 @@ and from it the stable **log-softmax** $\log p_i = z_i - \text{logsumexp}(z)$, w
           e = np.exp(z)
           return e / e.sum(axis=1, keepdims=True)
       """,
-      hints=["Subtract each row's max (keep the axis for broadcasting).", "Then exponentiate and divide by each row's sum."]),
+      hints=["Subtract each row's max (keep the axis for broadcasting).", "Then exponentiate and divide by each row's sum."],
+      inputs=[('z', 'a NumPy array of floats, shape `(N, K)`: `N` rows of `K` scores (logits). Scores can be huge, like 1000.')],
+      returns='a NumPy array of shape `(N, K)`: each row turned into probabilities (all positive, summing to 1), with no `inf` or `nan`.',
+      example=('z = np.array([[0., np.log(3)],\n              [1000., 1000.]])', 'softmax(z)', 'np.array([[0.25, 0.75], [0.5, 0.5]])')),
     C("st-p5",
-      "Write a stable `logsumexp(z)` for a 1-D array, returning $\\log \\sum_j e^{z_j}$. Don't use `scipy`.",
+      r"Write a stable `logsumexp(z)` that returns $\log \sum_j e^{z_j}$. Don't use `scipy`.",
       """
       import numpy as np
 
@@ -99,9 +102,12 @@ and from it the stable **log-softmax** $\log p_i = z_i - \text{logsumexp}(z)$, w
           c = z.max()
           return c + np.log(np.exp(z - c).sum())
       """,
-      hints=["Factor out $e^c$ with $c = \\max z$."]),
+      hints=["Factor out $e^c$ with $c = \\max z$."],
+      inputs=[('z', 'a 1-D NumPy array of floats. Entries can be huge or hugely negative, like ±1000.')],
+      returns=r"a single float, $\log \sum_j e^{z_j}$ (natural log), computed without overflow.",
+      example=('', 'logsumexp(np.array([1000., 1000.]))', '1000.6931')),
     C("st-p6",
-      "Write `cross_entropy(logits, y)`: the mean over rows of $-\\log \\text{softmax}(\\text{logits}_i)_{y_i}$, computed via log-softmax (no `log` of a probability). `logits` has shape `(N, K)`.",
+      'Write `cross_entropy(logits, y)`, the average cross-entropy loss, computed via log-softmax (never take the `log` of a probability).',
       """
       import numpy as np
 
@@ -123,7 +129,12 @@ and from it the stable **log-softmax** $\log p_i = z_i - \text{logsumexp}(z)$, w
           correct = logits[np.arange(len(y)), y]
           return np.mean(lse - correct)
       """,
-      hints=["Per row, loss = logsumexp(row) − row[y].", "Gather the correct logits with `logits[np.arange(N), y]`."]),
+      hints=["Per row, loss = logsumexp(row) − row[y].", "Gather the correct logits with `logits[np.arange(N), y]`."],
+      inputs=[('logits', 'a NumPy array of shape `(N, K)`: one row of `K` raw scores for each of `N` samples.'),
+              ('y', 'an int NumPy array of shape `(N,)`. `y[i]` is the true class of sample `i`, from `0` to `K - 1`.')],
+      returns=r"a single float: the mean over rows of $-\log p_{i, y_i}$, where $p_i = \text{softmax}(\text{logits}_i)$.",
+      example=('logits = np.array([[0., 0.],\n                   [0., np.log(3)]])\ny = np.array([0, 1])', 'cross_entropy(logits, y)', '0.4904'),
+      tools=["`N` isn't passed in: use `len(y)`."]),
     E("st-p7", "Why do we subtract the maximum logit before exponentiating in softmax? Show why the answer doesn't change.",
       ["exp of large logits overflows to inf, giving nan",
        "Multiplying top and bottom by e^{-c} cancels, so softmax is unchanged by subtracting c",
@@ -140,7 +151,7 @@ and from it the stable **log-softmax** $\log p_i = z_i - \text{logsumexp}(z)$, w
     M("st-r3", "softmax$([0, 0, \\ln 2])$: what is the last probability?", "0.5", accepted=["1/2"],
       hints=["The exponentials are 1, 1, 2."], solution="$2 / 4 = 0.5$."),
     C("st-r4",
-      "Write `log_softmax(z)` for a 2-D array (row-wise), stable for huge logits.",
+      'Write `log_softmax(z)` that applies log-softmax to each row of `z`, stable for huge logits.',
       """
       import numpy as np
 
@@ -159,7 +170,10 @@ and from it the stable **log-softmax** $\log p_i = z_i - \text{logsumexp}(z)$, w
           c = z.max(axis=1, keepdims=True)
           return z - c - np.log(np.exp(z - c).sum(axis=1, keepdims=True))
       """,
-      hints=["$\\log p_i = z_i - \\text{logsumexp}(z)$."]),
+      hints=["$\\log p_i = z_i - \\text{logsumexp}(z)$."],
+      inputs=[('z', 'a NumPy array of shape `(N, K)` of logits. Entries can be huge, like 1000.')],
+      returns=r"a NumPy array of shape `(N, K)`: row `i` is $\log \text{softmax}(z_i)$, with every entry finite.",
+      example=('z = np.array([[0., np.log(3)]])', 'log_softmax(z)', 'np.array([[-1.3863, -0.2877]])')),
     E("st-r5", "Why do deep learning libraries compute cross-entropy from logits instead of from probabilities?",
       ["Small probabilities can underflow to 0, and log(0) = -inf",
        "Working with logits allows the log-softmax identity z_y - logsumexp(z)",

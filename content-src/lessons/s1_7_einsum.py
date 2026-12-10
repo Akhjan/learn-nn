@@ -21,6 +21,7 @@ With more than two axes, `@` treats the **last two** axes as matrices and **broa
 - `'i,i->'` is a dot product
 - `'bij,bjk->bik'` is batched matmul
 - `'ij->ji'` is a transpose
+- `'ii->i'` is the diagonal: a letter repeated inside **one** input means "only where those two indices are equal"
 
 The rule: **letters that appear in the inputs but not in the output are summed over.** Everything else is matched up elementwise. If you can write the formula with indices, you can write the einsum.""",
   "workedExample": {
@@ -56,7 +57,7 @@ The rule: **letters that appear in the inputs but not in the output are summed o
       hints=["Repeated letter `i` in one input picks the diagonal; missing from the output means summed."],
       solution="$\\sum_i A_{ii}$, the trace."),
     C("es-p5",
-      "Write `attention_scores(q, k)` returning $S_{bhij} = \\sum_d q_{bhid} k_{bhjd} / \\sqrt{D}$ for `q`, `k` of shape `(B, H, T, D)`.",
+      r"Write `attention_scores(q, k)` returning the scaled attention scores $S_{bhij} = \frac{1}{\sqrt{D}} \sum_d q_{bhid}\, k_{bhjd}$.",
       """
       import numpy as np
 
@@ -76,7 +77,13 @@ The rule: **letters that appear in the inputs but not in the output are summed o
           D = q.shape[-1]
           return q @ k.swapaxes(-1, -2) / np.sqrt(D)
       """,
-      hints=["Contract over the last axis of both: transpose `k`'s last two axes, or use einsum `'bhid,bhjd->bhij'`."]),
+      hints=["Contract over the last axis of both: transpose `k`'s last two axes, or use einsum `'bhid,bhjd->bhij'`."],
+      inputs=[('q', 'a NumPy array of shape `(B, H, T, D)`: for each of `B` sequences and `H` heads, `T` query vectors of length `D`.'),
+              ('k', 'a NumPy array of the same shape `(B, H, T, D)`, holding the key vectors.')],
+      returns=r"a NumPy array of shape `(B, H, T, T)`. Entry `[b, h, i, j]` is the dot product of query `i` with key `j` (in sequence `b`, head `h`), divided by $\sqrt{D}$.",
+      example=('q = np.ones((1, 1, 2, 4))   # B=1, H=1, T=2, D=4\nk = np.ones((1, 1, 2, 4))', 'attention_scores(q, k)', 'np.array([[[[2., 2.], [2., 2.]]]])'),
+      tools=["`D` isn't passed in, so read it from the shape: `q.shape[-1]`.",
+             '`np.sqrt(x)` is the square root.']),
     C("es-p6",
       "Write `batched_dot(a, b)` returning, for `a` and `b` of shape `(N, D)`, the length-`N` vector of row-wise dot products. Use `np.einsum`.",
       """
@@ -94,7 +101,11 @@ The rule: **letters that appear in the inputs but not in the output are summed o
       def batched_dot(a, b):
           return np.einsum('nd,nd->n', a, b)
       """,
-      hints=["`n` stays in the output; `d` is summed."]),
+      hints=["`n` stays in the output; `d` is summed."],
+      inputs=[('a', 'a NumPy array of shape `(N, D)`: `N` vectors of length `D`, one per row.'),
+              ('b', 'a NumPy array of the same shape `(N, D)`.')],
+      returns='a NumPy array of shape `(N,)`. Entry `n` is the dot product of row `n` of `a` with row `n` of `b`.',
+      example=('a = np.array([[1., 2.],\n              [3., 4.]])\nb = np.array([[5., 6.],\n              [1., 1.]])', 'batched_dot(a, b)', 'np.array([17., 7.])')),
     M("es-p7", "In `np.einsum('bij,bjk->bik', X, Y)`, which letter is summed over?", "j",
       hints=["Which letter appears in the inputs but not the output?"], solution="`j`. This is batched matrix multiplication."),
   ],
@@ -122,7 +133,12 @@ The rule: **letters that appear in the inputs but not in the output are summed o
       def bilinear(x, W, y):
           return np.einsum('i,ij,j->', x, W, y)
       """,
-      hints=["$\\sum_{i,j} x_i W_{ij} y_j$: both letters are summed."]),
+      hints=["$\\sum_{i,j} x_i W_{ij} y_j$: both letters are summed."],
+      inputs=[('x', 'a 1-D NumPy array of length `n`.'),
+              ('W', 'a NumPy array of shape `(n, m)`.'),
+              ('y', 'a 1-D NumPy array of length `m`.')],
+      returns=r"a single number, $x^\top W y = \sum_{i,j} x_i W_{ij} y_j$.",
+      example=('x = np.array([1., 2.])\nW = np.array([[1., 0.],\n              [0., 1.]])\ny = np.array([3., 4.])', 'bilinear(x, W, y)', '11.0')),
     E("es-r5", "Explain how `@` handles arrays with more than two axes, using attention scores `(B, H, T, D)` as your example.",
       ["The last two axes are treated as matrices and multiplied",
        "All leading axes are batch axes and broadcast",

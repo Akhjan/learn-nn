@@ -21,7 +21,7 @@ Geometrically: **every linear map is a rotation, then an axis-aligned stretch, t
 
 Connection to eigenvalues: $A^\top A = V\Sigma^2 V^\top$. So the $v_i$ are eigenvectors of $A^\top A$ and $\sigma_i = \sqrt{\lambda_i(A^\top A)}$. The number of nonzero $\sigma_i$ is the **rank**.
 
-As a sum of rank-1 pieces, $A = \sum_i \sigma_i u_i v_i^\top$. Keeping only the first $k$ terms gives $A_k$, the **best rank-$k$ approximation** of $A$ (Eckart–Young), with error
+As a sum of rank-1 pieces, $A = \sum_i \sigma_i u_i v_i^\top$. Keeping only the first $k$ terms gives $A_k$, the **best rank-$k$ approximation** of $A$ (Eckart–Young), with error measured in the **Frobenius norm** $\lVert M \rVert_F^2 = \sum_{ij} M_{ij}^2$ (the sum of every squared entry):
 
 $$\lVert A - A_k \rVert_F^2 = \sigma_{k+1}^2 + \dots + \sigma_r^2$$
 
@@ -79,7 +79,12 @@ That's image compression, PCA, LoRA intuition and the pseudoinverse all in one t
           return (U[:, :k] * S[:k]) @ Vt[:k]
       """,
       hints=["Keep the first `k` columns of `U`, the first `k` singular values and the first `k` rows of `Vt`.",
-             "`U[:, :k] * S[:k]` scales each column by its singular value."]),
+             "`U[:, :k] * S[:k]` scales each column by its singular value."],
+      inputs=[('A', 'a NumPy array of shape `(m, n)`.'),
+              ('k', 'a Python `int`, the rank to keep, from 1 to `min(m, n)`.')],
+      returns=r"a NumPy array of shape `(m, n)`: $A_k = \sum_{i=1}^{k} \sigma_i u_i v_i^\top$, the best rank-`k` approximation of `A`.",
+      example=('A = np.array([[3., 0.],\n              [0., 1.]])', 'low_rank(A, 1)', 'np.array([[3., 0.], [0., 0.]])'),
+      tools=[r"`U, S, Vt = np.linalg.svd(A, full_matrices=False)` gives the $u_i$ as the columns of `U`, the singular values `S` (1-D, largest first) and the $v_i^\top$ as the rows of `Vt`."]),
     C("sv-p6",
       "Write `compression_ratio(m, n, k)` returning (numbers stored for a rank-`k` SVD approximation) / (numbers in the full `m × n` matrix). Store `k` columns of `U`, `k` singular values and `k` rows of `Vt`.",
       """
@@ -94,7 +99,12 @@ That's image compression, PCA, LoRA intuition and the pseudoinverse all in one t
       def compression_ratio(m, n, k):
           return (k * m + k + k * n) / (m * n)
       """,
-      hints=["$U_k$ has $mk$ numbers, $V_k^\\top$ has $kn$, plus $k$ singular values."]),
+      hints=["$U_k$ has $mk$ numbers, $V_k^\\top$ has $kn$, plus $k$ singular values."],
+      inputs=[('m', 'a Python `int`, the number of rows of the matrix.'),
+              ('n', 'a Python `int`, the number of columns.'),
+              ('k', 'a Python `int`, the rank kept.')],
+      returns='a float: (how many numbers the rank-`k` version stores) ÷ (`m * n`).',
+      example=('', 'compression_ratio(10, 10, 1)', '0.21')),
     E("sv-p7", "Describe the geometry of $A = U\\Sigma V^\\top$: what happens to the unit circle under a $2\\times2$ matrix?",
       ["V^T rotates (or reflects) the input so the right-singular vectors align with the axes",
        "Sigma stretches each axis by sigma_i, making an ellipse",
@@ -130,7 +140,13 @@ That's image compression, PCA, LoRA intuition and the pseudoinverse all in one t
           cum = np.cumsum(s**2) / (s**2).sum()
           return int(np.searchsorted(cum, frac - 1e-12) + 1)
       """,
-      hints=["Cumulative sum of squared singular values, divided by the total.", "Find the first index where it reaches `frac`."]),
+      hints=["Cumulative sum of squared singular values, divided by the total.", "Find the first index where it reaches `frac`."],
+      inputs=[('A', 'a NumPy array of shape `(m, n)`, not all zeros.'),
+              ('frac', 'a float between 0 and 1.')],
+      returns=r"a Python `int` `k`: the smallest number of leading singular values with $\sigma_1^2 + \dots + \sigma_k^2 \ge \text{frac} \cdot \sum_i \sigma_i^2$.",
+      example=('A = np.diag([10., 3., 1.])   # singular values 10, 3, 1', 'energy_rank(A, 0.9)', '1'),
+      tools=['`np.linalg.svd(A, compute_uv=False)` returns just the singular values, largest first.',
+             '`np.cumsum(a)` gives running totals.']),
     E("sv-r5", "How are the singular values of $A$ related to the eigenvalues of $A^\\top A$? Show why.",
       ["A^T A = V Sigma^T U^T U Sigma V^T = V Sigma^2 V^T",
        "That's an eigendecomposition of the symmetric matrix A^T A",

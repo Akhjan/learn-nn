@@ -130,8 +130,8 @@
     {
       "id": "ax-p5",
       "kind": "code",
-      "prompt": "Write `split_heads(x, H)` that takes `x` of shape `(B, T, C)` and returns shape `(B, H, T, C // H)`, where head `h` holds channels `h*D` to `h*D + D - 1` (with `D = C // H`).",
-      "starterCode": "import numpy as np\n\ndef split_heads(x, H):\n    pass\n",
+      "prompt": "Write `split_heads(x, H)` that splits each token's channels into `H` equal heads, as in the worked example.\n\n**Inputs**\n\n- `x`: a NumPy array of shape `(B, T, C)`: a batch of `B` sequences, each with `T` tokens, each token a vector of `C` channels.\n- `H`: a Python `int`, the number of heads. `C` divides evenly by `H`, and each head gets `D = C // H` channels.\n\n**Returns** a NumPy array of shape `(B, H, T, D)`, where `out[b, h, t]` equals `x[b, t, h*D : (h+1)*D]`: head `h` of token `t` holds that token's channels `h*D` to `h*D + D - 1`.\n\n**Example**\n\n```python\nx = np.array([[[0, 1, 2, 3],\n               [4, 5, 6, 7]]])   # B=1, T=2, C=4\nsplit_heads(x, 2)\n# returns np.array([[[[0, 1], [4, 5]], [[2, 3], [6, 7]]]])\n```\n\n**Tools you may need**\n\n- `B, T, C = x.shape` unpacks the shape into three numbers.",
+      "starterCode": "import numpy as np\n\ndef split_heads(x, H):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nx = np.arange(2 * 5 * 12).reshape(2, 5, 12)\ny = split_heads(x, 3)\nassert y.shape == (2, 3, 5, 4), y.shape\nassert np.array_equal(y[1, 2, 3], x[1, 3, 8:12])\nassert np.array_equal(y[0, 0, :, 0], x[0, :, 0])\n",
       "hints": [
         "First reshape the last axis into `(H, D)`.",
@@ -142,8 +142,8 @@
     {
       "id": "ax-p6",
       "kind": "code",
-      "prompt": "Write `merge_heads(y)`, the inverse of `split_heads`: from shape `(B, H, T, D)` back to `(B, T, H * D)`.",
-      "starterCode": "import numpy as np\n\ndef merge_heads(y):\n    pass\n",
+      "prompt": "Write `merge_heads(y)`, the inverse of `split_heads`: from shape `(B, H, T, D)` back to `(B, T, H * D)`.\n\n**Inputs**\n\n- `y`: a NumPy array of shape `(B, H, T, D)`, laid out exactly like the output of `split_heads`.\n\n**Returns** a NumPy array of shape `(B, T, H * D)`: each token's `H` heads placed side by side, so `out[b, t, h*D : (h+1)*D]` equals `y[b, h, t]`.\n\n**Example**\n\n```python\ny = np.array([[[[0, 1], [4, 5]],\n               [[2, 3], [6, 7]]]])   # B=1, H=2, T=2, D=2\nmerge_heads(y)\n# returns np.array([[[0, 1, 2, 3], [4, 5, 6, 7]]])\n```",
+      "starterCode": "import numpy as np\n\ndef merge_heads(y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nx = np.arange(2 * 5 * 12).reshape(2, 5, 12)\ny = x.reshape(2, 5, 3, 4).transpose(0, 2, 1, 3)\nz = merge_heads(y)\nassert z.shape == (2, 5, 12), z.shape\nassert np.array_equal(z, x)\n",
       "hints": [
         "Undo the steps in reverse order: transpose first, then reshape."
@@ -226,8 +226,8 @@
     {
       "id": "ax-r5",
       "kind": "code",
-      "prompt": "Write `to_channels_first(imgs)` converting a batch of images from `(N, H, W, C)` to `(N, C, H, W)`.",
-      "starterCode": "import numpy as np\n\ndef to_channels_first(imgs):\n    pass\n",
+      "prompt": "Write `to_channels_first(imgs)` converting a batch of images from `(N, H, W, C)` to `(N, C, H, W)`.\n\n**Inputs**\n\n- `imgs`: a NumPy array of shape `(N, H, W, C)`: `N` images, each `H` pixels tall and `W` pixels wide, with `C` colour channels per pixel.\n\n**Returns** the same numbers as an array of shape `(N, C, H, W)`, with `out[n, c, i, j] == imgs[n, i, j, c]`.\n\n**Example**\n\n```python\nimgs = np.zeros((2, 4, 6, 3))\nto_channels_first(imgs).shape\n# returns (2, 3, 4, 6)\n```",
+      "starterCode": "import numpy as np\n\ndef to_channels_first(imgs):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nx = np.random.default_rng(5).random((2, 4, 6, 3))\ny = to_channels_first(x)\nassert y.shape == (2, 3, 4, 6), y.shape\nassert y[1, 2, 3, 5] == x[1, 3, 5, 2]\n",
       "hints": [
         "New order of old axes: N (0), C (3), H (1), W (2)."

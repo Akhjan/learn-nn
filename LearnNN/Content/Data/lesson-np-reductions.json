@@ -19,7 +19,7 @@
       "note": "Try the ones that use sum, mean, argmax."
     }
   ],
-  "intro": "A **reduction** collapses an axis: `sum`, `mean`, `max`, `min`, `argmax`, `std`, `any`, `all`.\n\nThe one rule: **`axis=k` is the axis that disappears.** For `X` of shape `(N, D)`:\n\n- `X.sum(axis=0)` adds down the rows, leaving one value per column: shape `(D,)`.\n- `X.sum(axis=1)` adds across each row: shape `(N,)`.\n- `X.sum()` adds everything: a scalar.\n\nFor a 3-D batch of shape `(B, T, C)`, `axis=1` removes `T`, leaving `(B, C)`. Negative axes count from the end, so `axis=-1` is always the last one.\n\n**`keepdims=True`** leaves the reduced axis in place with length 1, so `X.sum(axis=1, keepdims=True)` has shape `(N, 1)`. That's what you want when you'll broadcast the result back against `X`, for example to normalise each row:\n\n$$P_{ij} = \\frac{X_{ij}}{\\sum_k X_{ik}}$$\n\n`argmax` returns the **index** of the largest value, not the value. `X.argmax(axis=1)` is how you turn a batch of class scores into predicted labels.",
+  "intro": "A **reduction** collapses an axis: `sum`, `mean`, `max`, `min`, `argmax`, `std`, `any`, `all`.\n\nThe one rule: **`axis=k` is the axis that disappears.** For `X` of shape `(N, D)`:\n\n- `X.sum(axis=0)` adds down the rows, leaving one value per column: shape `(D,)`.\n- `X.sum(axis=1)` adds across each row: shape `(N,)`.\n- `X.sum()` adds everything: a scalar.\n\nFor a 3-D batch of shape `(B, T, C)`, `axis=1` removes `T`, leaving `(B, C)`. Negative axes count from the end, so `axis=-1` is always the last one. A tuple removes several axes at once: `axis=(0, 2)` on `(B, T, C)` leaves `(T,)`.\n\n**`keepdims=True`** leaves the reduced axis in place with length 1, so `X.sum(axis=1, keepdims=True)` has shape `(N, 1)`. That's what you want when you'll broadcast the result back against `X`, for example to normalise each row:\n\n$$P_{ij} = \\frac{X_{ij}}{\\sum_k X_{ik}}$$\n\n`std` is the standard deviation (how spread out the values are). `any` / `all` ask whether any / every entry is `True`.\n\n`argmax` returns the **index** of the largest value, not the value. `X.argmax(axis=1)` is how you turn a batch of class scores into predicted labels.",
   "workedExample": {
     "title": "Accuracy from logits",
     "problem": "`logits` has shape `(64, 10)` (64 images, 10 classes) and `y` has shape `(64,)`. Compute classification accuracy in one line.",
@@ -132,8 +132,8 @@
     {
       "id": "rd-p5",
       "kind": "code",
-      "prompt": "Write `standardize(X)` that returns `X` with each **column** shifted to mean 0 and scaled to standard deviation 1. `X` has shape `(N, D)`.",
-      "starterCode": "import numpy as np\n\ndef standardize(X):\n    pass\n",
+      "prompt": "Write `standardize(X)` that rescales each **column** of `X` to have mean 0 and standard deviation 1.\n\n**Inputs**\n\n- `X`: a NumPy array of floats, shape `(N, D)`: `N` samples (rows) and `D` features (columns). No column is constant.\n\n**Returns** a NumPy array of shape `(N, D)`: every column has had its own mean subtracted and has then been divided by its own standard deviation.\n\n**Example**\n\n```python\nX = np.array([[1., 10.],\n              [3., 30.]])\nstandardize(X)\n# returns np.array([[-1., -1.], [1., 1.]])\n```\n\n**Tools you may need**\n\n- `X.std(axis=0)` gives each column's standard deviation, shape `(D,)`, the same way `X.mean(axis=0)` gives each column's mean.",
+      "starterCode": "import numpy as np\n\ndef standardize(X):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nrng = np.random.default_rng(3)\nX = rng.normal(5, 3, size=(200, 4)) * np.array([1, 10, 0.1, 2])\nZ = standardize(X)\nassert Z.shape == X.shape\nassert np.allclose(Z.mean(axis=0), 0, atol=1e-9)\nassert np.allclose(Z.std(axis=0), 1)\n",
       "hints": [
         "Column statistics come from reducing over axis 0.",
@@ -144,8 +144,8 @@
     {
       "id": "rd-p6",
       "kind": "code",
-      "prompt": "Write `row_normalize(C)` that divides each row of a 2-D array by its row sum, so every row sums to 1. It must work for non-square arrays too.",
-      "starterCode": "import numpy as np\n\ndef row_normalize(C):\n    pass\n",
+      "prompt": "Write `row_normalize(C)` that divides each row of a 2-D array by its row sum, so every row sums to 1. It must work for non-square arrays too.\n\n**Inputs**\n\n- `C`: a 2-D NumPy array of non-negative numbers, shape `(R, K)`. It need not be square, and no row sums to 0.\n\n**Returns** a NumPy array of shape `(R, K)`: each row of `C` divided by that row's sum, so every row sums to 1.\n\n**Example**\n\n```python\nC = np.array([[1., 3.],\n              [2., 2.],\n              [5., 5.]])\nrow_normalize(C)\n# returns np.array([[0.25, 0.75], [0.5, 0.5], [0.5, 0.5]])\n```",
+      "starterCode": "import numpy as np\n\ndef row_normalize(C):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nC = np.array([[1., 3.], [2., 2.], [5., 5.]])\nP = row_normalize(C)\nassert P.shape == (3, 2)\nassert np.allclose(P, [[0.25, 0.75], [0.5, 0.5], [0.5, 0.5]])\nQ = np.arange(1., 10.).reshape(3, 3)\nassert np.allclose(row_normalize(Q).sum(axis=1), 1)\nassert np.allclose(row_normalize(Q)[0], [1/6, 2/6, 3/6])\n",
       "hints": [
         "Sum over axis 1, and keep the axis so the result broadcasts per row."
@@ -229,8 +229,8 @@
     {
       "id": "rd-r5",
       "kind": "code",
-      "prompt": "Write `top_class_counts(logits, k)` that returns an int array of length `k` whose entry `c` counts how many rows of `logits` (shape `(N, k)`) predict class `c` (highest score).",
-      "starterCode": "import numpy as np\n\ndef top_class_counts(logits, k):\n    pass\n",
+      "prompt": "Write `top_class_counts(logits, k)` that counts how many samples are predicted as each class. A sample's predicted class is the column holding its highest score.\n\n**Inputs**\n\n- `logits`: a NumPy array of shape `(N, k)`: one row of `k` class scores for each of `N` samples.\n- `k`: a Python `int`, the number of classes.\n\n**Returns** an int NumPy array of shape `(k,)`. Entry `c` is how many rows have their highest score in column `c`.\n\n**Example**\n\n```python\nlogits = np.array([[0, 5, 1],\n                   [9, 0, 0],\n                   [1, 2, 3],\n                   [0, 7, 1]])\ntop_class_counts(logits, 3)\n# returns np.array([1, 2, 1])\n```\n\n**Tools you may need**\n\n- `np.bincount(a, minlength=k)` counts how many times each integer `0, 1, ..., k-1` appears in an int array `a`.",
+      "starterCode": "import numpy as np\n\ndef top_class_counts(logits, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nL = np.array([[0, 5, 1], [9, 0, 0], [1, 2, 3], [0, 7, 1]])\nout = top_class_counts(L, 3)\nassert list(out) == [1, 2, 1], out\n",
       "hints": [
         "First get predictions with argmax over the class axis.",

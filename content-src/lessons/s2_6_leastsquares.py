@@ -15,6 +15,8 @@ LESSON = {
 
 $$\hat x = \arg\min_x \lVert Ax - b\rVert^2$$
 
+Read $\arg\min_x$ as "the $x$ that makes this smallest".
+
 Geometry gives the answer. $A\hat x$ must be the point of the column space closest to $b$, which is the **projection** of $b$ onto $C(A)$. So the error $e = b - A\hat x$ is **orthogonal to every column of $A$**:
 
 $$A^\top (b - A\hat x) = 0 \quad\Longrightarrow\quad A^\top A\, \hat x = A^\top b$$
@@ -59,7 +61,7 @@ This *is* linear regression. In code, use `np.linalg.lstsq(A, b)`, which is more
     M("ls-p4", "In the normal equations $A^\\top A \\hat x = A^\\top b$, $A$ is $100 \\times 3$. What size is $A^\\top A$? Write `m x n`.", "3x3",
       accepted=["3 x 3", "(3,3)", "3×3"], hints=["$(3\\times100)(100\\times3)$."], solution="$3 \\times 3$: one row and column per parameter."),
     C("ls-p5",
-      "Write `fit_linear(X, y)` that returns weights `w` (length `d + 1`, bias first) minimising $\\lVert [1, X] w - y \\rVert^2$ for `X` of shape `(N, d)`. Use `np.linalg.lstsq`.",
+      'Write `fit_linear(X, y)` that fits a linear model with a bias term by least squares, using `np.linalg.lstsq`.',
       """
       import numpy as np
 
@@ -81,7 +83,13 @@ This *is* linear regression. In code, use `np.linalg.lstsq(A, b)`, which is more
           w, *_ = np.linalg.lstsq(A, y, rcond=None)
           return w
       """,
-      hints=["Prepend a column of ones for the bias.", "`np.linalg.lstsq(A, y, rcond=None)` returns a tuple; the first element is the solution."]),
+      hints=["Prepend a column of ones for the bias.", "`np.linalg.lstsq(A, y, rcond=None)` returns a tuple; the first element is the solution."],
+      inputs=[('X', 'a NumPy array of shape `(N, d)`: `N` samples, each with `d` features.'),
+              ('y', 'a NumPy array of shape `(N,)`: the target value of each sample.')],
+      returns=r"a NumPy array `w` of length `d + 1`, bias first. Sample `i` is predicted as $w_0 + w_1 X_{i1} + \dots + w_d X_{id}$, and `w` minimises the total squared error $\lVert [\mathbf{1}, X] w - y \rVert^2$, where $[\mathbf{1}, X]$ is `X` with a column of ones put in front.",
+      example=('X = np.array([[0.], [1.], [2.]])   # N=3, d=1\ny = np.array([6., 0., 0.])', 'fit_linear(X, y)', 'np.array([5., -3.])'),
+      tools=['`np.column_stack([np.ones(N), X])` puts a column of ones in front of `X`.',
+             '`np.linalg.lstsq(A, y, rcond=None)` returns a tuple; its first element is the least-squares solution.']),
     C("ls-p6",
       "Write `projection_matrix(A)` returning $P = A(A^\\top A)^{-1}A^\\top$ for `A` with independent columns. Use `np.linalg.solve` rather than `inv`.",
       """
@@ -103,7 +111,12 @@ This *is* linear regression. In code, use `np.linalg.lstsq(A, b)`, which is more
       def projection_matrix(A):
           return A @ np.linalg.solve(A.T @ A, A.T)
       """,
-      hints=["$(A^\\top A)^{-1}A^\\top$ is the solution $Z$ of $(A^\\top A) Z = A^\\top$."]),
+      hints=["$(A^\\top A)^{-1}A^\\top$ is the solution $Z$ of $(A^\\top A) Z = A^\\top$."],
+      inputs=[('A', r"a NumPy array of shape `(m, n)` with independent columns, so $A^\top A$ is invertible.")],
+      returns=r"a NumPy array of shape `(m, m)`, the projection matrix $P = A(A^\top A)^{-1}A^\top$.",
+      example=('A = np.array([[1.], [1.]])', 'projection_matrix(A)', 'np.array([[0.5, 0.5], [0.5, 0.5]])'),
+      tools=['`np.linalg.solve(M, R)` returns the `Z` with $MZ = R$; `R` may be a matrix.',
+             '`A.T` is the transpose and `@` multiplies matrices.']),
     E("ls-p7", "Derive the normal equations geometrically: why must the error $b - A\\hat x$ be orthogonal to the columns of $A$?",
       ["A x-hat ranges over the column space of A",
        "The closest point in a subspace to b is the orthogonal projection",
@@ -136,7 +149,12 @@ This *is* linear regression. In code, use `np.linalg.lstsq(A, b)`, which is more
           x, *_ = np.linalg.lstsq(A, b, rcond=None)
           return b - A @ x
       """,
-      hints=["Solve for $\\hat x$ with lstsq, then subtract."]),
+      hints=["Solve for $\\hat x$ with lstsq, then subtract."],
+      inputs=[('A', 'a NumPy array of shape `(m, n)`, usually with more rows than columns.'),
+              ('b', 'a NumPy array of shape `(m,)`.')],
+      returns=r"a NumPy array of shape `(m,)`: $e = b - A\hat x$, where $\hat x$ is the least-squares solution of $Ax \approx b$.",
+      example=('A = np.array([[1., 0.],\n              [1., 1.],\n              [1., 2.]])\nb = np.array([6., 0., 0.])', 'residual(A, b)', 'np.array([1., -2., 1.])'),
+      tools=[r"`np.linalg.lstsq(A, b, rcond=None)` returns a tuple; its first element is $\hat x$."]),
     E("ls-r5", "How is linear regression the same thing as projecting onto a column space?",
       ["The design matrix A has one column per feature (plus a ones column for bias)",
        "Predictions A w are combinations of those columns, so they lie in C(A)",

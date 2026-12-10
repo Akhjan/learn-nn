@@ -58,7 +58,7 @@ The leftover $b - \text{proj}_a b$ is orthogonal to $a$. An attention score $q \
     M("v-p5", "Project $b = (3, 1)$ onto $a = (1, 1)$. Give the result as `(x, y)`.", "(2,2)", accepted=["(2, 2)", "[2,2]"],
       hints=["Coefficient $\\frac{a \\cdot b}{a \\cdot a}$."], solution="$\\frac{4}{2} = 2$, so $2(1,1) = (2, 2)$."),
     C("v-p6",
-      "Write `cosine_sim_matrix(A, B)` returning the matrix of cosine similarities between every row of `A` (shape `(n, d)`) and every row of `B` (shape `(m, d)`). Shape `(n, m)`.",
+      'Write `cosine_sim_matrix(A, B)` that returns the cosine similarity between every row of `A` and every row of `B`.',
       """
       import numpy as np
 
@@ -78,7 +78,13 @@ The leftover $b - \text{proj}_a b$ is orthogonal to $a$. An attention score $q \
           Bn = B / np.linalg.norm(B, axis=1, keepdims=True)
           return An @ Bn.T
       """,
-      hints=["Normalise each row to length 1 first.", "Then all pairwise dot products are one matmul."]),
+      hints=["Normalise each row to length 1 first.", "Then all pairwise dot products are one matmul."],
+      inputs=[('A', 'a NumPy array of shape `(n, d)`: `n` vectors of length `d`, one per row. No row is all zeros.'),
+              ('B', 'a NumPy array of shape `(m, d)`: `m` more vectors of the same length `d`.')],
+      returns='a NumPy array of shape `(n, m)`. Entry `[i, j]` is the cosine similarity of row `i` of `A` with row `j` of `B`.',
+      example=('A = np.array([[1., 0.]])\nB = np.array([[2., 0.],\n              [0., 3.],\n              [1., 1.]])', 'cosine_sim_matrix(A, B)', 'np.array([[1., 0., 0.7071]])'),
+      tools=['`np.linalg.norm(A, axis=1, keepdims=True)` gives the length of each row of `A`, shape `(n, 1)`.',
+             '`A @ B.T` computes the dot product of every row of `A` with every row of `B` (the matrix-multiplication lesson explains why).']),
     E("v-p7", "In attention, the score between a query $q$ and key $k$ is $q \\cdot k$. Using the geometric meaning of the dot product, explain what makes a score large, zero or negative.",
       ["q · k = |q||k| cos(theta)",
        "Large when q and k point in similar directions (and are long)",
@@ -94,7 +100,7 @@ The leftover $b - \text{proj}_a b$ is orthogonal to $a$. An attention score $q \
     M("v-r4", "Project $b = (0, 5)$ onto $a = (3, 4)$. What is the coefficient $\\frac{a\\cdot b}{a \\cdot a}$?", "0.8", accepted=["4/5"],
       hints=["$a \\cdot b = 20$ and $a \\cdot a = 25$."], solution="$20/25 = 0.8$."),
     C("v-r5",
-      "Write `project(b, a)` returning the projection of vector `b` onto the line through vector `a`.",
+      'Write `project(b, a)` that returns the projection of vector `b` onto the line through vector `a`.',
       """
       import numpy as np
 
@@ -111,7 +117,12 @@ The leftover $b - \text{proj}_a b$ is orthogonal to $a$. An attention score $q \
       def project(b, a):
           return (a @ b) / (a @ a) * a
       """,
-      hints=["$\\frac{a\\cdot b}{a\\cdot a} a$."]),
+      hints=["$\\frac{a\\cdot b}{a\\cdot a} a$."],
+      inputs=[('b', 'a 1-D NumPy array, the vector to project.'),
+              ('a', 'a 1-D NumPy array of the same length, not all zeros. It gives the direction of the line.')],
+      returns=r"a 1-D NumPy array, $\text{proj}_a b$.",
+      example=('', 'project(np.array([2., 3.]), np.array([4., 0.]))', 'np.array([2., 0.])'),
+      tools=['`a @ b` is the dot product of two 1-D arrays (the same as `(a * b).sum()`).']),
     E("v-r6", "Why is cosine similarity often better than the raw dot product for comparing embeddings?",
       ["The dot product grows with vector length as well as direction",
        "Cosine similarity divides by both lengths, so it depends only on the angle",

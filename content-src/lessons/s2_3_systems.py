@@ -18,7 +18,7 @@ LESSON = {
 
 **Gaussian elimination** solves it: subtract multiples of one row from rows below to create zeros under each **pivot**, giving an upper-triangular system, then **back-substitute** from the bottom up.
 
-A square $A$ is **invertible** when elimination finds $n$ nonzero pivots. Then $A^{-1}$ exists, $A^{-1}A = I$, and $x = A^{-1}b$ is the unique solution. For $2 \times 2$:
+A square $A$ is **invertible** when elimination finds $n$ nonzero pivots. Then $A^{-1}$ exists, $A^{-1}A = I$ (the **identity** matrix $I$ has 1s on the diagonal and 0s elsewhere, so $Ix = x$), and $x = A^{-1}b$ is the unique solution. For $2 \times 2$:
 
 $$\begin{pmatrix} a & b \\ c & d \end{pmatrix}^{-1} = \frac{1}{ad - bc}\begin{pmatrix} d & -b \\ -c & a \end{pmatrix}$$
 
@@ -57,7 +57,7 @@ In code, **never form the inverse to solve a system**: `np.linalg.solve(A, b)` i
     M("sy-p5", "Solve $2x + y = 3$, $\\;4x + 3y = 7$. What is $y$?", "1",
       hints=["Row 2 minus 2 × row 1."], solution="$y = 7 - 6 = 1$, then $x = 1$."),
     C("sy-p6",
-      "Write `back_substitute(U, c)` that solves $Ux = c$ for an upper-triangular `U` (n×n, nonzero diagonal). One loop over rows is fine; don't call `np.linalg`.",
+      "Write `back_substitute(U, c)` that solves $Ux = c$ when `U` is upper-triangular. One loop over the rows is fine; don't call `np.linalg`.",
       """
       import numpy as np
 
@@ -82,7 +82,14 @@ In code, **never form the inverse to solve a system**: `np.linalg.solve(A, b)` i
           return x
       """,
       hints=["Start from the last row: $x_{n-1} = c_{n-1}/U_{n-1,n-1}$.",
-             "Row $i$: subtract the already-known terms `U[i, i+1:] @ x[i+1:]`, then divide by the pivot."]),
+             "Row $i$: subtract the already-known terms `U[i, i+1:] @ x[i+1:]`, then divide by the pivot."],
+      inputs=[('U', 'a NumPy array of shape `(n, n)`, upper-triangular (all zeros below the diagonal), with no zeros on the diagonal.'),
+              ('c', 'a 1-D NumPy array of length `n`.')],
+      returns='a 1-D float NumPy array `x` of length `n` with $Ux = c$.',
+      example=('U = np.array([[2., 1.],\n              [0., 4.]])\nc = np.array([5., 8.])', 'back_substitute(U, c)', 'np.array([1.5, 2.])'),
+      tools=['`np.zeros(n)` makes an array of `n` zeros that you can fill in.',
+             '`range(n - 1, -1, -1)` counts down: `n-1, ..., 1, 0`.',
+             '`a @ b` is the dot product of two 1-D arrays.']),
     E("sy-p7", "Why is `np.linalg.solve(A, b)` preferred over `np.linalg.inv(A) @ b`?",
       ["solve uses elimination (LU) directly on b, which takes fewer operations",
        "Forming the inverse does extra work (effectively solving n systems)",
@@ -99,7 +106,7 @@ In code, **never form the inverse to solve a system**: `np.linalg.solve(A, b)` i
     M("sy-r4", "How many solutions does $x + y = 1$, $\\;2x + 2y = 3$ have? Answer `0`, `1` or `infinite`.", "0",
       hints=["Is the second equation a multiple of the first?"], solution="Parallel lines: no solution."),
     C("sy-r5",
-      "Use NumPy to write `fit_line(xs, ys)` returning `(m, c)` for the line $y = mx + c$ through exactly two points. Solve a 2×2 system with `np.linalg.solve`.",
+      'Write `fit_line(xs, ys)` that finds the line $y = mx + c$ through two points by solving a 2×2 system with `np.linalg.solve`.',
       """
       import numpy as np
 
@@ -117,7 +124,13 @@ In code, **never form the inverse to solve a system**: `np.linalg.solve(A, b)` i
           m, c = np.linalg.solve(A, ys)
           return m, c
       """,
-      hints=["Each point gives an equation $m x_i + c = y_i$.", "The matrix has rows $(x_i, 1)$."]),
+      hints=["Each point gives an equation $m x_i + c = y_i$.", "The matrix has rows $(x_i, 1)$."],
+      inputs=[('xs', "a NumPy array `[x1, x2]`: the two points' x-coordinates (different from each other)."),
+              ('ys', 'a NumPy array `[y1, y2]`: their y-coordinates.')],
+      returns='a tuple `(m, c)`: the slope and intercept of the line through $(x_1, y_1)$ and $(x_2, y_2)$.',
+      example=('', 'fit_line(np.array([1., 3.]), np.array([5., 9.]))', '(2.0, 3.0)'),
+      tools=['`np.linalg.solve(A, b)` returns the `x` with $Ax = b$, for a square matrix `A`.',
+             '`np.array([[a, b], [c, d]])` builds a 2×2 matrix from four numbers.']),
     E("sy-r6", "What does it mean for a square matrix to be singular? Describe it in terms of elimination, solutions of Ax = b, and geometry.",
       ["Elimination produces a zero pivot that can't be fixed by a row swap",
        "Ax = b then has no solution or infinitely many, never exactly one",

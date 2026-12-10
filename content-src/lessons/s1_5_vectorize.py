@@ -62,9 +62,13 @@ Useful whole-array tools: elementwise ufuncs (`np.exp`, `np.maximum`), `np.where
       def leaky_relu(x, a=0.01):
           return np.where(x > 0, x, a * x)
       """,
-      hints=["Replace the `if` with `np.where(condition, value_if_true, value_if_false)`."]),
+      hints=["Replace the `if` with `np.where(condition, value_if_true, value_if_false)`."],
+      inputs=[('x', 'a NumPy array of floats. The loop assumes 1-D, but your version should work for any shape (the tests also pass a 2-D array).'),
+              ('a', 'a float, the slope used for negative inputs (default `0.01`).')],
+      returns='an array shaped like `x`: each entry stays the same if it is positive, and is multiplied by `a` otherwise.',
+      example=('', 'leaky_relu(np.array([-2.0, 0.0, 3.0]))', 'np.array([-0.02, 0.0, 3.0])')),
     C("vz-p2",
-      "Write `one_hot(y, K)` returning a float array of shape `(N, K)`. No loops.",
+      'Write `one_hot(y, K)` that turns integer labels into one-hot rows, as in the faded example. No loops.',
       """
       import numpy as np
 
@@ -82,12 +86,17 @@ Useful whole-array tools: elementwise ufuncs (`np.exp`, `np.maximum`), `np.where
       def one_hot(y, K):
           return (y[:, None] == np.arange(K)).astype(float)
       """,
-      hints=["Compare a column of labels with a row of class ids."]),
+      hints=["Compare a column of labels with a row of class ids."],
+      inputs=[('y', 'a NumPy array of `N` integer labels, shape `(N,)`, each from `0` to `K - 1`.'),
+              ('K', 'a Python `int`, the number of classes.')],
+      returns='a float NumPy array of shape `(N, K)`. Row `i` is all zeros except for a `1.0` in column `y[i]`.',
+      example=('y = np.array([2, 0, 1])', 'one_hot(y, 3)', 'np.array([[0., 0., 1.], [1., 0., 0.], [0., 1., 0.]])'),
+      tools=['`.astype(float)` turns a boolean array into `0.0`s and `1.0`s.']),
     M("vz-p3", "To vectorise $D_{ij} = |a_i - b_j|$ for `a` of shape `(4,)` and `b` of shape `(6,)`, you write `np.abs(a[:, None] - b[None, :])`. What is the result's shape?",
       "(4,6)", accepted=["(4, 6)"], hints=["$i$ is axis 0 and $j$ is axis 1."],
       solution="`(4, 1)` against `(1, 6)` broadcasts to `(4, 6)`."),
     C("vz-p4",
-      "Write `moving_average(x, w)` returning the means of every length-`w` window of the 1-D array `x` (length `n - w + 1`). No Python loops: use `np.cumsum`.",
+      'Write `moving_average(x, w)` that returns the mean of every window of `w` consecutive values in `x`. No Python loops: use `np.cumsum`.',
       """
       import numpy as np
 
@@ -108,11 +117,17 @@ Useful whole-array tools: elementwise ufuncs (`np.exp`, `np.maximum`), `np.where
           return (c[w:] - c[:-w]) / w
       """,
       hints=["With `c` the cumulative sum and a leading 0, the sum of `x[i:i+w]` is `c[i+w] - c[i]`.",
-             "Prepend a 0 with `np.concatenate([[0.0], x])` before the cumsum."]),
+             "Prepend a 0 with `np.concatenate([[0.0], x])` before the cumsum."],
+      inputs=[('x', 'a 1-D NumPy array of floats with length `n`.'),
+              ('w', 'a Python `int`, the window length, with `1 <= w <= n`.')],
+      returns='a 1-D NumPy array of length `n - w + 1`. Entry `i` is the mean of `x[i], x[i+1], ..., x[i+w-1]`.',
+      example=('x = np.array([1., 2., 3., 4., 5., 6.])', 'moving_average(x, 3)', 'np.array([2., 3., 4., 5.])'),
+      tools=['`np.cumsum(x)` gives running totals: `np.cumsum([1, 2, 3])` is `[1, 3, 6]`.',
+             '`np.concatenate([[0.0], x])` puts a `0.0` in front of `x`.']),
     M("vz-p5", "The loop `for i in range(N): for j in range(N): S[i, j] = x[i] * x[j]` builds `S`. For `x = np.array([1, 2, 3, 4])`, what is `S[2, 3]`?", "12",
       hints=["$S_{ij} = x_i x_j$, the outer product."], solution="$x_2 x_3 = 3 \\cdot 4 = 12$. The whole matrix is `x[:, None] * x[None, :]` or `np.outer(x, x)`."),
     C("vz-p6",
-      "Write `count_within(points, center, r)` returning how many rows of `points` (shape `(N, 2)`) lie within distance `r` (inclusive) of `center` (shape `(2,)`). No loops.",
+      'Write `count_within(points, center, r)` that counts how many points lie within distance `r` of `center` (a point exactly `r` away counts). No loops.',
       """
       import numpy as np
 
@@ -131,7 +146,14 @@ Useful whole-array tools: elementwise ufuncs (`np.exp`, `np.maximum`), `np.where
           return int((d2 <= r * r).sum())
       """,
       hints=["Subtract the centre (broadcasts), square, sum over the coordinate axis.",
-             "Count `True`s by summing the boolean array."]),
+             "Count `True`s by summing the boolean array."],
+      inputs=[('points', 'a NumPy array of shape `(N, 2)`: `N` points in the plane, one `(x, y)` pair per row.'),
+              ('center', 'a NumPy array of shape `(2,)`, the point to measure from.'),
+              ('r', 'a float, the radius.')],
+      returns=r"a Python `int`. The distance between $(x_1, y_1)$ and $(x_2, y_2)$ is $\sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2}$.",
+      example=('points = np.array([[0., 0.],\n                   [1., 0.],\n                   [3., 4.]])\ncenter = np.array([0., 0.])', 'count_within(points, center, 1.0)', '2'),
+      tools=['`A.sum(axis=1)` adds across each row of a 2-D array, giving shape `(N,)`.',
+             '`int(n)` turns a NumPy number into a plain Python `int`.']),
   ],
   "reviewPool": [
     C("vz-r1",
@@ -150,7 +172,13 @@ Useful whole-array tools: elementwise ufuncs (`np.exp`, `np.maximum`), `np.where
       def clip(x, lo, hi):
           return np.minimum(np.maximum(x, lo), hi)
       """,
-      hints=["`np.maximum` and `np.minimum` work elementwise and broadcast scalars."]),
+      hints=["`np.maximum` and `np.minimum` work elementwise and broadcast scalars."],
+      inputs=[('x', 'a NumPy array of numbers, any shape.'),
+              ('lo', 'a number, the lower limit.'),
+              ('hi', 'a number, the upper limit, with `lo <= hi`.')],
+      returns='an array shaped like `x` where values below `lo` become `lo`, values above `hi` become `hi`, and everything else is unchanged.',
+      example=('', 'clip(np.array([-5, 0, 3, 9]), 0, 5)', 'np.array([0, 0, 3, 5])'),
+      tools=['`np.maximum(a, b)` and `np.minimum(a, b)` take the larger or smaller value elementwise; `b` can be a single number.']),
     C("vz-r2",
       "Write `binary_cross_entropy(p, y)` returning $-\\frac{1}{N}\\sum_i \\big[y_i \\log p_i + (1-y_i)\\log(1-p_i)\\big]$ for 1-D arrays. No loops.",
       """
@@ -169,7 +197,13 @@ Useful whole-array tools: elementwise ufuncs (`np.exp`, `np.maximum`), `np.where
       def binary_cross_entropy(p, y):
           return -np.mean(y * np.log(p) + (1 - y) * np.log(1 - p))
       """,
-      hints=["Translate the formula term by term; the sum over $i$ becomes a mean."]),
+      hints=["Translate the formula term by term; the sum over $i$ becomes a mean."],
+      inputs=[('p', 'a 1-D NumPy array of `N` predicted probabilities, each strictly between 0 and 1.'),
+              ('y', 'a 1-D NumPy array of `N` true labels, each `0` or `1`.')],
+      returns=r"a single float: the formula above, where $\log$ is the natural log.",
+      example=('p = np.array([0.9, 0.2])\ny = np.array([1, 0])', 'binary_cross_entropy(p, y)', '0.1643'),
+      tools=['`np.log` is the natural log and works elementwise.',
+             '`np.mean(a)` averages all entries of `a`.']),
     M("vz-r3", "`x = np.array([3, 1, 4, 1, 5])`. What is `np.cumsum(x)[-1] - np.cumsum(x)[1]`?", "10",
       hints=["`cumsum` gives running totals: `[3, 4, 8, 9, 14]`."], solution="$14 - 4 = 10$, the sum of `x[2:]`."),
     M("vz-r4", "`x = np.array([-3, 2, -1, 4])`. What is `np.where(x > 0, x, 0).sum()`?", "6",

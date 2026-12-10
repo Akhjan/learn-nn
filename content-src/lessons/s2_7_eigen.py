@@ -21,9 +21,9 @@ The stretch factor $\lambda$ is the **eigenvalue**. To find them, rewrite as $(A
 
 $$\det(A - \lambda I) = 0$$
 
-For $2 \times 2$ this is $\lambda^2 - (\text{tr} A)\lambda + \det A = 0$. In general, **the eigenvalues sum to the trace and multiply to the determinant.**
+For $2 \times 2$ this is $\lambda^2 - (\text{tr} A)\lambda + \det A = 0$, where the **trace** $\text{tr} A$ is the sum of the diagonal entries. In general, **the eigenvalues sum to the trace and multiply to the determinant.**
 
-If $A$ has $n$ independent eigenvectors (columns of $V$, eigenvalues on the diagonal of $\Lambda$), it **diagonalises**:
+If $A$ has $n$ independent eigenvectors (columns of $V$, eigenvalues on the diagonal of $\Lambda$; $\text{diag}(a, b)$ means the diagonal matrix with $a, b$ on its diagonal), it **diagonalises**:
 
 $$A = V \Lambda V^{-1}, \qquad A^k = V \Lambda^k V^{-1}$$
 
@@ -62,7 +62,7 @@ So repeated multiplication is dominated by the largest $|\lambda|$. That's why g
     M("eg-p5", "Larger eigenvalue of $\\begin{pmatrix} 1 & 2 \\\\ 2 & 1\\end{pmatrix}$?", "3",
       hints=["Trace 2, determinant −3."], solution="$\\lambda^2 - 2\\lambda - 3 = (\\lambda - 3)(\\lambda + 1)$: 3 and −1."),
     C("eg-p6",
-      "Write `power_iteration(A, steps=200)` returning `(lam, v)`: the dominant eigenvalue and a unit eigenvector, by repeatedly multiplying a random vector by `A` and normalising. Estimate `lam` with the Rayleigh quotient $v^\\top A v$.",
+      r"Write `power_iteration(A, steps=200)` that finds the dominant eigenvalue and eigenvector: start from a random vector, then repeatedly multiply it by `A` and rescale it to length 1. Estimate the eigenvalue with the Rayleigh quotient $v^\top A v$.",
       """
       import numpy as np
 
@@ -88,7 +88,14 @@ So repeated multiplication is dominated by the largest $|\lambda|$. That's why g
           return v @ A @ v, v
       """,
       hints=["Each multiplication grows the component along the top eigenvector fastest.",
-             "Normalise every step so the numbers don't overflow."]),
+             "Normalise every step so the numbers don't overflow."],
+      inputs=[('A', 'a square NumPy array of shape `(n, n)` with one eigenvalue larger in absolute value than all the others (the tests use symmetric matrices).'),
+              ('steps', 'a Python `int`, how many multiplications to do (default 200).')],
+      returns='a tuple `(lam, v)`. `lam` is a float, the eigenvalue largest in absolute value. `v` is a 1-D array of length `n` with length 1 and `A @ v ≈ lam * v` (either sign of `v` is fine).',
+      example=('A = np.array([[2., 1.],\n              [1., 2.]])\nlam, v = power_iteration(A)', 'lam', '3.0', 'lam is'),
+      tools=['`np.random.default_rng(0).normal(size=n)` makes a random starting vector of length `n`.',
+             '`np.linalg.norm(v)` is the length of `v`.',
+             r"$v^\top A v$ is `v @ A @ v` in NumPy."]),
     E("eg-p7", "Explain why multiplying a vector by $A$ many times makes it line up with the eigenvector of the largest |eigenvalue|, and connect this to exploding/vanishing gradients.",
       ["Write the vector as a combination of eigenvectors",
        "A^k multiplies each component by lambda_i^k",
@@ -123,7 +130,13 @@ So repeated multiplication is dominated by the largest $|\lambda|$. That's why g
           lam, Q = np.linalg.eigh(A)
           return (Q * lam**k) @ Q.T
       """,
-      hints=["`eigh` returns eigenvalues and orthonormal eigenvectors (columns).", "$Q\\Lambda^k Q^\\top$; `Q * lam**k` scales each column."]),
+      hints=["`eigh` returns eigenvalues and orthonormal eigenvectors (columns).", "$Q\\Lambda^k Q^\\top$; `Q * lam**k` scales each column."],
+      inputs=[('A', 'a symmetric NumPy array of shape `(n, n)`.'),
+              ('k', 'a non-negative Python `int`, the power.')],
+      returns='a NumPy array of shape `(n, n)` equal to $A^k$, the matrix `A` multiplied by itself `k` times.',
+      example=('A = np.array([[2., 1.],\n              [1., 2.]])', 'matrix_power_eig(A, 2)', 'np.array([[5., 4.], [4., 5.]])'),
+      tools=['`lam, Q = np.linalg.eigh(A)` returns the eigenvalues `lam` (shape `(n,)`) and the matching eigenvectors as the columns of `Q`.',
+             '`lam ** k` raises every entry to the power `k`.']),
     E("eg-r6", "What's special about the eigenvalues and eigenvectors of a symmetric matrix, and why does that matter for covariance matrices?",
       ["Eigenvalues are real",
        "Eigenvectors for different eigenvalues are orthogonal; you can pick an orthonormal basis",

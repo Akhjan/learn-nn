@@ -1,7 +1,25 @@
 {
   "topicID": "py-np-broadcasting",
   "masteryStreak": 3,
-  "intro": "**Broadcasting** lets NumPy combine arrays of different shapes, as if the smaller one were copied along the missing axes (no copy is actually made).\n\nThe rule, applied to shapes aligned **from the right**:\n\n1. If one shape has fewer axes, pad it with 1s on the left.\n2. Two lengths are compatible if they are equal or one of them is 1.\n3. The result takes the larger length on each axis.\n\nFor $A$ of shape `(3, 1)` and $b$ of shape `(4,)`, the sum $C = A + b$ has shape `(3, 4)` with\n\n$$C_{ij} = A_{i1} + b_j$$\n\nThis is how a bias vector gets added to every row of a batch in a neural net.",
+  "resources": [
+    {
+      "title": "NumPy user guide: Broadcasting",
+      "url": "https://numpy.org/doc/stable/user/basics.broadcasting.html",
+      "kind": "read"
+    },
+    {
+      "title": "Python for Data Analysis, appendix A.3: Broadcasting",
+      "url": "https://wesmckinney.com/book/advanced-numpy.html",
+      "kind": "read"
+    },
+    {
+      "title": "Tensor Puzzles (Sasha Rush)",
+      "url": "https://github.com/srush/Tensor-Puzzles",
+      "kind": "practice",
+      "note": "Built entirely on broadcasting."
+    }
+  ],
+  "intro": "**Broadcasting** lets NumPy combine arrays of different shapes, as if the smaller one were copied along the missing axes (no copy is actually made).\n\nThe rule, applied to shapes aligned **from the right**:\n\n1. If one shape has fewer axes, pad it with 1s on the left.\n2. Two lengths are compatible if they are equal or one of them is 1.\n3. The result takes the larger length on each axis.\n\nFor $A$ of shape `(3, 1)` and $b$ of shape `(4,)`, the sum $C = A + b$ has shape `(3, 4)` with\n\n$$C_{ij} = A_{i1} + b_j$$\n\nYou often add a length-1 axis on purpose to make shapes line up: `x[:, None]` turns shape `(n,)` into a column `(n, 1)`, and `x[None, :]` turns it into a row `(1, n)`. So `x[:, None] - y[None, :]` gives every difference $x_i - y_j$ in one `(n, m)` array.\n\nThis is how a bias vector gets added to every row of a batch in a neural net.",
   "workedExample": {
     "title": "Centring the columns of a matrix",
     "problem": "`X` has shape `(100, 3)` (100 samples, 3 features). Subtract each column's mean.",
@@ -32,7 +50,10 @@
       {
         "text": "Fix it by making `m` a column. With `keepdims=True` (or `m[:, None]`), its shape becomes:",
         "blank": {
-          "value": "(100,1)"
+          "value": "(100,1)",
+          "accepted": [
+            "(100, 1)"
+          ]
         }
       },
       {
@@ -46,7 +67,10 @@
       "kind": "math",
       "prompt": "What is the shape of `np.ones((5, 1)) + np.ones((1, 4))`?",
       "answer": {
-        "value": "(5,4)"
+        "value": "(5,4)",
+        "accepted": [
+          "(5, 4)"
+        ]
       },
       "hints": [
         "On each axis, a length of 1 stretches to match the other."
@@ -58,7 +82,10 @@
       "kind": "math",
       "prompt": "What is the shape of `np.ones((8, 1, 6)) * np.ones((7, 1))`? Write `error` if they don't broadcast.",
       "answer": {
-        "value": "(8,7,6)"
+        "value": "(8,7,6)",
+        "accepted": [
+          "(8, 7, 6)"
+        ]
       },
       "hints": [
         "Pad the shorter shape on the left: `(7, 1)` becomes `(1, 7, 1)`."
@@ -80,8 +107,8 @@
     {
       "id": "bc-p4",
       "kind": "code",
-      "prompt": "Write `pairwise_sq_dists(X, Y)` returning the matrix $D$ with $D_{ij} = \\lVert x_i - y_j \\rVert^2$ for `X` of shape `(n, d)` and `Y` of shape `(m, d)`. Use broadcasting, no loops.",
-      "starterCode": "import numpy as np\n\ndef pairwise_sq_dists(X, Y):\n    pass\n",
+      "prompt": "Write `pairwise_sq_dists(X, Y)` that returns the squared distance between every row of `X` and every row of `Y`. Use broadcasting, no loops.\n\n**Inputs**\n\n- `X`: a NumPy array of shape `(n, d)`: `n` points, each a vector of `d` numbers.\n- `Y`: a NumPy array of shape `(m, d)`: `m` more points with the same `d`.\n\n**Returns** a NumPy array of shape `(n, m)`. Entry `[i, j]` is the squared distance between row `i` of `X` and row `j` of `Y`: $\\sum_k (X_{ik} - Y_{jk})^2$.\n\n**Example**\n\n```python\nX = np.array([[0., 0.],\n              [1., 1.]])\nY = np.array([[1., 0.],\n              [3., 4.],\n              [0., 0.]])\npairwise_sq_dists(X, Y)\n# returns np.array([[1., 25., 0.], [1., 13., 2.]])\n```\n\n**Tools you may need**\n\n- `None` in an index inserts a length-1 axis anywhere, e.g. `X[:, None, :]`.\n- `A.sum(axis=-1)` adds along the last axis, which then disappears.",
+      "starterCode": "import numpy as np\n\ndef pairwise_sq_dists(X, Y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nrng = np.random.default_rng(0)\nX = rng.normal(size=(4, 3)); Y = rng.normal(size=(5, 3))\nD = pairwise_sq_dists(X, Y)\nassert D.shape == (4, 5), D.shape\nref = np.array([[((x - y)**2).sum() for y in Y] for x in X])\nassert np.allclose(D, ref)\n",
       "hints": [
         "Give `X` shape `(n, 1, d)` and `Y` shape `(1, m, d)`.",
@@ -94,7 +121,10 @@
       "kind": "math",
       "prompt": "A batch `H` has shape `(32, 128)` and a bias `b` has shape `(128,)`. What is the shape of `H + b`?",
       "answer": {
-        "value": "(32,128)"
+        "value": "(32,128)",
+        "accepted": [
+          "(32, 128)"
+        ]
       },
       "hints": [
         "`b` is treated as shape `(1, 128)`."
@@ -108,7 +138,10 @@
       "kind": "math",
       "prompt": "Shape of `np.ones((2, 1, 5)) + np.ones((3, 1))`? Write `error` if they don't broadcast.",
       "answer": {
-        "value": "(2,3,5)"
+        "value": "(2,3,5)",
+        "accepted": [
+          "(2, 3, 5)"
+        ]
       },
       "hints": [
         "Pad `(3, 1)` to `(1, 3, 1)`."
@@ -132,7 +165,10 @@
       "kind": "math",
       "prompt": "`x` has shape `(10,)`. What is the shape of `x[:, None] * x[None, :]`?",
       "answer": {
-        "value": "(10,10)"
+        "value": "(10,10)",
+        "accepted": [
+          "(10, 10)"
+        ]
       },
       "hints": [
         "`(10, 1)` times `(1, 10)`."
@@ -142,7 +178,7 @@
     {
       "id": "bc-r4",
       "kind": "explanation",
-      "prompt": "Why does `X - X.mean(axis=1)` fail for `X` of shape `(100, 3)`, and what's the fix?",
+      "prompt": "Why does `X - X.mean(axis=1)` fail for `X` of shape `(100, 3)`, and what's the fix? (`X.mean(axis=1)` averages each row.)",
       "rubric": [
         "Mean over axis 1 has shape (100,)",
         "Broadcasting aligns shapes from the right, so 3 is compared with 100",
@@ -152,6 +188,17 @@
       "hints": [
         "Write both shapes one above the other, right-aligned."
       ]
+    },
+    {
+      "id": "bc-r5",
+      "kind": "code",
+      "prompt": "Write `center_rows(X)` that subtracts each row's own mean from that row, as in the faded example.\n\n**Inputs**\n\n- `X`: a NumPy array of floats, shape `(N, D)`: `N` rows of `D` numbers.\n\n**Returns** a NumPy array of shape `(N, D)` where every row has had its own mean subtracted, so each row now averages to 0.\n\n**Example**\n\n```python\nX = np.array([[1., 2., 3.],\n              [10., 10., 40.]])\ncenter_rows(X)\n# returns np.array([[-1., 0., 1.], [-10., -10., 20.]])\n```\n\n**Tools you may need**\n\n- `X.mean(axis=1)` averages each row, giving shape `(N,)`; adding `keepdims=True` gives shape `(N, 1)`.",
+      "starterCode": "import numpy as np\n\ndef center_rows(X):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[1., 2., 3.], [10., 10., 40.]])\nZ = center_rows(X)\nassert Z.shape == (2, 3), Z.shape\nassert np.allclose(Z, [[-1., 0., 1.], [-10., -10., 20.]])\nR = np.random.default_rng(1).normal(size=(5, 4))\nassert np.allclose(center_rows(R).mean(axis=1), 0)\n",
+      "hints": [
+        "The row means have shape `(N,)`; they need shape `(N, 1)` to line up with `X`."
+      ],
+      "solution": "```python\ndef center_rows(X):\n    return X - X.mean(axis=1, keepdims=True)\n```"
     }
   ],
   "selfExplanation": {
@@ -162,23 +209,5 @@
       "A correct working example and a correct failing example",
       "Connects to ML, e.g. adding a bias vector to every row of a batch"
     ]
-  },
-  "resources": [
-    {
-      "title": "NumPy user guide: Broadcasting",
-      "url": "https://numpy.org/doc/stable/user/basics.broadcasting.html",
-      "kind": "read"
-    },
-    {
-      "title": "Python for Data Analysis, appendix A.3: Broadcasting",
-      "url": "https://wesmckinney.com/book/advanced-numpy.html",
-      "kind": "read"
-    },
-    {
-      "title": "Tensor Puzzles (Sasha Rush)",
-      "url": "https://github.com/srush/Tensor-Puzzles",
-      "kind": "practice",
-      "note": "Built entirely on broadcasting."
-    }
-  ]
+  }
 }

@@ -68,8 +68,8 @@
     {
       "id": "vz-p1",
       "kind": "code",
-      "prompt": "Vectorise this function. `x` is a 1-D array.\n\n```python\ndef leaky_relu(x, a=0.01):\n    out = np.empty_like(x)\n    for i in range(len(x)):\n        out[i] = x[i] if x[i] > 0 else a * x[i]\n    return out\n```",
-      "starterCode": "import numpy as np\n\ndef leaky_relu(x, a=0.01):\n    pass\n",
+      "prompt": "Vectorise this function. `x` is a 1-D array.\n\n```python\ndef leaky_relu(x, a=0.01):\n    out = np.empty_like(x)\n    for i in range(len(x)):\n        out[i] = x[i] if x[i] > 0 else a * x[i]\n    return out\n```\n\n**Inputs**\n\n- `x`: a NumPy array of floats. The loop assumes 1-D, but your version should work for any shape (the tests also pass a 2-D array).\n- `a`: a float, the slope used for negative inputs (default `0.01`).\n\n**Returns** an array shaped like `x`: each entry stays the same if it is positive, and is multiplied by `a` otherwise.\n\n**Example**\n\n```python\nleaky_relu(np.array([-2.0, 0.0, 3.0]))\n# returns np.array([-0.02, 0.0, 3.0])\n```",
+      "starterCode": "import numpy as np\n\ndef leaky_relu(x, a=0.01):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nx = np.array([-2.0, -0.5, 0.0, 1.5, 3.0])\nassert np.allclose(leaky_relu(x), [-0.02, -0.005, 0.0, 1.5, 3.0])\nassert np.allclose(leaky_relu(x, a=0.1), [-0.2, -0.05, 0.0, 1.5, 3.0])\nX = np.array([[-1.0, 2.0], [3.0, -4.0]])\nassert np.allclose(leaky_relu(X), [[-0.01, 2.0], [3.0, -0.04]])\n",
       "hints": [
         "Replace the `if` with `np.where(condition, value_if_true, value_if_false)`."
@@ -79,8 +79,8 @@
     {
       "id": "vz-p2",
       "kind": "code",
-      "prompt": "Write `one_hot(y, K)` returning a float array of shape `(N, K)`. No loops.",
-      "starterCode": "import numpy as np\n\ndef one_hot(y, K):\n    pass\n",
+      "prompt": "Write `one_hot(y, K)` that turns integer labels into one-hot rows, as in the faded example. No loops.\n\n**Inputs**\n\n- `y`: a NumPy array of `N` integer labels, shape `(N,)`, each from `0` to `K - 1`.\n- `K`: a Python `int`, the number of classes.\n\n**Returns** a float NumPy array of shape `(N, K)`. Row `i` is all zeros except for a `1.0` in column `y[i]`.\n\n**Example**\n\n```python\ny = np.array([2, 0, 1])\none_hot(y, 3)\n# returns np.array([[0., 0., 1.], [1., 0., 0.], [0., 1., 0.]])\n```\n\n**Tools you may need**\n\n- `.astype(float)` turns a boolean array into `0.0`s and `1.0`s.",
+      "starterCode": "import numpy as np\n\ndef one_hot(y, K):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nY = one_hot(np.array([2, 0, 1, 2]), 3)\nassert Y.shape == (4, 3)\nassert np.array_equal(Y, [[0,0,1],[1,0,0],[0,1,0],[0,0,1]])\nassert Y.dtype.kind == 'f'\n",
       "hints": [
         "Compare a column of labels with a row of class ids."
@@ -105,8 +105,8 @@
     {
       "id": "vz-p4",
       "kind": "code",
-      "prompt": "Write `moving_average(x, w)` returning the means of every length-`w` window of the 1-D array `x` (length `n - w + 1`). No Python loops: use `np.cumsum`.",
-      "starterCode": "import numpy as np\n\ndef moving_average(x, w):\n    pass\n",
+      "prompt": "Write `moving_average(x, w)` that returns the mean of every window of `w` consecutive values in `x`. No Python loops: use `np.cumsum`.\n\n**Inputs**\n\n- `x`: a 1-D NumPy array of floats with length `n`.\n- `w`: a Python `int`, the window length, with `1 <= w <= n`.\n\n**Returns** a 1-D NumPy array of length `n - w + 1`. Entry `i` is the mean of `x[i], x[i+1], ..., x[i+w-1]`.\n\n**Example**\n\n```python\nx = np.array([1., 2., 3., 4., 5., 6.])\nmoving_average(x, 3)\n# returns np.array([2., 3., 4., 5.])\n```\n\n**Tools you may need**\n\n- `np.cumsum(x)` gives running totals: `np.cumsum([1, 2, 3])` is `[1, 3, 6]`.\n- `np.concatenate([[0.0], x])` puts a `0.0` in front of `x`.",
+      "starterCode": "import numpy as np\n\ndef moving_average(x, w):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nx = np.array([1., 2., 3., 4., 5., 6.])\nassert np.allclose(moving_average(x, 3), [2., 3., 4., 5.])\nassert np.allclose(moving_average(x, 1), x)\nrng = np.random.default_rng(4); z = rng.normal(size=50)\nassert np.allclose(moving_average(z, 7), [z[i:i+7].mean() for i in range(44)])\n",
       "hints": [
         "With `c` the cumulative sum and a leading 0, the sum of `x[i:i+w]` is `c[i+w] - c[i]`.",
@@ -129,8 +129,8 @@
     {
       "id": "vz-p6",
       "kind": "code",
-      "prompt": "Write `count_within(points, center, r)` returning how many rows of `points` (shape `(N, 2)`) lie within distance `r` (inclusive) of `center` (shape `(2,)`). No loops.",
-      "starterCode": "import numpy as np\n\ndef count_within(points, center, r):\n    pass\n",
+      "prompt": "Write `count_within(points, center, r)` that counts how many points lie within distance `r` of `center` (a point exactly `r` away counts). No loops.\n\n**Inputs**\n\n- `points`: a NumPy array of shape `(N, 2)`: `N` points in the plane, one `(x, y)` pair per row.\n- `center`: a NumPy array of shape `(2,)`, the point to measure from.\n- `r`: a float, the radius.\n\n**Returns** a Python `int`. The distance between $(x_1, y_1)$ and $(x_2, y_2)$ is $\\sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2}$.\n\n**Example**\n\n```python\npoints = np.array([[0., 0.],\n                   [1., 0.],\n                   [3., 4.]])\ncenter = np.array([0., 0.])\ncount_within(points, center, 1.0)\n# returns 2\n```\n\n**Tools you may need**\n\n- `A.sum(axis=1)` adds across each row of a 2-D array, giving shape `(N,)`.\n- `int(n)` turns a NumPy number into a plain Python `int`.",
+      "starterCode": "import numpy as np\n\ndef count_within(points, center, r):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nP = np.array([[0, 0], [1, 0], [3, 4], [0.5, 0.5], [-1, -1]], dtype=float)\nassert count_within(P, np.array([0., 0.]), 1.0) == 3\nassert count_within(P, np.array([3., 4.]), 0.1) == 1\n",
       "hints": [
         "Subtract the centre (broadcasts), square, sum over the coordinate axis.",
@@ -143,8 +143,8 @@
     {
       "id": "vz-r1",
       "kind": "code",
-      "prompt": "Vectorise: `def clip(x, lo, hi)` that returns `x` with values below `lo` set to `lo` and above `hi` set to `hi`. Don't use `np.clip`.",
-      "starterCode": "import numpy as np\n\ndef clip(x, lo, hi):\n    pass\n",
+      "prompt": "Vectorise: `def clip(x, lo, hi)` that returns `x` with values below `lo` set to `lo` and above `hi` set to `hi`. Don't use `np.clip`.\n\n**Inputs**\n\n- `x`: a NumPy array of numbers, any shape.\n- `lo`: a number, the lower limit.\n- `hi`: a number, the upper limit, with `lo <= hi`.\n\n**Returns** an array shaped like `x` where values below `lo` become `lo`, values above `hi` become `hi`, and everything else is unchanged.\n\n**Example**\n\n```python\nclip(np.array([-5, 0, 3, 9]), 0, 5)\n# returns np.array([0, 0, 3, 5])\n```\n\n**Tools you may need**\n\n- `np.maximum(a, b)` and `np.minimum(a, b)` take the larger or smaller value elementwise; `b` can be a single number.",
+      "starterCode": "import numpy as np\n\ndef clip(x, lo, hi):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nassert np.array_equal(clip(np.array([-5, 0, 3, 9]), 0, 5), [0, 0, 3, 5])\n",
       "hints": [
         "`np.maximum` and `np.minimum` work elementwise and broadcast scalars."
@@ -154,8 +154,8 @@
     {
       "id": "vz-r2",
       "kind": "code",
-      "prompt": "Write `binary_cross_entropy(p, y)` returning $-\\frac{1}{N}\\sum_i \\big[y_i \\log p_i + (1-y_i)\\log(1-p_i)\\big]$ for 1-D arrays. No loops.",
-      "starterCode": "import numpy as np\n\ndef binary_cross_entropy(p, y):\n    pass\n",
+      "prompt": "Write `binary_cross_entropy(p, y)` returning $-\\frac{1}{N}\\sum_i \\big[y_i \\log p_i + (1-y_i)\\log(1-p_i)\\big]$ for 1-D arrays. No loops.\n\n**Inputs**\n\n- `p`: a 1-D NumPy array of `N` predicted probabilities, each strictly between 0 and 1.\n- `y`: a 1-D NumPy array of `N` true labels, each `0` or `1`.\n\n**Returns** a single float: the formula above, where $\\log$ is the natural log.\n\n**Example**\n\n```python\np = np.array([0.9, 0.2])\ny = np.array([1, 0])\nbinary_cross_entropy(p, y)\n# returns 0.1643\n```\n\n**Tools you may need**\n\n- `np.log` is the natural log and works elementwise.\n- `np.mean(a)` averages all entries of `a`.",
+      "starterCode": "import numpy as np\n\ndef binary_cross_entropy(p, y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\np = np.array([0.9, 0.2, 0.6]); y = np.array([1, 0, 1])\nref = -np.mean([np.log(0.9), np.log(0.8), np.log(0.6)])\nassert np.isclose(binary_cross_entropy(p, y), ref)\n",
       "hints": [
         "Translate the formula term by term; the sum over $i$ becomes a mean."

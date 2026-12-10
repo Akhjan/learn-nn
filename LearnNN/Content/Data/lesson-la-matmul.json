@@ -24,7 +24,7 @@
       "kind": "read"
     }
   ],
-  "intro": "A matrix $A$ of shape $m \\times n$ is a **linear map** from $\\mathbb{R}^n$ to $\\mathbb{R}^m$. The key picture: **the columns of $A$ are where the basis vectors land.**\n\n$$A x = x_1 a_1 + x_2 a_2 + \\dots + x_n a_n$$\n\nSo $Ax$ is a **combination of the columns** of $A$, weighted by the entries of $x$. Entry by entry, it's also a stack of dot products: $(Ax)_i = (\\text{row } i) \\cdot x$.\n\n**Matrix times matrix** $C = AB$ means \"apply $B$, then $A$\":\n\n$$C_{ij} = \\sum_k A_{ik} B_{kj}$$\n\nShapes: $(m \\times k)(k \\times n) = (m \\times n)$. The inner sizes must match because $B$'s outputs are $A$'s inputs.\n\nFacts to know cold:\n- $AB \\ne BA$ in general (order of operations matters).\n- $(AB)^\\top = B^\\top A^\\top$.\n- $(AB)C = A(BC)$: you can regroup, but not reorder.\n\nA dense neural-net layer is $y = Wx + b$: a linear map followed by a shift.",
+  "intro": "A matrix $A$ of shape $m \\times n$ is a **linear map** from $\\mathbb{R}^n$ to $\\mathbb{R}^m$. The **basis vectors** $e_1 = (1, 0, \\dots, 0)$, $e_2 = (0, 1, 0, \\dots, 0)$, … each have a single 1. The key picture: **the columns of $A$ are where the basis vectors land**, so column $j$ of $A$ is $Ae_j$. We write $a_j$ for column $j$.\n\n$$A x = x_1 a_1 + x_2 a_2 + \\dots + x_n a_n$$\n\nSo $Ax$ is a **combination of the columns** of $A$, weighted by the entries of $x$. Entry by entry, it's also a stack of dot products: $(Ax)_i = (\\text{row } i) \\cdot x$.\n\n**Matrix times matrix** $C = AB$ means \"apply $B$, then $A$\":\n\n$$C_{ij} = \\sum_k A_{ik} B_{kj}$$\n\nShapes: $(m \\times k)(k \\times n) = (m \\times n)$. The inner sizes must match because $B$'s outputs are $A$'s inputs.\n\nThe **transpose** $A^\\top$ swaps rows and columns: $(A^\\top)_{ij} = A_{ji}$, so an $m \\times n$ matrix becomes $n \\times m$. Entry $(i, j)$ means row $i$, column $j$, counting from 1 in maths (from 0 in NumPy).\n\nFacts to know cold:\n- $AB \\ne BA$ in general (order of operations matters).\n- $(AB)^\\top = B^\\top A^\\top$.\n- $(AB)C = A(BC)$: you can regroup, but not reorder.\n\nA dense neural-net layer is $y = Wx + b$: a linear map followed by a shift.",
   "workedExample": {
     "title": "Reading a matrix from what it does",
     "problem": "Find the $2\\times 2$ matrix that rotates the plane 90° counterclockwise, and apply it to $(3, 1)$.",
@@ -149,8 +149,8 @@
     {
       "id": "mm-p6",
       "kind": "code",
-      "prompt": "Write `matmul(A, B)` from scratch using only broadcasting and a reduction (no `@`, `np.dot`, `np.matmul` or `einsum`).",
-      "starterCode": "import numpy as np\n\ndef matmul(A, B):\n    pass\n",
+      "prompt": "Write `matmul(A, B)` from scratch using only broadcasting and a reduction (no `@`, `np.dot`, `np.matmul` or `einsum`).\n\n**Inputs**\n\n- `A`: a NumPy array of shape `(m, k)`.\n- `B`: a NumPy array of shape `(k, n)`.\n\n**Returns** a NumPy array of shape `(m, n)` equal to $AB$: entry `[i, j]` is $\\sum_p A_{ip} B_{pj}$.\n\n**Example**\n\n```python\nA = np.array([[1., 2.],\n              [3., 4.]])\nB = np.array([[5., 6.],\n              [7., 8.]])\nmatmul(A, B)\n# returns np.array([[19., 22.], [43., 50.]])\n```\n\n**Tools you may need**\n\n- `X[:, :, None]` adds a new length-1 axis at the end of a 2-D array; `X[None, :, :]` adds one at the front.\n- `A.sum(axis=1)` adds along axis 1, which then disappears.",
+      "starterCode": "import numpy as np\n\ndef matmul(A, B):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\n_src = matmul.__code__.co_names\nassert not {'matmul', 'dot', 'einsum', 'tensordot', 'inner'} & set(_src), 'use broadcasting'\nrng = np.random.default_rng(7)\nA = rng.normal(size=(3, 4)); B = rng.normal(size=(4, 5))\nC_ = matmul(A, B)\nassert C_.shape == (3, 5)\nassert np.allclose(C_, A.__matmul__(B))\n",
       "hints": [
         "$C_{ij} = \\sum_k A_{ik} B_{kj}$: three indices, so three axes.",
@@ -233,8 +233,8 @@
     {
       "id": "mm-r5",
       "kind": "code",
-      "prompt": "Write `dense(X, W, b)` for a batch: `X` has shape `(N, d_in)`, `W` has shape `(d_out, d_in)` (PyTorch convention), `b` has shape `(d_out,)`. Return `(N, d_out)`.",
-      "starterCode": "import numpy as np\n\ndef dense(X, W, b):\n    pass\n",
+      "prompt": "Write `dense(X, W, b)` that applies a dense layer to a batch of inputs.\n\n**Inputs**\n\n- `X`: a NumPy array of shape `(N, d_in)`: `N` input vectors, one per row.\n- `W`: a NumPy array of shape `(d_out, d_in)`, the weights (PyTorch stores them this way round).\n- `b`: a NumPy array of shape `(d_out,)`, the bias.\n\n**Returns** a NumPy array of shape `(N, d_out)` whose row `i` is $W x_i + b$, where $x_i$ is row `i` of `X`.\n\n**Example**\n\n```python\nX = np.array([[1., 2.]])\nW = np.array([[1., 0.],\n              [0., 2.],\n              [1., 1.]])\nb = np.array([0., 1., -1.])\ndense(X, W, b)\n# returns np.array([[1., 5., 2.]])\n```\n\n**Tools you may need**\n\n- `A @ B` multiplies matrices, and `W.T` is the transpose of `W`.",
+      "starterCode": "import numpy as np\n\ndef dense(X, W, b):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nX = np.array([[1., 2.], [0., 1.], [1., 1.]]); W = np.array([[1., 0.], [0., 2.], [1., 1.]]); b = np.array([0., 1., -1.])\nY = dense(X, W, b)\nassert Y.shape == (3, 3), Y.shape\nassert np.allclose(Y, [[1, 5, 2], [0, 3, 0], [1, 3, 1]])\n",
       "hints": [
         "Each row $x$ maps to $Wx + b$. For a batch of rows, that's $XW^\\top + b$."

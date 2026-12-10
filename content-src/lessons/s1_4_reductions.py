@@ -17,11 +17,13 @@ The one rule: **`axis=k` is the axis that disappears.** For `X` of shape `(N, D)
 - `X.sum(axis=1)` adds across each row: shape `(N,)`.
 - `X.sum()` adds everything: a scalar.
 
-For a 3-D batch of shape `(B, T, C)`, `axis=1` removes `T`, leaving `(B, C)`. Negative axes count from the end, so `axis=-1` is always the last one.
+For a 3-D batch of shape `(B, T, C)`, `axis=1` removes `T`, leaving `(B, C)`. Negative axes count from the end, so `axis=-1` is always the last one. A tuple removes several axes at once: `axis=(0, 2)` on `(B, T, C)` leaves `(T,)`.
 
 **`keepdims=True`** leaves the reduced axis in place with length 1, so `X.sum(axis=1, keepdims=True)` has shape `(N, 1)`. That's what you want when you'll broadcast the result back against `X`, for example to normalise each row:
 
 $$P_{ij} = \frac{X_{ij}}{\sum_k X_{ik}}$$
+
+`std` is the standard deviation (how spread out the values are). `any` / `all` ask whether any / every entry is `True`.
 
 `argmax` returns the **index** of the largest value, not the value. `X.argmax(axis=1)` is how you turn a batch of class scores into predicted labels.""",
   "workedExample": {
@@ -57,7 +59,7 @@ $$P_{ij} = \frac{X_{ij}}{\sum_k X_{ik}}$$
       hints=["Find the index of the largest entry in each row."],
       solution="Row 0's max (9) is at index 1, row 1's max (8) at index 2. $1 + 2 = 3$."),
     C("rd-p5",
-      "Write `standardize(X)` that returns `X` with each **column** shifted to mean 0 and scaled to standard deviation 1. `X` has shape `(N, D)`.",
+      'Write `standardize(X)` that rescales each **column** of `X` to have mean 0 and standard deviation 1.',
       """
       import numpy as np
 
@@ -77,7 +79,11 @@ $$P_{ij} = \frac{X_{ij}}{\sum_k X_{ik}}$$
       def standardize(X):
           return (X - X.mean(axis=0)) / X.std(axis=0)
       """,
-      hints=["Column statistics come from reducing over axis 0.", "Shapes `(N, D)` and `(D,)` broadcast correctly."]),
+      hints=["Column statistics come from reducing over axis 0.", "Shapes `(N, D)` and `(D,)` broadcast correctly."],
+      inputs=[('X', 'a NumPy array of floats, shape `(N, D)`: `N` samples (rows) and `D` features (columns). No column is constant.')],
+      returns='a NumPy array of shape `(N, D)`: every column has had its own mean subtracted and has then been divided by its own standard deviation.',
+      example=('X = np.array([[1., 10.],\n              [3., 30.]])', 'standardize(X)', 'np.array([[-1., -1.], [1., 1.]])'),
+      tools=["`X.std(axis=0)` gives each column's standard deviation, shape `(D,)`, the same way `X.mean(axis=0)` gives each column's mean."]),
     C("rd-p6",
       "Write `row_normalize(C)` that divides each row of a 2-D array by its row sum, so every row sums to 1. It must work for non-square arrays too.",
       """
@@ -100,7 +106,10 @@ $$P_{ij} = \frac{X_{ij}}{\sum_k X_{ik}}$$
       def row_normalize(C):
           return C / C.sum(axis=1, keepdims=True)
       """,
-      hints=["Sum over axis 1, and keep the axis so the result broadcasts per row."]),
+      hints=["Sum over axis 1, and keep the axis so the result broadcasts per row."],
+      inputs=[('C', 'a 2-D NumPy array of non-negative numbers, shape `(R, K)`. It need not be square, and no row sums to 0.')],
+      returns="a NumPy array of shape `(R, K)`: each row of `C` divided by that row's sum, so every row sums to 1.",
+      example=('C = np.array([[1., 3.],\n              [2., 2.],\n              [5., 5.]])', 'row_normalize(C)', 'np.array([[0.25, 0.75], [0.5, 0.5], [0.5, 0.5]])')),
     E("rd-p7", "For a batch of token embeddings `H` with shape `(B, T, C)`, explain what `H.mean(axis=1)` computes and what shape it has. When would you want this in a model?",
       ["axis=1 is the time/sequence axis, which disappears",
        "Result has shape (B, C)",
@@ -118,7 +127,7 @@ $$P_{ij} = \frac{X_{ij}}{\sum_k X_{ik}}$$
     M("rd-r4", "`A` has shape `(4, 6, 2)`. What is the shape of `A.sum(axis=(0, 2))`?", "(6,)", accepted=["(6)", "6"],
       hints=["Both named axes disappear."], solution="Only the middle axis survives: `(6,)`."),
     C("rd-r5",
-      "Write `top_class_counts(logits, k)` that returns an int array of length `k` whose entry `c` counts how many rows of `logits` (shape `(N, k)`) predict class `c` (highest score).",
+      "Write `top_class_counts(logits, k)` that counts how many samples are predicted as each class. A sample's predicted class is the column holding its highest score.",
       """
       import numpy as np
 
@@ -137,7 +146,12 @@ $$P_{ij} = \frac{X_{ij}}{\sum_k X_{ik}}$$
           return np.bincount(pred, minlength=k)
       """,
       hints=["First get predictions with argmax over the class axis.",
-             "`np.bincount` counts integers; or compare with `np.arange(k)[:, None]` and sum."]),
+             "`np.bincount` counts integers; or compare with `np.arange(k)[:, None]` and sum."],
+      inputs=[('logits', 'a NumPy array of shape `(N, k)`: one row of `k` class scores for each of `N` samples.'),
+              ('k', 'a Python `int`, the number of classes.')],
+      returns='an int NumPy array of shape `(k,)`. Entry `c` is how many rows have their highest score in column `c`.',
+      example=('logits = np.array([[0, 5, 1],\n                   [9, 0, 0],\n                   [1, 2, 3],\n                   [0, 7, 1]])', 'top_class_counts(logits, 3)', 'np.array([1, 2, 1])'),
+      tools=['`np.bincount(a, minlength=k)` counts how many times each integer `0, 1, ..., k-1` appears in an int array `a`.']),
     E("rd-r6", "Why does `C / C.sum(axis=1)` give wrong answers for a square matrix `C` without raising an error? How do you fix it?",
       ["C.sum(axis=1) has shape (n,), which broadcasts as a row (1, n)",
        "So entry (i, j) is divided by row j's sum, not row i's",

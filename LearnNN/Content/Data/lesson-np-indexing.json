@@ -117,8 +117,8 @@
     {
       "id": "ix-p5",
       "kind": "code",
-      "prompt": "Write `gather_correct(probs, y)` returning the probability each sample gave its true class: `probs` has shape `(N, K)`, `y` is an int array of shape `(N,)`. No loops.",
-      "starterCode": "import numpy as np\n\ndef gather_correct(probs, y):\n    pass\n",
+      "prompt": "Write `gather_correct(probs, y)` that returns the probability each sample gave to its **true** class. No loops.\n\n**Inputs**\n\n- `probs`: a NumPy array of shape `(N, K)`. Row `i` holds sample `i`'s probabilities for the `K` classes. `N` is the number of samples and `K` the number of classes.\n- `y`: a NumPy array of `N` integers, shape `(N,)`. `y[i]` is the true class of sample `i`, a number from `0` to `K - 1`.\n\n**Returns** a NumPy array of shape `(N,)` whose entry `i` is `probs[i, y[i]]`.\n\n**Example**\n\n```python\nprobs = np.array([[0.1, 0.7, 0.2],\n                  [0.5, 0.3, 0.2]])\ny = np.array([1, 0])\ngather_correct(probs, y)\n# returns np.array([0.7, 0.5])\n```\n\n**Tools you may need**\n\n- `N` isn't passed in, so get it from an input: `len(y)` or `probs.shape[0]`.\n- `np.arange(N)` gives the array `[0, 1, ..., N-1]`.",
+      "starterCode": "import numpy as np\n\ndef gather_correct(probs, y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\np = np.array([[0.1, 0.7, 0.2], [0.5, 0.3, 0.2], [0.25, 0.25, 0.5]])\ny = np.array([1, 0, 2])\nout = gather_correct(p, y)\nassert out.shape == (3,), out.shape\nassert np.allclose(out, [0.7, 0.5, 0.5])\nrng = np.random.default_rng(1)\nP = rng.random((50, 7)); Y = rng.integers(0, 7, 50)\nassert np.allclose(gather_correct(P, Y), [P[i, Y[i]] for i in range(50)])\n",
       "hints": [
         "You need a row index array and a column index array of the same length.",
@@ -129,8 +129,8 @@
     {
       "id": "ix-p6",
       "kind": "code",
-      "prompt": "Write `class_means(X, y, k)` returning an array of shape `(k, d)` whose row `c` is the mean of the rows of `X` (shape `(N, d)`) with label `c`. You may loop over the `k` classes but not over samples.",
-      "starterCode": "import numpy as np\n\ndef class_means(X, y, k):\n    pass\n",
+      "prompt": "Write `class_means(X, y, k)` that returns the average data point of each class. You may loop over the `k` classes, but not over the samples.\n\n**Inputs**\n\n- `X`: a NumPy array of shape `(N, d)`: `N` data points (rows), each with `d` features (columns).\n- `y`: a NumPy array of shape `(N,)` of integer labels. `y[i]` is the class of row `i` of `X`, a number from `0` to `k - 1`.\n- `k`: a Python `int`, the number of classes. Every class has at least one row.\n\n**Returns** a NumPy array of shape `(k, d)`. Row `c` is the mean of all the rows of `X` whose label is `c`.\n\n**Example**\n\n```python\nX = np.array([[1., 2.],\n              [3., 4.],\n              [10., 20.]])\ny = np.array([0, 0, 1])\nclass_means(X, y, 2)\n# returns np.array([[2., 3.], [10., 20.]])\n```\n\n**Tools you may need**\n\n- `A.mean(axis=0)` averages the rows of a 2-D array `A` together, giving one mean per column (shape `(d,)`). The reductions lesson covers this in depth.\n- `np.array(list_of_rows)` turns a Python list of equal-length 1-D arrays into a 2-D array.",
+      "starterCode": "import numpy as np\n\ndef class_means(X, y, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nrng = np.random.default_rng(2)\nX = rng.normal(size=(60, 4)); y = np.repeat(np.arange(3), 20); rng.shuffle(y)\nM_ = class_means(X, y, 3)\nassert M_.shape == (3, 4), M_.shape\nfor c in range(3):\n    assert np.allclose(M_[c], X[y == c].mean(axis=0))\n",
       "hints": [
         "`X[y == c]` selects the rows with label `c`.",
@@ -197,8 +197,8 @@
     {
       "id": "ix-r4",
       "kind": "code",
-      "prompt": "Write `relu_inplace(x)` that sets every negative entry of the array `x` to 0 **in place** (it should modify `x`; returning it is optional).",
-      "starterCode": "import numpy as np\n\ndef relu_inplace(x):\n    pass\n",
+      "prompt": "Write `relu_inplace(x)` that sets every negative entry of the array `x` to 0 **in place** (it should modify `x`; returning it is optional).\n\n**Inputs**\n\n- `x`: a NumPy array of floats, any shape (the tests use a `(2, 2)` matrix).\n\n**Returns** nothing is required. The job is to change `x` itself; returning `x` as well is fine.\n\n**Example**\n\n```python\nx = np.array([[1.0, -2.0],\n              [-0.5, 3.0]])\nrelu_inplace(x)\nx\n# x is now np.array([[1.0, 0.0], [0.0, 3.0]])\n```",
+      "starterCode": "import numpy as np\n\ndef relu_inplace(x):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nx = np.array([[1.0, -2.0], [-0.5, 3.0]])\nrelu_inplace(x)\nassert np.array_equal(x, [[1.0, 0.0], [0.0, 3.0]]), x\n",
       "hints": [
         "Assigning through a boolean mask writes into the original array."

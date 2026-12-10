@@ -56,7 +56,7 @@ That pair, reshape then transpose, is how multi-head attention splits `(B, T, C)
     M("ax-p4", "`x = np.arange(6).reshape(2, 3)`. What is `x.T[2, 1]`?", "5",
       hints=["`x.T[i, j] == x[j, i]`.", "`x` is `[[0, 1, 2], [3, 4, 5]]`."], solution="`x.T[2, 1] = x[1, 2] = 5`."),
     C("ax-p5",
-      "Write `split_heads(x, H)` that takes `x` of shape `(B, T, C)` and returns shape `(B, H, T, C // H)`, where head `h` holds channels `h*D` to `h*D + D - 1` (with `D = C // H`).",
+      "Write `split_heads(x, H)` that splits each token's channels into `H` equal heads, as in the worked example.",
       """
       import numpy as np
 
@@ -76,7 +76,12 @@ That pair, reshape then transpose, is how multi-head attention splits `(B, T, C)
           B, T, C = x.shape
           return x.reshape(B, T, H, C // H).transpose(0, 2, 1, 3)
       """,
-      hints=["First reshape the last axis into `(H, D)`.", "Then swap the `T` and `H` axes."]),
+      hints=["First reshape the last axis into `(H, D)`.", "Then swap the `T` and `H` axes."],
+      inputs=[('x', 'a NumPy array of shape `(B, T, C)`: a batch of `B` sequences, each with `T` tokens, each token a vector of `C` channels.'),
+              ('H', 'a Python `int`, the number of heads. `C` divides evenly by `H`, and each head gets `D = C // H` channels.')],
+      returns="a NumPy array of shape `(B, H, T, D)`, where `out[b, h, t]` equals `x[b, t, h*D : (h+1)*D]`: head `h` of token `t` holds that token's channels `h*D` to `h*D + D - 1`.",
+      example=('x = np.array([[[0, 1, 2, 3],\n               [4, 5, 6, 7]]])   # B=1, T=2, C=4', 'split_heads(x, 2)', 'np.array([[[[0, 1], [4, 5]], [[2, 3], [6, 7]]]])'),
+      tools=['`B, T, C = x.shape` unpacks the shape into three numbers.']),
     C("ax-p6",
       "Write `merge_heads(y)`, the inverse of `split_heads`: from shape `(B, H, T, D)` back to `(B, T, H * D)`.",
       """
@@ -98,7 +103,10 @@ That pair, reshape then transpose, is how multi-head attention splits `(B, T, C)
           B, H, T, D = y.shape
           return y.transpose(0, 2, 1, 3).reshape(B, T, H * D)
       """,
-      hints=["Undo the steps in reverse order: transpose first, then reshape."]),
+      hints=["Undo the steps in reverse order: transpose first, then reshape."],
+      inputs=[('y', 'a NumPy array of shape `(B, H, T, D)`, laid out exactly like the output of `split_heads`.')],
+      returns="a NumPy array of shape `(B, T, H * D)`: each token's `H` heads placed side by side, so `out[b, t, h*D : (h+1)*D]` equals `y[b, h, t]`.",
+      example=('y = np.array([[[[0, 1], [4, 5]],\n               [[2, 3], [6, 7]]]])   # B=1, H=2, T=2, D=2', 'merge_heads(y)', 'np.array([[[0, 1, 2, 3], [4, 5, 6, 7]]])')),
     E("ax-p7", "Explain why `x.reshape(B, H, T, D)` is wrong for splitting `x` of shape `(B, T, C)` into heads, even though the shape is right.",
       ["reshape keeps row-major element order and never moves data",
        "Within each batch element the data is ordered token by token, channels innermost",
@@ -134,7 +142,10 @@ That pair, reshape then transpose, is how multi-head attention splits `(B, T, C)
       def to_channels_first(imgs):
           return imgs.transpose(0, 3, 1, 2)
       """,
-      hints=["New order of old axes: N (0), C (3), H (1), W (2)."]),
+      hints=["New order of old axes: N (0), C (3), H (1), W (2)."],
+      inputs=[('imgs', 'a NumPy array of shape `(N, H, W, C)`: `N` images, each `H` pixels tall and `W` pixels wide, with `C` colour channels per pixel.')],
+      returns='the same numbers as an array of shape `(N, C, H, W)`, with `out[n, c, i, j] == imgs[n, i, j, c]`.',
+      example=('imgs = np.zeros((2, 4, 6, 3))', 'to_channels_first(imgs).shape', '(2, 3, 4, 6)')),
     E("ax-r6", "What's the difference between `np.stack` and `np.concatenate`? Give an example where each is the right choice.",
       ["concatenate joins along an existing axis, so that axis's length grows",
        "stack creates a new axis, so all inputs must have the same shape",

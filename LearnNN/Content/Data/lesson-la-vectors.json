@@ -134,8 +134,8 @@
     {
       "id": "v-p6",
       "kind": "code",
-      "prompt": "Write `cosine_sim_matrix(A, B)` returning the matrix of cosine similarities between every row of `A` (shape `(n, d)`) and every row of `B` (shape `(m, d)`). Shape `(n, m)`.",
-      "starterCode": "import numpy as np\n\ndef cosine_sim_matrix(A, B):\n    pass\n",
+      "prompt": "Write `cosine_sim_matrix(A, B)` that returns the cosine similarity between every row of `A` and every row of `B`.\n\n**Inputs**\n\n- `A`: a NumPy array of shape `(n, d)`: `n` vectors of length `d`, one per row. No row is all zeros.\n- `B`: a NumPy array of shape `(m, d)`: `m` more vectors of the same length `d`.\n\n**Returns** a NumPy array of shape `(n, m)`. Entry `[i, j]` is the cosine similarity of row `i` of `A` with row `j` of `B`.\n\n**Example**\n\n```python\nA = np.array([[1., 0.]])\nB = np.array([[2., 0.],\n              [0., 3.],\n              [1., 1.]])\ncosine_sim_matrix(A, B)\n# returns np.array([[1., 0., 0.7071]])\n```\n\n**Tools you may need**\n\n- `np.linalg.norm(A, axis=1, keepdims=True)` gives the length of each row of `A`, shape `(n, 1)`.\n- `A @ B.T` computes the dot product of every row of `A` with every row of `B` (the matrix-multiplication lesson explains why).",
+      "starterCode": "import numpy as np\n\ndef cosine_sim_matrix(A, B):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nA = np.array([[1., 0.], [1., 1.]]); B = np.array([[2., 0.], [0., 3.], [-1., -1.]])\nS = cosine_sim_matrix(A, B)\nassert S.shape == (2, 3)\nassert np.allclose(S, [[1, 0, -1/np.sqrt(2)], [1/np.sqrt(2), 1/np.sqrt(2), -1]])\n",
       "hints": [
         "Normalise each row to length 1 first.",
@@ -213,8 +213,8 @@
     {
       "id": "v-r5",
       "kind": "code",
-      "prompt": "Write `project(b, a)` returning the projection of vector `b` onto the line through vector `a`.",
-      "starterCode": "import numpy as np\n\ndef project(b, a):\n    pass\n",
+      "prompt": "Write `project(b, a)` that returns the projection of vector `b` onto the line through vector `a`.\n\n**Inputs**\n\n- `b`: a 1-D NumPy array, the vector to project.\n- `a`: a 1-D NumPy array of the same length, not all zeros. It gives the direction of the line.\n\n**Returns** a 1-D NumPy array, $\\text{proj}_a b$.\n\n**Example**\n\n```python\nproject(np.array([2., 3.]), np.array([4., 0.]))\n# returns np.array([2., 0.])\n```\n\n**Tools you may need**\n\n- `a @ b` is the dot product of two 1-D arrays (the same as `(a * b).sum()`).",
+      "starterCode": "import numpy as np\n\ndef project(b, a):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nassert np.allclose(project(np.array([2., 3.]), np.array([4., 0.])), [2., 0.])\nb = np.array([1., 2., 3.]); a = np.array([1., 1., 1.])\np = project(b, a); assert np.allclose(p, [2., 2., 2.]); assert np.isclose((b - p) @ a, 0)\n",
       "hints": [
         "$\\frac{a\\cdot b}{a\\cdot a} a$."

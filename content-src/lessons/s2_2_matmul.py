@@ -10,7 +10,7 @@ LESSON = {
       "https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-3-multiplication-and-inverse-matrices/", "watch"),
     R("Mathematics for Machine Learning, ch. 2.2 (matrices) and 2.7 (linear mappings)", "https://mml-book.github.io/book/mml-book.pdf", "read"),
   ],
-  "intro": r"""A matrix $A$ of shape $m \times n$ is a **linear map** from $\mathbb{R}^n$ to $\mathbb{R}^m$. The key picture: **the columns of $A$ are where the basis vectors land.**
+  "intro": r"""A matrix $A$ of shape $m \times n$ is a **linear map** from $\mathbb{R}^n$ to $\mathbb{R}^m$. The **basis vectors** $e_1 = (1, 0, \dots, 0)$, $e_2 = (0, 1, 0, \dots, 0)$, … each have a single 1. The key picture: **the columns of $A$ are where the basis vectors land**, so column $j$ of $A$ is $Ae_j$. We write $a_j$ for column $j$.
 
 $$A x = x_1 a_1 + x_2 a_2 + \dots + x_n a_n$$
 
@@ -21,6 +21,8 @@ So $Ax$ is a **combination of the columns** of $A$, weighted by the entries of $
 $$C_{ij} = \sum_k A_{ik} B_{kj}$$
 
 Shapes: $(m \times k)(k \times n) = (m \times n)$. The inner sizes must match because $B$'s outputs are $A$'s inputs.
+
+The **transpose** $A^\top$ swaps rows and columns: $(A^\top)_{ij} = A_{ji}$, so an $m \times n$ matrix becomes $n \times m$. Entry $(i, j)$ means row $i$, column $j$, counting from 1 in maths (from 0 in NumPy).
 
 Facts to know cold:
 - $AB \ne BA$ in general (order of operations matters).
@@ -83,7 +85,13 @@ A dense neural-net layer is $y = Wx + b$: a linear map followed by a shift.""",
           # (m, k, 1) * (1, k, n) -> (m, k, n), then sum over k
           return (A[:, :, None] * B[None, :, :]).sum(axis=1)
       """,
-      hints=["$C_{ij} = \\sum_k A_{ik} B_{kj}$: three indices, so three axes.", "Put $i, k, j$ on axes 0, 1, 2 and sum over axis 1."]),
+      hints=["$C_{ij} = \\sum_k A_{ik} B_{kj}$: three indices, so three axes.", "Put $i, k, j$ on axes 0, 1, 2 and sum over axis 1."],
+      inputs=[('A', 'a NumPy array of shape `(m, k)`.'),
+              ('B', 'a NumPy array of shape `(k, n)`.')],
+      returns=r"a NumPy array of shape `(m, n)` equal to $AB$: entry `[i, j]` is $\sum_p A_{ip} B_{pj}$.",
+      example=('A = np.array([[1., 2.],\n              [3., 4.]])\nB = np.array([[5., 6.],\n              [7., 8.]])', 'matmul(A, B)', 'np.array([[19., 22.], [43., 50.]])'),
+      tools=['`X[:, :, None]` adds a new length-1 axis at the end of a 2-D array; `X[None, :, :]` adds one at the front.',
+             '`A.sum(axis=1)` adds along axis 1, which then disappears.']),
     E("mm-p7", "Explain why $(AB)^\\top = B^\\top A^\\top$, using shapes or the entry formula.",
       ["(AB)^T has entry (i, j) equal to (AB)_{ji} = sum_k A_{jk} B_{ki}",
        "That equals sum_k (B^T)_{ik} (A^T)_{kj}, the (i, j) entry of B^T A^T",
@@ -101,7 +109,7 @@ A dense neural-net layer is $y = Wx + b$: a linear map followed by a shift.""",
     M("mm-r4", "If $A$ is $2\\times3$, $B$ is $3\\times3$ and $C$ is $3 \\times 5$, how many rows and columns does $ABC$ have? Write `m x n`.", "2x5",
       accepted=["2 x 5", "(2,5)", "2×5"], hints=["Chain the shapes."], solution="$2 \\times 5$."),
     C("mm-r5",
-      "Write `dense(X, W, b)` for a batch: `X` has shape `(N, d_in)`, `W` has shape `(d_out, d_in)` (PyTorch convention), `b` has shape `(d_out,)`. Return `(N, d_out)`.",
+      'Write `dense(X, W, b)` that applies a dense layer to a batch of inputs.',
       """
       import numpy as np
 
@@ -119,7 +127,13 @@ A dense neural-net layer is $y = Wx + b$: a linear map followed by a shift.""",
       def dense(X, W, b):
           return X @ W.T + b
       """,
-      hints=["Each row $x$ maps to $Wx + b$. For a batch of rows, that's $XW^\\top + b$."]),
+      hints=["Each row $x$ maps to $Wx + b$. For a batch of rows, that's $XW^\\top + b$."],
+      inputs=[('X', 'a NumPy array of shape `(N, d_in)`: `N` input vectors, one per row.'),
+              ('W', 'a NumPy array of shape `(d_out, d_in)`, the weights (PyTorch stores them this way round).'),
+              ('b', 'a NumPy array of shape `(d_out,)`, the bias.')],
+      returns='a NumPy array of shape `(N, d_out)` whose row `i` is $W x_i + b$, where $x_i$ is row `i` of `X`.',
+      example=('X = np.array([[1., 2.]])\nW = np.array([[1., 0.],\n              [0., 2.],\n              [1., 1.]])\nb = np.array([0., 1., -1.])', 'dense(X, W, b)', 'np.array([[1., 5., 2.]])'),
+      tools=['`A @ B` multiplies matrices, and `W.T` is the transpose of `W`.']),
     E("mm-r6", "Give two ways to read the product $Ax$ and explain when each is the more useful picture.",
       ["Column picture: Ax is a combination of the columns of A weighted by x",
        "Row picture: each entry is a row of A dotted with x",

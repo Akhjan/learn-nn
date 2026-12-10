@@ -59,10 +59,10 @@ Low rank matters in ML: a weight update $\Delta W = BA$ with $B$ of shape $d\tim
     M("rk-p4", "Is $(1, 2, 3)$ in the span of $(1, 0, 1)$ and $(0, 1, 1)$? Answer `yes` or `no`.", "yes",
       hints=["Try $a(1,0,1) + b(0,1,1)$; the first two entries force $a$ and $b$."],
       solution="$a = 1, b = 2$ gives $(1, 2, 3)$. Yes."),
-    M("rk-p5", "$u$ is a nonzero column vector in $\\mathbb{R}^5$ and $v$ a nonzero vector in $\\mathbb{R}^7$. What is the rank of the outer product $uv^\\top$?", "1",
+    M("rk-p5", "$u$ is a nonzero column vector in $\\mathbb{R}^5$ and $v$ a nonzero vector in $\\mathbb{R}^7$. What is the rank of the outer product $uv^\\top$ (the $5 \\times 7$ matrix whose $(i, j)$ entry is $u_i v_j$)?", "1",
       hints=["Every column of $uv^\\top$ is a multiple of $u$."], solution="All columns are multiples of $u$: rank 1."),
     C("rk-p6",
-      "Write `lora_params(d, r)` returning how many parameters a rank-`r` update $\\Delta W = BA$ of a `d × d` weight uses ($B$ is `d × r`, $A$ is `r × d`), and `lora_rank_check(B, A)` returning the rank of `B @ A` using `np.linalg.matrix_rank`.",
+      r"Write two small functions about a LoRA update $\Delta W = BA$ of a `d × d` weight matrix, where $B$ is `d × r` and $A$ is `r × d`. `lora_params(d, r)` counts the numbers stored, and `lora_rank_check(B, A)` measures the rank of the product.",
       """
       import numpy as np
 
@@ -87,7 +87,15 @@ Low rank matters in ML: a weight update $\Delta W = BA$ with $B$ of shape $d\tim
           return int(np.linalg.matrix_rank(B @ A))
       """,
       hints=["Count the entries of $B$ and $A$.", "A product's rank is at most the smallest inner dimension."],
-      note="A full 4096 × 4096 update has about 16.8 million parameters; rank 8 needs 65,536."),
+      note="A full 4096 × 4096 update has about 16.8 million parameters; rank 8 needs 65,536.",
+      inputs=[('d', 'a Python `int`, the size of the square weight matrix.'),
+              ('r', 'a Python `int`, the rank of the update.'),
+              ('B', 'a NumPy array of shape `(d, r)` (for `lora_rank_check`).'),
+              ('A', 'a NumPy array of shape `(r, d)` (for `lora_rank_check`).')],
+      returns='`lora_params` returns an `int`, the total number of entries in $B$ and $A$. `lora_rank_check` returns an `int`, the rank of `B @ A`.',
+      example=('', 'lora_params(10, 2)', '40'),
+      tools=['`np.linalg.matrix_rank(M)` returns the rank of a matrix `M`.',
+             '`B @ A` is the matrix product.']),
     E("rk-p7", "Explain the column space of $A$ and why $Ax = b$ has a solution exactly when $b$ is in it.",
       ["Column space = all linear combinations of A's columns",
        "Ax is the combination of columns with weights x",
@@ -103,28 +111,29 @@ Low rank matters in ML: a weight update $\Delta W = BA$ with $B$ of shape $d\tim
     M("rk-r4", "Can 4 vectors in $\\mathbb{R}^3$ be independent? Answer `yes` or `no`.", "no",
       hints=["At most 3 pivots fit in 3 rows."], solution="No: rank ≤ 3, so at least one is a combination of the others."),
     C("rk-r5",
-      "Write `null_vector(A)` returning a nonzero vector `x` with `A @ x ≈ 0`, for a matrix with a 1-dimensional null space. Hint: use `np.linalg.svd` and take the last right-singular vector.",
+      "Write `nullity(A)` that returns the dimension of the null space of `A`, using the rank–nullity theorem.",
       """
       import numpy as np
 
-      def null_vector(A):
+      def nullity(A):
           pass
       """,
       """
       import numpy as np
-      A = np.array([[1., 2., 3.], [2., 4., 7.]])
-      x = null_vector(A)
-      assert np.linalg.norm(x) > 1e-6
-      assert np.allclose(A @ x, 0, atol=1e-9)
-      assert np.allclose(x / x[1], [-2, 1, 0], atol=1e-9)
+      assert nullity(np.array([[1., 2., 3.], [2., 4., 7.]])) == 1
+      assert nullity(np.eye(3)) == 0
+      assert nullity(np.zeros((2, 5))) == 5
+      assert nullity(np.array([[1., 2.], [2., 4.], [3., 6.]])) == 1
       """,
       """
-      def null_vector(A):
-          _, _, Vt = np.linalg.svd(A)
-          return Vt[-1]
+      def nullity(A):
+          return A.shape[1] - int(np.linalg.matrix_rank(A))
       """,
-      hints=["`np.linalg.svd(A)` returns `U, S, Vt`; rows of `Vt` are right-singular vectors.",
-             "The last row of `Vt` corresponds to singular value 0 here."]),
+      hints=["rank + dim N(A) = number of columns.", "Which axis of `A.shape` counts the columns?"],
+      inputs=[("A", "a 2-D NumPy array of shape `(m, n)`.")],
+      returns=r"an `int`, $\dim N(A)$: the number of independent vectors `x` with `A @ x = 0`.",
+      example=("A = np.array([[1., 2.],\n              [2., 4.]])", "nullity(A)", "1"),
+      tools=["`np.linalg.matrix_rank(A)` returns the rank of `A`.", "`A.shape` is the tuple `(m, n)`."]),
     E("rk-r6", "State the rank–nullity theorem and explain it intuitively using pivot and free variables.",
       ["rank(A) + dim N(A) = number of columns n",
        "Each column is either a pivot column or a free column",

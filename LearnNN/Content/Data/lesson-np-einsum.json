@@ -18,7 +18,7 @@
       "kind": "practice"
     }
   ],
-  "intro": "**`A @ B`** multiplies matrices: for `A` of shape `(n, k)` and `B` of shape `(k, m)`, the result has shape `(n, m)` with\n\n$$C_{ij} = \\sum_{p} A_{ip} B_{pj}$$\n\nThe inner lengths must match (both `k`) and disappear.\n\nWith more than two axes, `@` treats the **last two** axes as matrices and **broadcasts the rest** as a batch. So `(B, T, D) @ (B, D, T)` gives `(B, T, T)`, and `(B, H, T, D) @ (D, D2)` gives `(B, H, T, D2)`.\n\n**`np.einsum`** names every axis with a letter and states the result directly:\n\n- `'ik,kj->ij'` is `A @ B`\n- `'i,i->'` is a dot product\n- `'bij,bjk->bik'` is batched matmul\n- `'ij->ji'` is a transpose\n\nThe rule: **letters that appear in the inputs but not in the output are summed over.** Everything else is matched up elementwise. If you can write the formula with indices, you can write the einsum.",
+  "intro": "**`A @ B`** multiplies matrices: for `A` of shape `(n, k)` and `B` of shape `(k, m)`, the result has shape `(n, m)` with\n\n$$C_{ij} = \\sum_{p} A_{ip} B_{pj}$$\n\nThe inner lengths must match (both `k`) and disappear.\n\nWith more than two axes, `@` treats the **last two** axes as matrices and **broadcasts the rest** as a batch. So `(B, T, D) @ (B, D, T)` gives `(B, T, T)`, and `(B, H, T, D) @ (D, D2)` gives `(B, H, T, D2)`.\n\n**`np.einsum`** names every axis with a letter and states the result directly:\n\n- `'ik,kj->ij'` is `A @ B`\n- `'i,i->'` is a dot product\n- `'bij,bjk->bik'` is batched matmul\n- `'ij->ji'` is a transpose\n- `'ii->i'` is the diagonal: a letter repeated inside **one** input means \"only where those two indices are equal\"\n\nThe rule: **letters that appear in the inputs but not in the output are summed over.** Everything else is matched up elementwise. If you can write the formula with indices, you can write the einsum.",
   "workedExample": {
     "title": "Attention scores",
     "problem": "Queries `q` and keys `k` both have shape `(B, H, T, D)`. Compute scores $S_{bhij} = \\sum_d q_{bhid}\\, k_{bhjd}$ (query token $i$ against key token $j$).",
@@ -120,8 +120,8 @@
     {
       "id": "es-p5",
       "kind": "code",
-      "prompt": "Write `attention_scores(q, k)` returning $S_{bhij} = \\sum_d q_{bhid} k_{bhjd} / \\sqrt{D}$ for `q`, `k` of shape `(B, H, T, D)`.",
-      "starterCode": "import numpy as np\n\ndef attention_scores(q, k):\n    pass\n",
+      "prompt": "Write `attention_scores(q, k)` returning the scaled attention scores $S_{bhij} = \\frac{1}{\\sqrt{D}} \\sum_d q_{bhid}\\, k_{bhjd}$.\n\n**Inputs**\n\n- `q`: a NumPy array of shape `(B, H, T, D)`: for each of `B` sequences and `H` heads, `T` query vectors of length `D`.\n- `k`: a NumPy array of the same shape `(B, H, T, D)`, holding the key vectors.\n\n**Returns** a NumPy array of shape `(B, H, T, T)`. Entry `[b, h, i, j]` is the dot product of query `i` with key `j` (in sequence `b`, head `h`), divided by $\\sqrt{D}$.\n\n**Example**\n\n```python\nq = np.ones((1, 1, 2, 4))   # B=1, H=1, T=2, D=4\nk = np.ones((1, 1, 2, 4))\nattention_scores(q, k)\n# returns np.array([[[[2., 2.], [2., 2.]]]])\n```\n\n**Tools you may need**\n\n- `D` isn't passed in, so read it from the shape: `q.shape[-1]`.\n- `np.sqrt(x)` is the square root.",
+      "starterCode": "import numpy as np\n\ndef attention_scores(q, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nrng = np.random.default_rng(6)\nq = rng.normal(size=(2, 3, 5, 4)); k = rng.normal(size=(2, 3, 5, 4))\nS = attention_scores(q, k)\nassert S.shape == (2, 3, 5, 5), S.shape\nassert np.isclose(S[1, 2, 3, 0], (q[1, 2, 3] * k[1, 2, 0]).sum() / 2.0)\n",
       "hints": [
         "Contract over the last axis of both: transpose `k`'s last two axes, or use einsum `'bhid,bhjd->bhij'`."
@@ -131,8 +131,8 @@
     {
       "id": "es-p6",
       "kind": "code",
-      "prompt": "Write `batched_dot(a, b)` returning, for `a` and `b` of shape `(N, D)`, the length-`N` vector of row-wise dot products. Use `np.einsum`.",
-      "starterCode": "import numpy as np\n\ndef batched_dot(a, b):\n    pass\n",
+      "prompt": "Write `batched_dot(a, b)` returning, for `a` and `b` of shape `(N, D)`, the length-`N` vector of row-wise dot products. Use `np.einsum`.\n\n**Inputs**\n\n- `a`: a NumPy array of shape `(N, D)`: `N` vectors of length `D`, one per row.\n- `b`: a NumPy array of the same shape `(N, D)`.\n\n**Returns** a NumPy array of shape `(N,)`. Entry `n` is the dot product of row `n` of `a` with row `n` of `b`.\n\n**Example**\n\n```python\na = np.array([[1., 2.],\n              [3., 4.]])\nb = np.array([[5., 6.],\n              [1., 1.]])\nbatched_dot(a, b)\n# returns np.array([17., 7.])\n```",
+      "starterCode": "import numpy as np\n\ndef batched_dot(a, b):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\na = np.array([[1., 2.], [3., 4.], [0., 1.]]); b = np.array([[5., 6.], [1., 1.], [2., -3.]])\nassert np.allclose(batched_dot(a, b), [17., 7., -3.])\n",
       "hints": [
         "`n` stays in the output; `d` is summed."
@@ -195,8 +195,8 @@
     {
       "id": "es-r4",
       "kind": "code",
-      "prompt": "Write `bilinear(x, W, y)` returning $x^\\top W y$ for vectors `x` (length n), `y` (length m) and matrix `W` (n×m), as a single `np.einsum` call.",
-      "starterCode": "import numpy as np\n\ndef bilinear(x, W, y):\n    pass\n",
+      "prompt": "Write `bilinear(x, W, y)` returning $x^\\top W y$ for vectors `x` (length n), `y` (length m) and matrix `W` (n×m), as a single `np.einsum` call.\n\n**Inputs**\n\n- `x`: a 1-D NumPy array of length `n`.\n- `W`: a NumPy array of shape `(n, m)`.\n- `y`: a 1-D NumPy array of length `m`.\n\n**Returns** a single number, $x^\\top W y = \\sum_{i,j} x_i W_{ij} y_j$.\n\n**Example**\n\n```python\nx = np.array([1., 2.])\nW = np.array([[1., 0.],\n              [0., 1.]])\ny = np.array([3., 4.])\nbilinear(x, W, y)\n# returns 11.0\n```",
+      "starterCode": "import numpy as np\n\ndef bilinear(x, W, y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nx = np.array([1., 2.]); y = np.array([3., 0., -1.]); W = np.arange(6.).reshape(2, 3)\nassert np.isclose(bilinear(x, W, y), x @ W @ y)\n",
       "hints": [
         "$\\sum_{i,j} x_i W_{ij} y_j$: both letters are summed."

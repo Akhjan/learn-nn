@@ -9,7 +9,7 @@ LESSON = {
       "https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-29-singular-value-decomposition/", "watch", "Rewatch if the SVD feels shaky."),
     R("Python for Data Analysis, ch. 4: NumPy basics (linear algebra section)", "https://wesmckinney.com/book/numpy-basics.html", "read"),
   ],
-  "intro": r"""**Principal component analysis** finds the directions along which data varies most, so you can describe $d$-dimensional points with $k \ll d$ numbers.
+  "intro": r"""**Principal component analysis** finds the directions along which data varies most, so you can describe $d$-dimensional points with $k \ll d$ numbers ($\ll$ means "much smaller than").
 
 Given data $X$ ($N$ samples × $d$ features):
 
@@ -56,7 +56,7 @@ PCA is how people visualise embeddings in 2-D, denoise data, and probe what dire
     M("pc-p4", "$C = \\begin{pmatrix} 9 & 0 \\\\ 0 & 1\\end{pmatrix}$. What is the variance of the data projected onto $w = (0, 1)$?", "1",
       hints=["$w^\\top C w$."], solution="$1$. The direction $(1, 0)$ has variance 9 and is PC1."),
     C("pc-p5",
-      "Write `pca(X, k)` returning `(W, Z)`: the top-`k` principal components as rows of `W` (shape `(k, d)`, unit length) and the projected data `Z = Xc @ W.T` (shape `(N, k)`), where `Xc` is `X` centred. Use the SVD.",
+      'Write `pca(X, k)` that finds the top-`k` principal components of `X` with the SVD and projects the data onto them.',
       """
       import numpy as np
 
@@ -84,9 +84,15 @@ PCA is how people visualise embeddings in 2-D, denoise data, and probe what dire
           W = Vt[:k]
           return W, Xc @ W.T
       """,
-      hints=["Centre first.", "The rows of `Vt` from `np.linalg.svd(Xc, full_matrices=False)` are the principal components, in order."]),
+      hints=["Centre first.", "The rows of `Vt` from `np.linalg.svd(Xc, full_matrices=False)` are the principal components, in order."],
+      inputs=[('X', 'a NumPy array of shape `(N, d)`: `N` samples, each with `d` features. It is not centred yet.'),
+              ('k', 'a Python `int`, how many components to keep (`k <= d`).')],
+      returns='a tuple `(W, Z)`. `W` has shape `(k, d)`: its rows are the top-`k` principal components, each of length 1, largest variance first. `Z` has shape `(N, k)`: `Z = Xc @ W.T`, where `Xc` is `X` minus its column means.',
+      example=("X = np.array([[2., 2.], [-2., -2.], [1., -1.], [-1., 1.]])\nW, Z = pca(X, 1)\n# a component's sign can flip, so compare absolute values", 'np.abs(W)', 'np.array([[0.7071, 0.7071]])'),
+      tools=['`X.mean(axis=0)` gives the column means.',
+             '`np.linalg.svd(Xc, full_matrices=False)` returns `U, S, Vt`.']),
     C("pc-p6",
-      "Write `explained_variance_ratio(X)` returning the ratio for every component (length `min(N, d)`), largest first.",
+      'Write `explained_variance_ratio(X)` that returns the explained variance ratio of every principal component.',
       """
       import numpy as np
 
@@ -104,7 +110,11 @@ PCA is how people visualise embeddings in 2-D, denoise data, and probe what dire
           s = np.linalg.svd(X - X.mean(axis=0), compute_uv=False)
           return s**2 / (s**2).sum()
       """,
-      hints=["Centre, take singular values, square, normalise."]),
+      hints=["Centre, take singular values, square, normalise."],
+      inputs=[('X', 'a NumPy array of shape `(N, d)`. It is not centred yet.')],
+      returns='a 1-D NumPy array of length `min(N, d)`, largest first, summing to 1.',
+      example=('X = np.array([[2., 2.], [-2., -2.], [1., -1.], [-1., 1.]])', 'explained_variance_ratio(X)', 'np.array([0.8, 0.2])'),
+      tools=['`np.linalg.svd(A, compute_uv=False)` returns just the singular values, largest first.']),
     E("pc-p7", "Explain why the first principal component is the top eigenvector of the covariance matrix.",
       ["The variance of the data projected onto unit vector w is w^T C w",
        "PCA wants the unit w maximising that variance",
@@ -120,7 +130,7 @@ PCA is how people visualise embeddings in 2-D, denoise data, and probe what dire
     M("pc-r3", "PCA on 784-pixel images keeping 50 components: how many numbers describe each image afterwards?", "50",
       hints=["Each image becomes a row of $Z$."], solution="50."),
     C("pc-r4",
-      "Write `reconstruct(X, k)`: project centred `X` onto its top-`k` components and map back, $\\hat X = Z W + \\mu$. Return $\\hat X$.",
+      'Write `reconstruct(X, k)` that compresses `X` to its top-`k` principal components and maps it back to the original features.',
       """
       import numpy as np
 
@@ -142,7 +152,12 @@ PCA is how people visualise embeddings in 2-D, denoise data, and probe what dire
           W = Vt[:k]
           return (X - mu) @ W.T @ W + mu
       """,
-      hints=["`Z = (X - mu) @ W.T`, then `Z @ W` maps back to feature space.", "Add the mean back at the end."]),
+      hints=["`Z = (X - mu) @ W.T`, then `Z @ W` maps back to feature space.", "Add the mean back at the end."],
+      inputs=[('X', 'a NumPy array of shape `(N, d)`. It is not centred yet.'),
+              ('k', 'a Python `int`, how many components to keep.')],
+      returns=r"a NumPy array of shape `(N, d)`: $\hat X = Z W + \mu$, where $\mu$ is the row of column means, `W` holds the top-`k` components as rows (shape `(k, d)`) and `Z = (X - μ) @ W.T`.",
+      example=('X = np.array([[2., 2.], [-2., -2.], [1., -1.], [-1., 1.]])', 'reconstruct(X, 1)', 'np.array([[2., 2.], [-2., -2.], [0., 0.], [0., 0.]])'),
+      tools=['`np.linalg.svd(A, full_matrices=False)` returns `U, S, Vt`; the rows of `Vt` are the principal components of a centred `A`.']),
     E("pc-r5", "Why compute PCA from the SVD of the centred data rather than by forming the covariance matrix?",
       ["X = U Sigma V^T gives C = V (Sigma^2 / N) V^T directly",
        "So V's columns are the components and sigma^2/N the variances",

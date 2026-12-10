@@ -54,7 +54,7 @@ You'll meet determinants again in probability: the density of a multivariate Gau
     M("dt-p5", "For which $k$ is $\\begin{pmatrix} 1 & k \\\\ 4 & 8 \\end{pmatrix}$ singular?", "2",
       hints=["Set $ad - bc = 0$."], solution="$8 - 4k = 0$, so $k = 2$."),
     C("dt-p6",
-      "Write `det_by_elimination(A)` that computes the determinant of a square matrix via Gaussian elimination with partial pivoting (swap in the row with the largest |pivot|, and flip the sign for each swap). Don't call `np.linalg.det`.",
+      "Write `det_by_elimination(A)` that computes the determinant of a square matrix by Gaussian elimination with **partial pivoting**: before clearing column `k`, swap row `k` with the row at or below it whose entry in column `k` is largest in absolute value, and flip the sign of the answer for each swap. Don't call `np.linalg.det`.",
       """
       import numpy as np
 
@@ -85,7 +85,14 @@ You'll meet determinants again in probability: the density of a multivariate Gau
       """,
       hints=["Row operations 'subtract a multiple of another row' leave det unchanged.",
              "At the end, det = sign × product of the diagonal.",
-             "If the best available pivot is 0, the matrix is singular."]),
+             "If the best available pivot is 0, the matrix is singular."],
+      inputs=[('A', 'a square NumPy array of shape `(n, n)`. It may hold ints, and it may be singular.')],
+      returns=r"a float, $\det A$.",
+      example=('A = np.array([[2., 1., 1.],\n              [4., 3., 3.],\n              [8., 7., 9.]])', 'det_by_elimination(A)', '4.0'),
+      tools=['`A.astype(float).copy()` makes a float copy you can change without touching `A`.',
+             '`np.argmax(np.abs(v))` is the index of the entry of `v` with the largest absolute value.',
+             '`U[[k, p]] = U[[p, k]]` swaps rows `k` and `p`.',
+             '`np.prod(np.diag(U))` multiplies the diagonal entries of `U`.']),
     E("dt-p7", "Explain why $\\det A = 0$ means $A$ is not invertible, using the geometric meaning of the determinant.",
       ["det is the factor by which A scales area/volume",
        "det = 0 means A squashes space into a lower dimension (a line, a plane)",
@@ -119,7 +126,12 @@ You'll meet determinants again in probability: the density of a multivariate Gau
       def parallelogram_area(u, v):
           return abs(u[0] * v[1] - u[1] * v[0])
       """,
-      hints=["Put the vectors in as columns and take $|\\det|$."]),
+      hints=["Put the vectors in as columns and take $|\\det|$."],
+      inputs=[('u', 'a 1-D NumPy array of length 2, one side `(x, y)` of the parallelogram.'),
+              ('v', 'a 1-D NumPy array of length 2, the other side.')],
+      returns="a non-negative float, the parallelogram's area.",
+      example=('', 'parallelogram_area(np.array([2., 0.]), np.array([1., 3.]))', '6.0'),
+      tools=['`abs(x)` is the absolute value.']),
     E("dt-r6", "Why does $\\det(AB) = \\det(A)\\det(B)$ make sense geometrically?",
       ["AB means apply B, then A",
        "B scales volumes by det B, then A scales the result by det A",

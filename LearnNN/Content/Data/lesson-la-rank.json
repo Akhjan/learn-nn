@@ -123,7 +123,7 @@
     {
       "id": "rk-p5",
       "kind": "math",
-      "prompt": "$u$ is a nonzero column vector in $\\mathbb{R}^5$ and $v$ a nonzero vector in $\\mathbb{R}^7$. What is the rank of the outer product $uv^\\top$?",
+      "prompt": "$u$ is a nonzero column vector in $\\mathbb{R}^5$ and $v$ a nonzero vector in $\\mathbb{R}^7$. What is the rank of the outer product $uv^\\top$ (the $5 \\times 7$ matrix whose $(i, j)$ entry is $u_i v_j$)?",
       "answer": {
         "value": "1"
       },
@@ -135,8 +135,8 @@
     {
       "id": "rk-p6",
       "kind": "code",
-      "prompt": "Write `lora_params(d, r)` returning how many parameters a rank-`r` update $\\Delta W = BA$ of a `d × d` weight uses ($B$ is `d × r`, $A$ is `r × d`), and `lora_rank_check(B, A)` returning the rank of `B @ A` using `np.linalg.matrix_rank`.",
-      "starterCode": "import numpy as np\n\ndef lora_params(d, r):\n    pass\n\ndef lora_rank_check(B, A):\n    pass\n",
+      "prompt": "Write two small functions about a LoRA update $\\Delta W = BA$ of a `d × d` weight matrix, where $B$ is `d × r` and $A$ is `r × d`. `lora_params(d, r)` counts the numbers stored, and `lora_rank_check(B, A)` measures the rank of the product.\n\n**Inputs**\n\n- `d`: a Python `int`, the size of the square weight matrix.\n- `r`: a Python `int`, the rank of the update.\n- `B`: a NumPy array of shape `(d, r)` (for `lora_rank_check`).\n- `A`: a NumPy array of shape `(r, d)` (for `lora_rank_check`).\n\n**Returns** `lora_params` returns an `int`, the total number of entries in $B$ and $A$. `lora_rank_check` returns an `int`, the rank of `B @ A`.\n\n**Example**\n\n```python\nlora_params(10, 2)\n# returns 40\n```\n\n**Tools you may need**\n\n- `np.linalg.matrix_rank(M)` returns the rank of a matrix `M`.\n- `B @ A` is the matrix product.",
+      "starterCode": "import numpy as np\n\ndef lora_params(d, r):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n\ndef lora_rank_check(B, A):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nassert lora_params(4096, 8) == 65536\nrng = np.random.default_rng(9)\nB = rng.normal(size=(50, 3)); A = rng.normal(size=(3, 50))\nassert lora_rank_check(B, A) == 3\n",
       "hints": [
         "Count the entries of $B$ and $A$.",
@@ -211,14 +211,14 @@
     {
       "id": "rk-r5",
       "kind": "code",
-      "prompt": "Write `null_vector(A)` returning a nonzero vector `x` with `A @ x ≈ 0`, for a matrix with a 1-dimensional null space. Hint: use `np.linalg.svd` and take the last right-singular vector.",
-      "starterCode": "import numpy as np\n\ndef null_vector(A):\n    pass\n",
-      "tests": "import numpy as np\nA = np.array([[1., 2., 3.], [2., 4., 7.]])\nx = null_vector(A)\nassert np.linalg.norm(x) > 1e-6\nassert np.allclose(A @ x, 0, atol=1e-9)\nassert np.allclose(x / x[1], [-2, 1, 0], atol=1e-9)\n",
+      "prompt": "Write `nullity(A)` that returns the dimension of the null space of `A`, using the rank–nullity theorem.\n\n**Inputs**\n\n- `A`: a 2-D NumPy array of shape `(m, n)`.\n\n**Returns** an `int`, $\\dim N(A)$: the number of independent vectors `x` with `A @ x = 0`.\n\n**Example**\n\n```python\nA = np.array([[1., 2.],\n              [2., 4.]])\nnullity(A)\n# returns 1\n```\n\n**Tools you may need**\n\n- `np.linalg.matrix_rank(A)` returns the rank of `A`.\n- `A.shape` is the tuple `(m, n)`.",
+      "starterCode": "import numpy as np\n\ndef nullity(A):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert nullity(np.array([[1., 2., 3.], [2., 4., 7.]])) == 1\nassert nullity(np.eye(3)) == 0\nassert nullity(np.zeros((2, 5))) == 5\nassert nullity(np.array([[1., 2.], [2., 4.], [3., 6.]])) == 1\n",
       "hints": [
-        "`np.linalg.svd(A)` returns `U, S, Vt`; rows of `Vt` are right-singular vectors.",
-        "The last row of `Vt` corresponds to singular value 0 here."
+        "rank + dim N(A) = number of columns.",
+        "Which axis of `A.shape` counts the columns?"
       ],
-      "solution": "```python\ndef null_vector(A):\n    _, _, Vt = np.linalg.svd(A)\n    return Vt[-1]\n```"
+      "solution": "```python\ndef nullity(A):\n    return A.shape[1] - int(np.linalg.matrix_rank(A))\n```"
     },
     {
       "id": "rk-r6",
