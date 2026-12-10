@@ -66,6 +66,7 @@ final class PyodideRunner: NSObject, WKNavigationDelegate {
         } catch {
             state = .failed(error.localizedDescription)
             webView = nil
+            ErrorReporter.shared.report(error, area: "Python runner", context: ["phase": "load"], show: false)
             return RunResult(passed: false, phase: "load", output: "",
                              error: "Couldn't start Python (needs internet the first time): \(error.localizedDescription)")
         }

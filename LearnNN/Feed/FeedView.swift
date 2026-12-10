@@ -675,6 +675,8 @@ struct FeedAskSheet: View {
                                                     hideAnswer: card.kind == .quiz && !answered)
             } catch {
                 self.error = error.localizedDescription
+                ErrorReporter.shared.report(error, area: "Tutor", context: ["step": "ask about card", "card": card.id],
+                                            show: false)
             }
             loading = false
         }

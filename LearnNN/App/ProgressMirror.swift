@@ -91,7 +91,12 @@ enum StageIcon {
         guard app.supportsAlternateIcons, app.alternateIconName != desired,
               app.applicationState == .active else { return }
         app.setAlternateIconName(desired) { error in
-            if let error { print("Couldn't change app icon: \(error)") }
+            if let error {
+                Task { @MainActor in
+                    ErrorReporter.shared.report(error, area: "App icon", context: ["icon": desired ?? "default"],
+                                                show: false)
+                }
+            }
         }
         #elseif os(macOS)
         NSApplication.shared.applicationIconImage = desired.flatMap { NSImage(named: $0) }

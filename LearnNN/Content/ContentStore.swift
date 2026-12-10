@@ -52,7 +52,14 @@ final class ContentStore {
             guard let file = topic.lessonFile else { continue }
             lessons[topic.id] = decode(Lesson.self, file)
         }
-        errors.forEach { print("Content error: \($0)") }
+        if !errors.isEmpty {
+            let report = errors
+            Task { @MainActor in
+                ErrorReporter.shared.report(message: "Some lessons couldn't be loaded (\(report.count)).",
+                                            detail: report.joined(separator: "\n"), area: "Lessons",
+                                            context: ["contentVersion": "\(manifest?.version ?? 0)"])
+            }
+        }
         return (curriculum, lessons, errors)
     }
 

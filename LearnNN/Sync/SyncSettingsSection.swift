@@ -72,9 +72,22 @@ struct SyncSettingsSection: View {
         HStack {
             statusLabel
             Spacer()
-            Button("Sync now") { sync.syncNow() }
+            Button {
+                sync.refresh()
+            } label: {
+                if sync.status == .syncing {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Text("Sync now")
+                }
+            }
+            .disabled(sync.status == .syncing)
         }
         Button("Sign out", role: .destructive) { sync.signOut() }
+        if case .waitingForNetwork = sync.status {
+            Text("The server didn't answer. Changes are kept on this device and go up once it connects.")
+                .font(.footnote).foregroundStyle(Theme.muted)
+        }
     }
 
     @ViewBuilder private var statusLabel: some View {
@@ -82,7 +95,7 @@ struct SyncSettingsSection: View {
         case .syncing:
             Label("Syncing…", systemImage: "arrow.triangle.2.circlepath")
         case .upToDate(let date):
-            Label("Synced \(date.formatted(date: .omitted, time: .shortened))", systemImage: "checkmark.icloud")
+            Label { Text("Synced \(Text(date, style: .relative)) ago") } icon: { Image(systemName: "checkmark.icloud") }
                 .foregroundStyle(Theme.mint)
         case .waitingForNetwork:
             Label("Waiting for network", systemImage: "icloud.slash")
@@ -108,6 +121,7 @@ struct SyncSettingsSection: View {
                 password = ""
             } catch {
                 message = error.localizedDescription
+                ErrorReporter.shared.report(error, area: "Sign in", show: false)
             }
         }
     }

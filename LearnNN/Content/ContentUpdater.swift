@@ -62,8 +62,9 @@ final class ContentUpdater {
             version = cache.manifest()?.version
             status = .upToDate
         } catch {
-            print("Content update failed: \(error)")
             status = .failed(error.localizedDescription)
+            ErrorReporter.shared.report(error, area: "Content update",
+                                        context: ["localVersion": "\(cache.manifest()?.version ?? 0)"])
         }
     }
 

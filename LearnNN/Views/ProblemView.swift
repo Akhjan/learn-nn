@@ -161,6 +161,7 @@ struct ProblemView: View {
             result = review.passed
         } catch {
             hintError = error.localizedDescription
+            ErrorReporter.shared.report(error, area: "Tutor", context: ["step": "grade", "problem": problem.id], show: false)
         }
     }
 
@@ -205,6 +206,7 @@ struct ProblemView: View {
                 hints.append(try await tutor.hint(for: problem, topicTitle: topicTitle, attempt: attempt, previousHints: hints))
             } catch {
                 hintError = error.localizedDescription
+                ErrorReporter.shared.report(error, area: "Tutor", context: ["step": "hint", "problem": problem.id], show: false)
                 appendStaticHint()
             }
         } else {

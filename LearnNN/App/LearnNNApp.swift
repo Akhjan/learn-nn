@@ -23,6 +23,7 @@ struct LearnNNApp: App {
                 .environment(content)
                 .environment(sync)
                 .environment(contentUpdater)
+                .errorBanner()
         }
         .modelContainer(container)
     }

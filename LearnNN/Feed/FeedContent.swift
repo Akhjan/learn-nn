@@ -95,7 +95,13 @@ enum FeedLibrary {
                 }
             }
         }
-        loadErrors.forEach { print("Feed content error: \($0)") }
+        if !loadErrors.isEmpty {
+            let report = loadErrors
+            Task { @MainActor in
+                ErrorReporter.shared.report(message: "Some feed cards couldn't be loaded (\(report.count)).",
+                                            detail: report.joined(separator: "\n"), area: "Feed")
+            }
+        }
         return (all, loadErrors)
     }
 

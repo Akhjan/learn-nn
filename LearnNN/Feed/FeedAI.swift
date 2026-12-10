@@ -66,7 +66,7 @@ enum FeedAI {
                 for card in cards { context.insert(GeneratedFeedCard(card: card)) }
                 try? context.save()
             } catch {
-                print("Feed AI top-up failed: \(error.localizedDescription)")
+                ErrorReporter.shared.report(error, area: "AI feed cards", context: ["topic": topic.id])
             }
         }
     }

@@ -80,6 +80,17 @@ struct SettingsView: View {
             SyncSettingsSection()
 
             ContentSettingsSection()
+
+            Section {
+                NavigationLink {
+                    ProblemsView()
+                } label: {
+                    LabeledContent("Problems", value: "\(ErrorReporter.shared.history.count)")
+                }
+            } footer: {
+                Text("Errors from this device. Each one is also sent to your account as a pending report so it can be looked into.")
+            }
+            .listRowBackground(Theme.surface)
         }
         .formStyle(.grouped)
         .themedList()

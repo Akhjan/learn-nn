@@ -4,6 +4,11 @@ import SwiftData
 import FirebaseCore
 import FirebaseAuth
 import FirebaseFirestore
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 /// Syncs study progress between devices through Firestore, on top of the local
 /// SwiftData store. The local store stays the source the app reads from; sync only
@@ -15,6 +20,11 @@ import FirebaseFirestore
 /// After any local save, every local record is compared with the last copy seen
 /// on the server and only the ones that differ are written. Firestore's offline
 /// cache queues writes made without a network.
+///
+/// "Synced" means every listener has heard from the server (not just the local cache)
+/// and every write has been acknowledged. "Sync now" and coming back to the app restart
+/// the listeners, so a connection that went quiet in the background can't leave the app
+/// showing stale progress. Every failure goes to `ErrorReporter`.
 @MainActor
 @Observable
 final class SyncEngine {
@@ -34,6 +44,9 @@ final class SyncEngine {
     @ObservationIgnored private var channels: [AnySyncChannel] = []
     @ObservationIgnored private var authHandle: AuthStateDidChangeListenerHandle?
     @ObservationIgnored private var saveObserver: NSObjectProtocol?
+    @ObservationIgnored private var activeObserver: NSObjectProtocol?
+    @ObservationIgnored private var refreshTimeout: Task<Void, Never>?
+    @ObservationIgnored private var lastConfirmed: Date?
     @ObservationIgnored private var pushTask: Task<Void, Never>?
     @ObservationIgnored private var pendingCommits = 0
     @ObservationIgnored private var applyingRemote = false
@@ -55,6 +68,15 @@ final class SyncEngine {
                                                               queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.localDidSave() }
         }
+        #if canImport(UIKit)
+        let becameActive = UIApplication.didBecomeActiveNotification
+        #else
+        let becameActive = NSApplication.didBecomeActiveNotification
+        #endif
+        activeObserver = NotificationCenter.default.addObserver(forName: becameActive, object: nil,
+                                                                queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.appBecameActive() }
+        }
     }
 
     // MARK: Account
@@ -72,13 +94,55 @@ final class SyncEngine {
     }
 
     func signOut() {
-        try? Auth.auth().signOut()
+        do {
+            try Auth.auth().signOut()
+        } catch {
+            ErrorReporter.shared.report(error, area: "Sign out")
+        }
     }
 
-    /// Writes anything not yet on the server right away.
+    /// Writes anything not yet on the server right away (used when the app leaves the
+    /// foreground). Doesn't re-read from the server; `refresh()` does both.
     func syncNow() {
-        guard userEmail != nil || Auth.auth().currentUser != nil else { return }
+        guard Auth.auth().currentUser != nil else { return }
         pushAll()
+    }
+
+    /// The "Sync now" button: reconnects, re-reads every collection from the server,
+    /// merges, writes local changes, and reports if the server can't be reached.
+    func refresh(userInitiated: Bool = true) {
+        guard let user = Auth.auth().currentUser else {
+            status = .signedOut
+            if userInitiated {
+                ErrorReporter.shared.report(message: "You're signed out on this device, so there's nothing to sync.",
+                                            area: "Sync")
+            }
+            return
+        }
+        Firestore.firestore().enableNetwork()
+        startChannels(for: user)
+        refreshTimeout?.cancel()
+        refreshTimeout = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(20))
+            guard let self, !Task.isCancelled, self.status == .syncing || self.status == .waitingForNetwork else { return }
+            let waiting = self.channels.filter { !$0.isConfirmed }.map(\.name)
+            self.status = .waitingForNetwork
+            ErrorReporter.shared.report(
+                message: "Couldn't reach the sync server in 20 seconds. Progress is saved here and will sync once it connects.",
+                area: "Sync",
+                context: ["waitingOn": waiting.joined(separator: ","),
+                          "pendingCommits": "\(self.pendingCommits)",
+                          "lastConfirmed": self.lastConfirmed.map { "\($0)" } ?? "never",
+                          "trigger": userInitiated ? "button" : "foreground"],
+                show: userInitiated)
+        }
+    }
+
+    private func appBecameActive() {
+        guard Auth.auth().currentUser != nil, !channels.isEmpty else { return }
+        // A listener can go quiet while the app sits in the background for hours.
+        if let lastConfirmed, Date.now.timeIntervalSince(lastConfirmed) < 60 { return }
+        refresh(userInitiated: false)
     }
 
     // MARK: Lifecycle
@@ -91,6 +155,11 @@ final class SyncEngine {
             return
         }
         userEmail = user.email
+        startChannels(for: user)
+    }
+
+    private func startChannels(for user: User) {
+        stopChannels()
         status = .syncing
         let root = Firestore.firestore().collection("users").document(user.uid)
         channels = Self.makeChannels()
@@ -103,6 +172,7 @@ final class SyncEngine {
         channels.forEach { $0.stop() }
         channels = []
         pushTask?.cancel()
+        refreshTimeout?.cancel()
         pendingCommits = 0
     }
 
@@ -120,7 +190,16 @@ final class SyncEngine {
     fileprivate func pushAll() {
         guard channels.allSatisfy(\.isReady) else { return }
         for channel in channels { channel.push(context: context, engine: self) }
-        if pendingCommits == 0, status == .syncing { status = .upToDate(.now) }
+        markSyncedIfDone()
+    }
+
+    /// Up to date once every listener has heard from the server and no write is waiting.
+    private func markSyncedIfDone() {
+        guard !channels.isEmpty, pendingCommits == 0, channels.allSatisfy(\.isConfirmed) else { return }
+        if case .failed = status { return }
+        lastConfirmed = .now
+        refreshTimeout?.cancel()
+        status = .upToDate(.now)
     }
 
     // MARK: Called by channels
@@ -128,8 +207,16 @@ final class SyncEngine {
     fileprivate func applyRemote(_ work: () -> Void) {
         applyingRemote = true
         work()
-        if context.hasChanges { try? context.save() }
+        if context.hasChanges {
+            do { try context.save() } catch {
+                ErrorReporter.shared.report(error, area: "Sync", context: ["step": "saving merged records"])
+            }
+        }
         applyingRemote = false
+    }
+
+    fileprivate func channelConfirmed() {
+        markSyncedIfDone()
     }
 
     fileprivate func channelBecameReady() {
@@ -147,17 +234,28 @@ final class SyncEngine {
         }
     }
 
-    fileprivate func commitFinished(_ error: Error?) {
+    fileprivate func commitFinished(_ error: Error?, collection: String, count: Int) {
         pendingCommits = max(0, pendingCommits - 1)
         if let error {
             status = .failed(error.localizedDescription)
-        } else if pendingCommits == 0 {
-            status = .upToDate(.now)
+            ErrorReporter.shared.report(error, area: "Sync",
+                                        context: ["step": "upload", "collection": collection, "records": "\(count)"])
+        } else {
+            if case .failed = status { status = .syncing }
+            markSyncedIfDone()
         }
     }
 
-    fileprivate func listenerFailed(_ error: Error) {
+    /// Firestore stops a listener for good after an error; "Sync now" starts a new one.
+    fileprivate func listenerFailed(_ error: Error, collection: String) {
+        refreshTimeout?.cancel()
         status = .failed(error.localizedDescription)
+        ErrorReporter.shared.report(error, area: "Sync", context: ["step": "listen", "collection": collection])
+    }
+
+    fileprivate func recordFailed(_ error: Error, collection: String, documentID: String, step: String) {
+        ErrorReporter.shared.report(error, area: "Sync",
+                                    context: ["step": step, "collection": collection, "document": documentID])
     }
 
     // MARK: Model mappings
@@ -238,6 +336,8 @@ final class SyncEngine {
 @MainActor
 private protocol AnySyncChannel: AnyObject {
     var isReady: Bool { get }
+    var isConfirmed: Bool { get }
+    var name: String { get }
     func start(root: DocumentReference, context: ModelContext, engine: SyncEngine)
     func push(context: ModelContext, engine: SyncEngine)
     func stop()
@@ -255,6 +355,9 @@ private final class SyncChannel<M: PersistentModel, R: SyncRecord>: AnySyncChann
     /// The last copy of each record seen on (or sent to) the server, by key.
     private var remote: [String: R] = [:]
     private(set) var isReady = false
+    /// Has heard from the server since it started, not only from the local cache.
+    private(set) var isConfirmed = false
+    var name: String { R.collection }
 
     init(record: @escaping (M) -> R, update: @escaping (M, R) -> Void, create: @escaping (R) -> M) {
         self.record = record
@@ -265,12 +368,17 @@ private final class SyncChannel<M: PersistentModel, R: SyncRecord>: AnySyncChann
     func start(root: DocumentReference, context: ModelContext, engine: SyncEngine) {
         let ref = root.collection(R.collection)
         collection = ref
-        listener = ref.addSnapshotListener { [weak self, weak engine] snapshot, error in
+        // Metadata changes too, so we learn when the server (not just the cache) has answered.
+        listener = ref.addSnapshotListener(includeMetadataChanges: true) { [weak self, weak engine] snapshot, error in
             MainActor.assumeIsolated {
                 guard let self, let engine else { return }
-                if let error { engine.listenerFailed(error); return }
+                if let error { self.isConfirmed = false; engine.listenerFailed(error, collection: R.collection); return }
                 guard let snapshot else { return }
                 self.receive(snapshot, context: context, engine: engine)
+                if !snapshot.metadata.isFromCache {
+                    self.isConfirmed = true
+                    engine.channelConfirmed()
+                }
             }
         }
     }
@@ -280,6 +388,7 @@ private final class SyncChannel<M: PersistentModel, R: SyncRecord>: AnySyncChann
         listener = nil
         remote = [:]
         isReady = false
+        isConfirmed = false
     }
 
     private func locals(_ context: ModelContext) -> [String: M] {
@@ -292,7 +401,13 @@ private final class SyncChannel<M: PersistentModel, R: SyncRecord>: AnySyncChann
     private func receive(_ snapshot: QuerySnapshot, context: ModelContext, engine: SyncEngine) {
         let incoming: [R] = snapshot.documentChanges.compactMap { change in
             guard change.type != .removed else { return nil }
-            return try? change.document.data(as: R.self)
+            do {
+                return try change.document.data(as: R.self)
+            } catch {
+                engine.recordFailed(error, collection: R.collection, documentID: change.document.documentID,
+                                    step: "decode")
+                return nil
+            }
         }
         if !incoming.isEmpty {
             engine.applyRemote {
@@ -343,12 +458,13 @@ private final class SyncChannel<M: PersistentModel, R: SyncRecord>: AnySyncChann
                     try batch.setData(from: r, forDocument: collection.document(r.documentID))
                     remote[r.key] = r
                 } catch {
-                    print("Sync: couldn't encode \(R.collection)/\(r.key): \(error)")
+                    engine.recordFailed(error, collection: R.collection, documentID: r.documentID, step: "encode")
                 }
             }
+            let count = min(start + 450, outgoing.count) - start
             engine.commitStarted()
             batch.commit { [weak engine] error in
-                MainActor.assumeIsolated { engine?.commitFinished(error) }
+                MainActor.assumeIsolated { engine?.commitFinished(error, collection: R.collection, count: count) }
             }
         }
     }
