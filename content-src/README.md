@@ -14,6 +14,11 @@ every code problem's reference solution passes its tests and the starter code fa
 and that each lesson has math, code and explanation problems. Needs `numpy`
 (`.venv/bin/python build.py` on Akjan's Mac).
 
+## Teaching style
+
+Every lesson follows [STYLE.md](STYLE.md): concept-first intros (why, tiny numbers, notation card, NumPy,
+where it fits) and a drill ladder where each code drill says what it's for and explains its solution.
+
 ## Every code problem must say exactly what it gets and returns
 
 Learners got stuck on *what an exercise was asking* (undefined `N`, `c`, `d`, unknown types),
