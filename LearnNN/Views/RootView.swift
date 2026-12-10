@@ -17,6 +17,7 @@ struct RootView: View {
         .preferredColorScheme(.dark)
         .background(Theme.ink.ignoresSafeArea())
         .task { PyodideRunner.shared.preload() }
+        .modifier(ProgressMirror())
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { sync.syncNow() }
         }

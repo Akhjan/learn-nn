@@ -76,10 +76,43 @@ def D(p):  # Web still being woven: each ring covers more of the circle than the
     s+=node(p,pt(R,ANG[0]-90),p['red'],40,'glow')
     return s
 
-CON={'A':A,'B':B,'C':Cc,'D':D}
-out=sys.argv[1]; os.makedirs(out,exist_ok=True)
-for k,fn in CON.items():
-    for var,p,bg in [('',PAL,True),('-dark',PAL,False),('-tinted',TINT,True)]:
-        body=fn(p); svg="\n".join(head(p,bg)+body+['</svg>'])
-        open(f"{out}/{k}{var}.svg","w").write(svg)
-print("ok")
+STAGES=11; SEGS=32  # 4 rings x 8 sides of thread to weave across the course
+def ring_pts(i,a,b):
+    """Points along ring i from side-length a to b (0..8), starting at the top, going the way D does."""
+    r=R*[.28,.52,.76,1.0][i]
+    def at(t):
+        k=int(t); f=t-k; p0=pt(r,ANG[0]-45*k); p1=pt(r,ANG[0]-45*(k+1))
+        return (p0[0]+(p1[0]-p0[0])*f, p0[1]+(p1[1]-p0[1])*f)
+    return [at(a)]+[at(k) for k in range(int(a)+1, int(b-1e-9)+1)]+[at(b)]
+
+def stage(p,k):
+    """Stage k of the course (1..11, 12 = finished): concept D with as much thread woven
+    as the stages already done, faint guide strands where the web isn't spun yet, and the
+    crimson node at the tip of the thread."""
+    s=spokes(p,R+40,10)
+    ws=[26,24,22,22]
+    for i in range(4):
+        s.append(f'<polyline points="{oct(R*[.28,.52,.76,1.0][i])}" fill="none" stroke="{p["strand"]}" stroke-width="8" stroke-linejoin="round"/>')
+    L=SEGS if k>STAGES else SEGS*(k-1)/STAGES
+    for i in range(4):
+        li=min(max(L-8*i,0),8)
+        if li<=0: continue
+        s.append(poly(ring_pts(i,0,li), p['mint'] if li>=8 else p['amber'], ws[i]))
+    done=k>STAGES
+    s+=node(p,(C,C),p['mint'],34,'glowm')
+    i=min(int(L//8),3); t=L-8*i
+    tip=ring_pts(i,0,t)[-1] if t>0 else pt(R*[.28,.52,.76,1.0][i],ANG[0])
+    s+=node(p,tip,p['mint'] if done else p['red'],40 if done else 36,'glowm' if done else 'glow')
+    return s
+
+VARS=[('',PAL,True),('-dark',PAL,False),('-tinted',TINT,True)]
+def write(out,name,fn):
+    for var,p,bg in VARS:
+        svg="\n".join(head(p,bg)+fn(p)+['</svg>'])
+        open(f"{out}/{name}{var}.svg","w").write(svg)
+
+if __name__=='__main__':
+    out=sys.argv[1]; os.makedirs(out,exist_ok=True)
+    for k,fn in {'A':A,'B':B,'C':Cc,'D':D}.items(): write(out,k,fn)
+    for k in range(1,STAGES+2): write(out,f"S{k}",lambda p,k=k: stage(p,k))
+    print("ok")

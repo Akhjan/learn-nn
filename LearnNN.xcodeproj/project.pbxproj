@@ -9,10 +9,36 @@
 /* Begin PBXBuildFile section */
 		F1BA5E000000000000000031 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = F1BA5E000000000000000041 /* FirebaseAuth */; };
 		F1BA5E000000000000000032 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = F1BA5E000000000000000042 /* FirebaseFirestore */; };
+		B1D6E7000000000000000011 /* LearnNNWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000001 /* LearnNNWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B1D6E7000000000000000013 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000009 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B1D6E7000000000000000010;
+			remoteInfo = LearnNNWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B1D6E7000000000000000012 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B1D6E7000000000000000011 /* LearnNNWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000001 /* LearnNN.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LearnNN.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1D6E7000000000000000001 /* LearnNNWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LearnNNWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -23,6 +49,14 @@
 			);
 			target = A10000000000000000000010 /* LearnNN */;
 		};
+		B1D6E7000000000000000002 /* Exceptions for "LearnNNWidget" folder in "LearnNNWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				LearnNNWidget.entitlements,
+			);
+			target = B1D6E7000000000000000010 /* LearnNNWidgetExtension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -32,6 +66,19 @@
 				A10000000000000000000002 /* Exceptions for "LearnNN" folder in "LearnNN" target */,
 			);
 			path = LearnNN;
+			sourceTree = "<group>";
+		};
+		B1D6E7000000000000000003 /* LearnNNWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B1D6E7000000000000000002 /* Exceptions for "LearnNNWidget" folder in "LearnNNWidgetExtension" target */,
+			);
+			path = LearnNNWidget;
+			sourceTree = "<group>";
+		};
+		B1D6E7000000000000000004 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -46,6 +93,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B1D6E7000000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -53,6 +107,8 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000003 /* LearnNN */,
+				B1D6E7000000000000000003 /* LearnNNWidget */,
+				B1D6E7000000000000000004 /* Shared */,
 				A10000000000000000000006 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -61,6 +117,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000001 /* LearnNN.app */,
+				B1D6E7000000000000000001 /* LearnNNWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -75,13 +132,16 @@
 				A10000000000000000000007 /* Sources */,
 				A10000000000000000000004 /* Frameworks */,
 				A10000000000000000000008 /* Resources */,
+				B1D6E7000000000000000012 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B1D6E7000000000000000014 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000003 /* LearnNN */,
+				B1D6E7000000000000000004 /* Shared */,
 			);
 			name = LearnNN;
 			packageProductDependencies = (
@@ -91,6 +151,27 @@
 			productName = LearnNN;
 			productReference = A10000000000000000000001 /* LearnNN.app */;
 			productType = "com.apple.product-type.application";
+		};
+		B1D6E7000000000000000010 /* LearnNNWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1D6E7000000000000000020 /* Build configuration list for PBXNativeTarget "LearnNNWidgetExtension" */;
+			buildPhases = (
+				B1D6E7000000000000000005 /* Sources */,
+				B1D6E7000000000000000006 /* Frameworks */,
+				B1D6E7000000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B1D6E7000000000000000003 /* LearnNNWidget */,
+				B1D6E7000000000000000004 /* Shared */,
+			);
+			name = LearnNNWidgetExtension;
+			productName = LearnNNWidgetExtension;
+			productReference = B1D6E7000000000000000001 /* LearnNNWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -104,6 +185,9 @@
 				TargetAttributes = {
 					A10000000000000000000010 = {
 						CreatedOnToolsVersion = 26.4;
+					};
+					B1D6E7000000000000000010 = {
+						CreatedOnToolsVersion = 27.2;
 					};
 				};
 			};
@@ -125,12 +209,20 @@
 			projectRoot = "";
 			targets = (
 				A10000000000000000000010 /* LearnNN */,
+				B1D6E7000000000000000010 /* LearnNNWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		A10000000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1D6E7000000000000000007 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -147,7 +239,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B1D6E7000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B1D6E7000000000000000014 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B1D6E7000000000000000010 /* LearnNNWidgetExtension */;
+			targetProxy = B1D6E7000000000000000013 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A10000000000000000000030 /* Debug */ = {
@@ -175,6 +282,8 @@
 					"DEBUG=1",
 					"$(inherited)",
 				);
+				LEARNNN_APP_GROUP = group.ax74n.LearnNN;
+				"LEARNNN_APP_GROUP[sdk=macosx*]" = "$(DEVELOPMENT_TEAM).ax74n.LearnNN";
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -203,6 +312,8 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
+				LEARNNN_APP_GROUP = group.ax74n.LearnNN;
+				"LEARNNN_APP_GROUP[sdk=macosx*]" = "$(DEVELOPMENT_TEAM).ax74n.LearnNN";
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -215,6 +326,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = LearnNN/LearnNN.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -261,6 +373,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = LearnNN/LearnNN.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -302,6 +415,82 @@
 			};
 			name = Release;
 		};
+		B1D6E7000000000000000030 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = LearnNNWidget/LearnNNWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4Z72RDMU34;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LearnNNWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = LearnNN;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = ax74n.LearnNN.Widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B1D6E7000000000000000031 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = LearnNNWidget/LearnNNWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4Z72RDMU34;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LearnNNWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = LearnNN;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = ax74n.LearnNN.Widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -319,6 +508,15 @@
 			buildConfigurations = (
 				A10000000000000000000030 /* Debug */,
 				A10000000000000000000031 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1D6E7000000000000000020 /* Build configuration list for PBXNativeTarget "LearnNNWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1D6E7000000000000000030 /* Debug */,
+				B1D6E7000000000000000031 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

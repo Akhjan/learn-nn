@@ -14,6 +14,7 @@ struct SettingsView: View {
     @AppStorage(ClaudeTutor.modelDefaultsKey) private var model = ClaudeTutor.defaultModel
     @AppStorage(SettingsKeys.desiredRetentionKey) private var retention = 0.9
     @AppStorage(FeedAI.enabledKey) private var feedAICards = false
+    @AppStorage(StageIcon.followKey) private var iconFollowsProgress = true
 
     var body: some View {
         Form {
@@ -60,6 +61,19 @@ struct SettingsView: View {
                 Text("Feed")
             } footer: {
                 Text("When you've seen most built-in cards for your current topic, the tutor writes about 8 new ones from that lesson. Uses your API key, at most one batch per topic every 12 hours.")
+            }
+            .listRowBackground(Theme.surface)
+
+            Section {
+                Toggle("Icon grows with each stage", isOn: $iconFollowsProgress).tint(Theme.accent)
+            } header: {
+                Text("App icon")
+            } footer: {
+                #if os(macOS)
+                Text("Each stage weaves more of the web into the icon. On the Mac the Dock icon changes while LearnNN is open. The progress widget is in the widget gallery.")
+                #else
+                Text("Each stage weaves more of the web into the icon. iOS shows a short notice when it changes. Add the progress widget from your Home Screen or Lock Screen.")
+                #endif
             }
             .listRowBackground(Theme.surface)
 
