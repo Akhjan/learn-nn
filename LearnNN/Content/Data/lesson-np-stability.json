@@ -1,6 +1,6 @@
 {
   "topicID": "py-np-stability",
-  "masteryStreak": 3,
+  "masteryStreak": 8,
   "resources": [
     {
       "title": "Dive into Deep Learning: Softmax regression (see the note on numerical stability)",
@@ -19,20 +19,20 @@
       "kind": "read"
     }
   ],
-  "intro": "Floating-point numbers have limits. In `float64`, `np.exp(710)` overflows to `inf`; in `float32` (what GPUs use) overflow starts near `exp(89)`. Very negative inputs underflow to exactly 0, and `np.log(0)` is `-inf`. Throughout, $\\log$ and $\\ln$ both mean the natural log (`np.log`), and $e^x$ is `np.exp(x)`.\n\n**Softmax** turns scores into probabilities:\n\n$$\\text{softmax}(z)_i = \\frac{e^{z_i}}{\\sum_j e^{z_j}}$$\n\nLogits of 1000 make this `inf / inf = nan`. The fix uses one identity: for any constant $c$,\n\n$$\\frac{e^{z_i - c}}{\\sum_j e^{z_j - c}} = \\frac{e^{-c}\\,e^{z_i}}{e^{-c}\\sum_j e^{z_j}} = \\text{softmax}(z)_i$$\n\nPick $c = \\max_j z_j$. Then every exponent is $\\le 0$, so nothing overflows, and the largest term is exactly $e^0 = 1$, so the denominator is at least 1.\n\nThe same trick gives a stable **log-sum-exp**:\n\n$$\\log \\sum_j e^{z_j} = c + \\log \\sum_j e^{z_j - c}$$\n\nand from it the stable **log-softmax** $\\log p_i = z_i - \\text{logsumexp}(z)$, which is what cross-entropy losses actually compute.",
+  "intro": "### Why you need this\n\nThe price-band model from the Reductions lesson gave each apartment a raw **score** per band (cheap, mid, pricey), like `[2, 1, 0]`. Scores are hard to read: is 2 a lot? We want **probabilities**: positive numbers that add up to 1, like \"66% cheap\". The standard way to convert is called **softmax**. Written naively it breaks: with scores around 1000 the computer returns `nan` (\"not a number\"), and training silently dies. This lesson is about computing it so that never happens.\n\n### The idea, with small numbers\n\nSoftmax in three steps, on scores `[2, 1, 0]`:\n\n1. Make every score positive with $e^x$ (`np.exp`), which grows fast: $[e^2, e^1, e^0] \\approx [7.39, 2.72, 1]$.\n2. Add them up: $\\approx 11.11$.\n3. Divide each by the total: $\\approx [0.665, 0.245, 0.090]$. Positive, sums to 1, and the biggest score gets the biggest share.\n\nNow try scores `[1000, 1001, 1002]`. $e^{1000}$ is too big for a computer (more than about $10^{308}$), so it becomes `inf` (infinity), and `inf / inf` is `nan`. The fix: **subtract the largest score from every score first**: `[-2, -1, 0]`. The answer doesn't change, because only the *differences* between scores matter. Now the biggest exponent is $e^0 = 1$, so nothing can overflow.\n\n### Naming it\n\n| Symbol | Say it as | Means | In our example |\n|---|---|---|---|\n| $e^x$ | \"e to the x\" | `np.exp(x)`: always positive, grows very fast | $e^2 \\approx 7.39$ |\n| $\\log x$ | \"log x\" | the natural log, `np.log(x)`: undoes $e^x$; $\\log 0 = -\\infty$ | $\\log e^2 = 2$ |\n| logits | \"logits\" | raw scores before softmax | `[2, 1, 0]` |\n| $\\text{softmax}(z)_i = \\frac{e^{z_i}}{\\sum_j e^{z_j}}$ | \"softmax of z, entry i\" | entry $i$'s share of the total | $0.665$ for $i = 0$ |\n| $\\text{logsumexp}(z) = \\log \\sum_j e^{z_j}$ | \"log-sum-exp\" | the log of softmax's denominator | $\\log 11.11 \\approx 2.41$ |\n| cross-entropy | \"cross-entropy\" | $-\\log$ of the probability given to the true answer: 0 when certain and right, huge when confidently wrong | true band 0: $-\\log 0.665 \\approx 0.41$ |\n\nWhy subtracting the max is allowed: for any constant $c$, $\\frac{e^{z_i - c}}{\\sum_j e^{z_j - c}} = \\frac{e^{-c} e^{z_i}}{e^{-c} \\sum_j e^{z_j}}$, and the $e^{-c}$ cancels. The same trick makes logsumexp safe: $\\log \\sum_j e^{z_j} = c + \\log \\sum_j e^{z_j - c}$.\n\n### In NumPy\n\n```python\nz = np.array([1000., 1001., 1002.])\nnp.exp(z) / np.exp(z).sum()          # [nan, nan, nan]: overflow\ne = np.exp(z - z.max())              # [0.135, 0.368, 1.0]: safe\np = e / e.sum()                      # [0.090, 0.245, 0.665]\nlog_p = (z - z.max()) - np.log(e.sum())   # log-softmax, never takes log of 0\n```\n\n### Where this shows up in a neural network\n\nEvery network that picks among options (price bands, digits 0-9, the next word) ends with softmax, and trains by minimising cross-entropy. Libraries compute both from the logits, with exactly the max-subtraction trick, so that tiny probabilities never become `log(0)`.",
   "workedExample": {
-    "title": "Softmax of large logits",
-    "problem": "Compute $\\text{softmax}([1000, 1001, 1002])$.",
+    "title": "Softmax of large scores",
+    "problem": "Compute $\\text{softmax}([1000, 1001, 1002])$ without overflow.",
     "steps": [
       "Naively, $e^{1000}$ overflows to `inf`, and `inf / inf` is `nan`.",
-      "Subtract the max, $c = 1002$: the shifted logits are $[-2, -1, 0]$.",
+      "Subtract the max, $c = 1002$: the shifted scores are $[-2, -1, 0]$.",
       "Exponentiate: $[e^{-2}, e^{-1}, 1] \\approx [0.135, 0.368, 1]$, summing to about $1.503$.",
-      "Divide: $\\approx [0.090, 0.245, 0.665]$. The same answer as softmax$([0, 1, 2])$, because only differences between logits matter."
+      "Divide: $\\approx [0.090, 0.245, 0.665]$, the same as softmax$([0, 1, 2])$, because only differences between scores matter."
     ]
   },
   "fadedExample": {
     "title": "Cross-entropy without log(0)",
-    "problem": "Logits $z = [2, 0, -100]$ and the true class is 2. Compute the loss $-\\log p_2$ stably.",
+    "problem": "Scores (logits) $z = [2, 0, -100]$ and the true band is 2. Compute the cross-entropy loss $-\\log p_2$ stably.",
     "steps": [
       {
         "text": "Naively, $p_2 = e^{-100}/(\\ldots)$ is tiny, may underflow to 0 in float32, and then $-\\log 0 = \\infty$."
@@ -109,9 +109,48 @@
       "solution": "Yes. Softmax is invariant to adding the same constant to all logits."
     },
     {
+      "id": "st-d1",
+      "kind": "code",
+      "prompt": "**What it's for:** the textbook softmax, so you can see it work on small scores (and fail on big ones). Write `naive_softmax(z)` for a 1-D array.\n\n**Inputs**\n\n- `z`: a 1-D NumPy array of `K` small scores (between about -50 and 50).\n\n**Returns** a 1-D NumPy array of shape `(K,)`: $e^{z_i} / \\sum_j e^{z_j}$; all positive, summing to 1.\n\n**Example**\n\n```python\nnaive_softmax(np.array([0., np.log(3)]))\n# returns np.array([0.25, 0.75])\n```\n\n**Tools you may need**\n\n- `np.exp(z)` computes $e^{z_i}$ for every entry. Demo: `np.exp(np.array([0., 1.]))` is about `array([1., 2.718])`.",
+      "starterCode": "import numpy as np\n\ndef naive_softmax(z):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\np = naive_softmax(np.array([2.0, 1.0, 0.0]))\nassert p.shape == (3,)\nassert np.allclose(p, [0.66524, 0.24473, 0.09003], atol=1e-4)\nassert np.isclose(naive_softmax(np.array([0.0, np.log(3)]))[1], 0.75)\n",
+      "hints": [
+        "Step 1: `np.exp(z)` makes every score positive.",
+        "Step 2: add them up with `.sum()`.",
+        "Step 3: divide the exponentials by that total."
+      ],
+      "solution": "```python\ndef naive_softmax(z):\n    e = np.exp(z)\n    return e / e.sum()\n```\n\n**Walkthrough:** exponentiate, total, divide: `[7.39, 2.72, 1] / 11.11`.\n\n**Common mistake:** `np.exp(z / z.sum())` divides the scores before exponentiating, which is a different function. Try this version on `[1000, 1001]` in your head: `inf / inf`."
+    },
+    {
+      "id": "st-d2",
+      "kind": "code",
+      "prompt": "**What it's for:** the safety step on its own. Write `shift(z)` that subtracts the largest entry from every entry of a 1-D array.\n\n**Inputs**\n\n- `z`: a 1-D NumPy array of numbers.\n\n**Returns** a 1-D NumPy array of the same shape: `z[i] - max(z)`. The largest entry becomes 0 and all others are negative or 0.\n\n**Example**\n\n```python\nshift(np.array([1000., 1001., 1002.]))\n# returns np.array([-2., -1., 0.])\n```\n\n**Tools you may need**\n\n- `z.max()` is the largest entry.",
+      "starterCode": "import numpy as np\n\ndef shift(z):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.allclose(shift(np.array([1000., 1001., 1002.])), [-2, -1, 0])\nassert np.allclose(shift(np.array([-5., 3.])), [-8, 0])\n",
+      "hints": [
+        "Find the largest entry first.",
+        "Subtracting one number from an array broadcasts.",
+        "`z - z.max()`."
+      ],
+      "solution": "```python\ndef shift(z):\n    return z - z.max()\n```\n\n**Walkthrough:** after the shift every exponent is at most $e^0 = 1$, so nothing overflows.\n\n**Common mistake:** subtracting the *mean* instead: entries above the mean stay positive and can still overflow."
+    },
+    {
+      "id": "st-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** probabilities are often tiny, and `np.log(0)` is `-inf`. A quick guard is to clip them away from 0 first. Write `safe_log(p, eps)`.\n\n**Inputs**\n\n- `p`: a NumPy array of probabilities (0 to 1).\n- `eps`: a small positive number, e.g. `1e-12`.\n\n**Returns** a NumPy array of the same shape: `log(max(p[i], eps))`, always finite.\n\n**Example**\n\n```python\nsafe_log(np.array([1.0, 0.0]), 1e-12)\n# returns np.array([0., -27.631])\n```\n\n**Tools you may need**\n\n- `np.maximum(a, eps)` keeps each entry or `eps`, whichever is larger.",
+      "starterCode": "import numpy as np\n\ndef safe_log(p, eps):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nr = safe_log(np.array([1.0, 0.0, 1e-30]), 1e-12)\nassert np.isfinite(r).all(), 'no -inf allowed'\nassert np.isclose(r[0], 0) and np.isclose(r[1], np.log(1e-12)) and np.isclose(r[2], np.log(1e-12))\n",
+      "hints": [
+        "Replace anything smaller than `eps` with `eps`.",
+        "`np.maximum(p, eps)` does that entry by entry.",
+        "Then take `np.log`."
+      ],
+      "solution": "```python\ndef safe_log(p, eps):\n    return np.log(np.maximum(p, eps))\n```\n\n**Walkthrough:** the clip turns 0 into `1e-12`, whose log is about -27.6: large but finite.\n\n**Common mistake:** `np.log(p) + eps` adds after the damage is done: `-inf + eps` is still `-inf`. (Working from logits, below, avoids the problem entirely.)"
+    },
+    {
       "id": "st-p4",
       "kind": "code",
-      "prompt": "Write a numerically stable `softmax(z)` that applies softmax to each row of `z`.\n\n**Inputs**\n\n- `z`: a NumPy array of floats, shape `(N, K)`: `N` rows of `K` scores (logits). Scores can be huge, like 1000.\n\n**Returns** a NumPy array of shape `(N, K)`: each row turned into probabilities (all positive, summing to 1), with no `inf` or `nan`.\n\n**Example**\n\n```python\nz = np.array([[0., np.log(3)],\n              [1000., 1000.]])\nsoftmax(z)\n# returns np.array([[0.25, 0.75], [0.5, 0.5]])\n```",
+      "prompt": "**What it's for:** softmax for a whole batch, one row per example. Write a numerically stable `softmax(z)` that applies softmax to each row of `z`.\n\n**Inputs**\n\n- `z`: a NumPy array of floats, shape `(N, K)`: `N` rows of `K` scores (logits). Scores can be huge, like 1000.\n\n**Returns** a NumPy array of shape `(N, K)`: each row turned into probabilities (all positive, summing to 1), with no `inf` or `nan`.\n\n**Example**\n\n```python\nz = np.array([[0., np.log(3)],\n              [1000., 1000.]])\nsoftmax(z)\n# returns np.array([[0.25, 0.75], [0.5, 0.5]])\n```",
       "starterCode": "import numpy as np\n\ndef softmax(z):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nz = np.array([[1000., 1001., 1002.], [0., 0., 0.]])\np = softmax(z)\nassert p.shape == (2, 3)\nassert np.all(np.isfinite(p))\nassert np.allclose(p.sum(axis=1), 1)\nassert np.allclose(p[0], [0.09003057, 0.24472847, 0.66524096])\nassert np.allclose(p[1], 1/3)\n",
       "hints": [
@@ -121,9 +160,22 @@
       "solution": "```python\ndef softmax(z):\n    z = z - z.max(axis=1, keepdims=True)\n    e = np.exp(z)\n    return e / e.sum(axis=1, keepdims=True)\n```"
     },
     {
+      "id": "st-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** the number training cares about: the probability the model gave the **true** option. Write `prob_of(z, c)`: stable softmax of the 1-D scores `z`, then entry `c`.\n\n**Inputs**\n\n- `z`: a 1-D NumPy array of `K` scores; can be huge, like 1000.\n- `c`: a whole number from `0` to `K - 1`: the true option.\n\n**Returns** a number between 0 and 1: entry `c` of softmax(`z`), computed without overflow.\n\n**Example**\n\n```python\nprob_of(np.array([1000., 1001., 1002.]), 2)\n# returns 0.66524\n```\n\n**Tools you may need**\n\n- `np.exp(z - z.max())` is the safe exponent from the worked example.",
+      "starterCode": "import numpy as np\n\ndef prob_of(z, c):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.isclose(prob_of(np.array([1000., 1001., 1002.]), 2), 0.66524, atol=1e-4)\nassert np.isclose(prob_of(np.array([0., np.log(3)]), 0), 0.25)\n",
+      "hints": [
+        "Shift, exponentiate, divide: your two previous drills.",
+        "You only need entry `c` of the result.",
+        "`e = np.exp(z - z.max())`, then `e[c] / e.sum()`."
+      ],
+      "solution": "```python\ndef prob_of(z, c):\n    e = np.exp(z - z.max())\n    return e[c] / e.sum()\n```\n\n**Walkthrough:** `[e^-2, e^-1, e^0]` summed is about 1.503; entry 2 is `1 / 1.503 ≈ 0.665`.\n\n**Common mistake:** skipping the shift: fine for small scores, `nan` for these."
+    },
+    {
       "id": "st-p5",
       "kind": "code",
-      "prompt": "Write a stable `logsumexp(z)` that returns $\\log \\sum_j e^{z_j}$. Don't use `scipy`.\n\n**Inputs**\n\n- `z`: a 1-D NumPy array of floats. Entries can be huge or hugely negative, like ±1000.\n\n**Returns** a single float, $\\log \\sum_j e^{z_j}$ (natural log), computed without overflow.\n\n**Example**\n\n```python\nlogsumexp(np.array([1000., 1000.]))\n# returns 1000.6931\n```",
+      "prompt": "**What it's for:** the piece that makes log-softmax and cross-entropy safe. Write a stable `logsumexp(z)` that returns $\\log \\sum_j e^{z_j}$. Don't use `scipy`.\n\n**Inputs**\n\n- `z`: a 1-D NumPy array of floats. Entries can be huge or hugely negative, like ±1000.\n\n**Returns** a single float, $\\log \\sum_j e^{z_j}$ (natural log), computed without overflow.\n\n**Example**\n\n```python\nlogsumexp(np.array([1000., 1000.]))\n# returns 1000.6931\n```",
       "starterCode": "import numpy as np\n\ndef logsumexp(z):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nassert np.isclose(logsumexp(np.array([0., 0.])), np.log(2))\nassert np.isclose(logsumexp(np.array([1000., 1000.])), 1000 + np.log(2))\nassert np.isclose(logsumexp(np.array([-1000., -1000.])), -1000 + np.log(2))\n",
       "hints": [
@@ -132,9 +184,22 @@
       "solution": "```python\ndef logsumexp(z):\n    c = z.max()\n    return c + np.log(np.exp(z - c).sum())\n```"
     },
     {
+      "id": "st-d5",
+      "kind": "code",
+      "prompt": "**What it's for:** cross-entropy from probabilities, to see the idea before the stable version: the average of $-\\log$ (probability given to the true answer). Write `avg_neg_log(p_true)`.\n\n**Inputs**\n\n- `p_true`: a 1-D NumPy array of shape `(N,)`: for each example, the probability the model gave its true answer (all above 0).\n\n**Returns** a number: $-\\frac{1}{N}\\sum_i \\log p_i$. 0 when every probability is 1; larger when the model is less sure of the truth.\n\n**Example**\n\n```python\navg_neg_log(np.array([0.5, 0.25]))\n# returns 1.0397\n```\n\n**Tools you may need**\n\n- `np.log` works entry by entry. Demo: `np.log(np.array([1., 0.5]))` is about `array([0., -0.693])`.",
+      "starterCode": "import numpy as np\n\ndef avg_neg_log(p_true):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.isclose(avg_neg_log(np.array([1.0, 1.0])), 0)\nassert np.isclose(avg_neg_log(np.array([0.5, 0.25])), (np.log(2) + np.log(4)) / 2)\n",
+      "hints": [
+        "Take the log of every probability.",
+        "Negate it so the result is positive.",
+        "Average: `-np.log(p_true).mean()`."
+      ],
+      "solution": "```python\ndef avg_neg_log(p_true):\n    return -np.log(p_true).mean()\n```\n\n**Walkthrough:** `-log 0.5 ≈ 0.693`, `-log 0.25 ≈ 1.386`, averaged ≈ 1.04. Halving the probability adds about 0.69 to the loss.\n\n**Common mistake:** leaving out the minus sign: logs of probabilities are negative, so the loss would go *down* as the model gets worse."
+    },
+    {
       "id": "st-p6",
       "kind": "code",
-      "prompt": "Write `cross_entropy(logits, y)`, the average cross-entropy loss, computed via log-softmax (never take the `log` of a probability).\n\n**Inputs**\n\n- `logits`: a NumPy array of shape `(N, K)`: one row of `K` raw scores for each of `N` samples.\n- `y`: an int NumPy array of shape `(N,)`. `y[i]` is the true class of sample `i`, from `0` to `K - 1`.\n\n**Returns** a single float: the mean over rows of $-\\log p_{i, y_i}$, where $p_i = \\text{softmax}(\\text{logits}_i)$.\n\n**Example**\n\n```python\nlogits = np.array([[0., 0.],\n                   [0., np.log(3)]])\ny = np.array([0, 1])\ncross_entropy(logits, y)\n# returns 0.4904\n```\n\n**Tools you may need**\n\n- `N` isn't passed in: use `len(y)`.",
+      "prompt": "**What it's for:** the loss nearly every classifier trains on, done the way libraries do it. Write `cross_entropy(logits, y)`, the average cross-entropy loss, computed via log-softmax (never take the `log` of a probability).\n\n**Inputs**\n\n- `logits`: a NumPy array of shape `(N, K)`: one row of `K` raw scores for each of `N` samples.\n- `y`: an int NumPy array of shape `(N,)`. `y[i]` is the true class of sample `i`, from `0` to `K - 1`.\n\n**Returns** a single float: the mean over rows of $-\\log p_{i, y_i}$, where $p_i = \\text{softmax}(\\text{logits}_i)$.\n\n**Example**\n\n```python\nlogits = np.array([[0., 0.],\n                   [0., np.log(3)]])\ny = np.array([0, 1])\ncross_entropy(logits, y)\n# returns 0.4904\n```\n\n**Tools you may need**\n\n- `N` isn't passed in: use `len(y)`.",
       "starterCode": "import numpy as np\n\ndef cross_entropy(logits, y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nL = np.array([[2., 0., -100.], [0., 0., 0.]]); y = np.array([2, 1])\nloss = cross_entropy(L, y)\nref = ((2 + np.log(1 + np.exp(-2) + np.exp(-102)) + 100) + np.log(3)) / 2\nassert np.isfinite(loss) and np.isclose(loss, ref), loss\nbig = np.array([[1000., 0.]]); assert np.isclose(cross_entropy(big, np.array([0])), 0, atol=1e-9)\n",
       "hints": [
@@ -142,6 +207,19 @@
         "Gather the correct logits with `logits[np.arange(N), y]`."
       ],
       "solution": "```python\ndef cross_entropy(logits, y):\n    c = logits.max(axis=1, keepdims=True)\n    lse = c[:, 0] + np.log(np.exp(logits - c).sum(axis=1))\n    correct = logits[np.arange(len(y)), y]\n    return np.mean(lse - correct)\n```"
+    },
+    {
+      "id": "st-d6",
+      "kind": "code",
+      "prompt": "**What it's for:** a complete price-band model: a layer of scores, then row-wise stable softmax. Write `band_probs(X, W, b)`.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)`: `N` examples.\n- `W`: a 2-D NumPy array of shape `(K, d)`: one row of weights per option (band).\n- `b`: a 1-D NumPy array of shape `(K,)`.\n\n**Returns** a 2-D NumPy array of shape `(N, K)`: row `i` is softmax of `X[i] @ W.T + b`; every row sums to 1, with no `nan` even for huge scores.\n\n**Example**\n\n```python\nX = np.array([[1.0, 0.0]])\nW = np.array([[2.0, 0.0],\n              [0.0, 2.0]])\nb = np.array([0.0, 0.0])\nband_probs(X, W, b)\n# returns np.array([[0.8808, 0.1192]])\n```\n\n**Tools you may need**\n\n- `A.max(axis=1, keepdims=True)` is each row's max with shape `(N, 1)`, ready to broadcast back.",
+      "starterCode": "import numpy as np\n\ndef band_probs(X, W, b):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[1.0, 0.0], [0.0, 1.0], [500.0, 0.0]])\nW = np.array([[2.0, 0.0], [0.0, 2.0], [1.0, 1.0]]); b = np.array([0.0, 0.0, 0.0])\nP = band_probs(X, W, b)\nassert P.shape == (3, 3), f'got shape {P.shape}'\nassert np.allclose(P.sum(axis=1), 1) and np.isfinite(P).all()\nassert np.allclose(P[0], np.exp([2, 0, 1]) / np.exp([2, 0, 1]).sum())\n",
+      "hints": [
+        "Scores first: `Z = X @ W.T + b`, shape `(N, K)`.",
+        "Shift each **row** by its own max: `Z.max(axis=1, keepdims=True)`.",
+        "Exponentiate and divide by each row's sum (keepdims again)."
+      ],
+      "solution": "```python\ndef band_probs(X, W, b):\n    Z = X @ W.T + b                          # (N, K) scores\n    Z = Z - Z.max(axis=1, keepdims=True)     # shift each row\n    E = np.exp(Z)\n    return E / E.sum(axis=1, keepdims=True)\n```\n\n**Walkthrough:** Matmul gives the scores, Reductions gives the row max and row sum (with keepdims), Broadcasting does the shift and division: three lessons in four lines.\n\n**Common mistake:** `Z - Z.max()` shifts by the max of the *whole* array; a row of small scores next to a row of huge ones then underflows to all zeros, and 0/0 is `nan`."
     },
     {
       "id": "st-p7",

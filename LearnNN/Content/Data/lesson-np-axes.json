@@ -1,6 +1,6 @@
 {
   "topicID": "py-np-axes",
-  "masteryStreak": 3,
+  "masteryStreak": 8,
   "resources": [
     {
       "title": "Python for Data Analysis, appendix A.2: Reshaping, concatenating and splitting arrays",
@@ -16,22 +16,28 @@
       "title": "Tensor Puzzles (Sasha Rush)",
       "url": "https://github.com/srush/Tensor-Puzzles",
       "kind": "practice"
+    },
+    {
+      "title": "MIT 15.773 Hands-on Deep Learning (Ramakrishnan): tensors in Keras",
+      "url": "https://ocw.mit.edu/courses/15-773-hands-on-deep-learning-spring-2024/",
+      "kind": "watch",
+      "note": "Go deeper: how batches of images flow through a real model."
     }
   ],
-  "intro": "Transformer code is mostly moving axes around. The tools:\n\n| Operation | What it does | Shape example |\n|---|---|---|\n| `np.concatenate([a, b], axis=k)` | joins along an **existing** axis | `(2,3)+(4,3)` on axis 0 → `(6,3)` |\n| `np.stack([a, b], axis=k)` | joins along a **new** axis | two `(2,3)` → `(2,2,3)` on axis 0 |\n| `a.T` / `a.transpose(p)` | reorders axes by permutation `p` | `(B,T,C).transpose(0,2,1)` → `(B,C,T)` |\n| `np.swapaxes(a, i, j)` | swaps two axes | |\n| `a.reshape(...)` | regroups elements in **row-major order** | `(B,T,C)` → `(B,T,H,C//H)` |\n\nTwo facts that prevent most bugs:\n\n1. **`transpose(p)` puts old axis `p[k]` at position `k`.** So for shape `(2, 3, 4)`, `transpose(2, 0, 1)` gives `(4, 2, 3)`.\n2. **`reshape` never moves data; it only reinterprets the order.** Splitting the last axis `C` into `(H, D)` is safe because those numbers are adjacent in memory. To bring `H` forward you must **transpose**, not reshape.\n\nThat pair, reshape then transpose, is how multi-head attention splits `(B, T, C)` into `(B, H, T, D)`.",
+  "intro": "### Why you need this\n\nData rarely arrives in the exact layout a model wants. A new apartment needs adding to the table; a new feature (say, has a balcony: 1 or 0) needs adding as a column; 32 separate digit images need packing into one batch; an image library stores colour last when your model wants it first. Each of these is a small move of axes, and getting one wrong scrambles the data silently. This lesson gives you the five tools and the two facts that keep them safe.\n\n### The idea, with small numbers\n\nStart from two apartments, `X` of shape `(2, 3)`, and one more, `x6 = [70, 3, 2.0]`:\n\n- **Concatenate** joins along an axis that already exists. Adding `x6` as a row: shapes `(2, 3)` and `(1, 3)` become `(3, 3)`. Lengths add up along the join axis; every other axis must match.\n- **Stack** joins along a **new** axis. Three images of shape `(4, 4)` stacked become one batch `(3, 4, 4)`.\n- **Transpose** reorders axes without changing any number. A `(4, 4, 3)` colour image (height, width, colour) transposed to colour-first is `(3, 4, 4)`.\n- **Reshape** regroups the same numbers in reading order. A `(4, 4)` image as `(2, 2, 4)` is \"top half, bottom half\", each 2 rows of 4.\n\n### Naming it\n\n| Tool | Say it as | What it does | Shape example |\n|---|---|---|---|\n| `np.concatenate([a, b], axis=k)` | \"concatenate along k\" | joins along an **existing** axis | `(2, 3)` + `(1, 3)` on axis 0 → `(3, 3)` |\n| `np.stack([a, b, ...], axis=k)` | \"stack\" | joins along a **new** axis | three `(4, 4)` → `(3, 4, 4)` |\n| `a.transpose(p)` | \"transpose by p\" | new axis `k` is old axis `p[k]` | `(4, 4, 3).transpose(2, 0, 1)` → `(3, 4, 4)` |\n| `np.swapaxes(a, i, j)` | \"swap axes i and j\" | swaps two axes | `(2, 5, 3)`, swap 0 and 2 → `(3, 5, 2)` |\n| `a.reshape(...)` | \"reshape\" | same numbers, new grouping, in **reading order** | `(4, 4)` → `(2, 2, 4)` |\n\n### In NumPy\n\n```python\nX3 = np.concatenate([X, x6[None, :]], axis=0)   # (2, 3) + (1, 3) -> (3, 3)\nbatch = np.stack([img0, img1, img2])            # three (4, 4) -> (3, 4, 4)\nchw = img_hwc.transpose(2, 0, 1)                # (4, 4, 3) -> (3, 4, 4)\nhalves = batch.reshape(3, 2, 2, 4)              # each image split into top/bottom halves\n```\n\nTwo facts prevent most bugs:\n\n1. **`transpose(p)` puts old axis `p[k]` at position `k`.** For shape `(2, 3, 4)`, `transpose(2, 0, 1)` gives `(4, 2, 3)`.\n2. **`reshape` never moves data, it only regroups it in reading order.** Splitting an axis into neighbouring pieces is safe. To bring a group axis to the front you must **transpose** after reshaping; reshaping straight to the final shape gives the right shape with scrambled contents.\n\n### Where this shows up in a neural network\n\nBatches are built with `stack`; image models want colour first; and in stage 9 the attention layers split each token's numbers into groups (\"heads\") with exactly the reshape-then-transpose move from the worked example.",
   "workedExample": {
-    "title": "Splitting into attention heads",
-    "problem": "`x` has shape `(B, T, C) = (2, 5, 12)`. Split the 12 channels into `H = 3` heads of size `D = 4` and get shape `(B, H, T, D)`.",
+    "title": "Grouping image halves together",
+    "problem": "`batch` has shape `(B, H, W) = (2, 4, 4)`: 2 tiny images. You want all **top halves** together and all **bottom halves** together: shape `(2, B, 2, 4)` = (half, image, row within half, column).",
     "steps": [
-      "Split the last axis: `x.reshape(2, 5, 3, 4)`. This is safe because channels 0–3, 4–7 and 8–11 are adjacent within each token, so head $h$ gets channels $4h$ to $4h+3$.",
-      "Now the shape is `(B, T, H, D)`, but we want `H` before `T` so each head sees its own `(T, D)` matrix.",
-      "Transpose with `(0, 2, 1, 3)`: new axis 1 is old axis 2 (`H`), new axis 2 is old axis 1 (`T`). Result `(2, 3, 5, 4)`.",
-      "Undo later with `.transpose(0, 2, 1, 3).reshape(2, 5, 12)`. Writing `x.reshape(2, 3, 5, 4)` directly would give the right shape but scramble tokens and heads together."
+      "Split the height axis into (half, row within half): `batch.reshape(2, 2, 2, 4)`, i.e. `(B, half, row, W)`. This is safe: rows 0-1 and rows 2-3 are neighbours in reading order, so half 0 gets rows 0-1.",
+      "Now the shape is `(image, half, row, W)`, but we want `half` first.",
+      "Transpose with `(1, 0, 2, 3)`: new axis 0 is old axis 1 (half), new axis 1 is old axis 0 (image). Result `(2, 2, 2, 4)`, and `out[0]` holds both top halves.",
+      "Writing `batch.reshape(2, 2, 2, 4)` and calling the first axis `half` would be wrong: it reads image 0 as \"half 0\". Same shape, scrambled meaning. Reshape regroups; only transpose moves an axis."
     ]
   },
   "fadedExample": {
     "title": "Building a batch",
-    "problem": "You have a list of 32 images, each of shape `(28, 28)`. You want one array for a model that expects `(N, 784)`.",
+    "problem": "You have a list of 32 digit images, each of shape `(28, 28)` (the size of the classic MNIST handwritten digits). Lesson 0's kind of network wants each image as one row of numbers: one array of shape `(N, 784)`.",
     "steps": [
       {
         "text": "`batch = np.stack(images)` adds a new leading axis. Its shape is:",
@@ -128,21 +134,99 @@
       "solution": "`x.T[2, 1] = x[1, 2] = 5`."
     },
     {
+      "id": "ax-d1",
+      "kind": "code",
+      "prompt": "**What it's for:** new data arrives one example at a time. Write `add_row(X, x)` that appends one apartment `x` as a new last row of `X`.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)`.\n- `x`: a 1-D NumPy array of shape `(d,)`: one new example.\n\n**Returns** a 2-D NumPy array of shape `(N + 1, d)`: the rows of `X`, then `x`.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0]])\nadd_row(X, np.array([70, 3, 2.0]))\n# returns np.array([[50., 2., 3.], [70., 3., 2.]])\n```\n\n**Tools you may need**\n\n- `np.concatenate([a, b], axis=0)` joins along the rows; other axes must match.\n- `x[None, :]` turns `(d,)` into `(1, d)`.",
+      "starterCode": "import numpy as np\n\ndef add_row(X, x):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5]])\nr = add_row(X, np.array([70, 3, 2.0]))\nassert r.shape == (3, 3), f'got shape {r.shape}'\nassert np.allclose(r[-1], [70, 3, 2.0]) and np.allclose(r[0], X[0])\n",
+      "hints": [
+        "Concatenate needs both pieces to have the same number of axes.",
+        "`x` is `(d,)`; make it `(1, d)` with `x[None, :]`.",
+        "`np.concatenate([X, x[None, :]], axis=0)`."
+      ],
+      "solution": "```python\ndef add_row(X, x):\n    return np.concatenate([X, x[None, :]], axis=0)\n```\n\n**Walkthrough:** `(N, d)` and `(1, d)` agree on axis 1, so joining along axis 0 gives `(N + 1, d)`.\n\n**Common mistake:** `np.concatenate([X, x])` with a 1-D `x` raises an error: the number of axes differs."
+    },
+    {
+      "id": "ax-d2",
+      "kind": "code",
+      "prompt": "**What it's for:** adding a feature. Write `add_column(X, f)` that appends `f` (e.g. balcony: 1 or 0) as a new last column.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)`.\n- `f`: a 1-D NumPy array of shape `(N,)`: one new value per row.\n\n**Returns** a 2-D NumPy array of shape `(N, d + 1)`: `X` with `f` as its last column.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0],\n              [80, 3, 1.5]])\nadd_column(X, np.array([1, 0]))\n# returns np.array([[50., 2., 3., 1.], [80., 3., 1.5, 0.]])\n```\n\n**Tools you may need**\n\n- `f[:, None]` turns `(N,)` into a column `(N, 1)`.",
+      "starterCode": "import numpy as np\n\ndef add_column(X, f):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5]])\nr = add_column(X, np.array([1, 0]))\nassert r.shape == (2, 4), f'got shape {r.shape}'\nassert np.allclose(r[:, -1], [1, 0]) and np.allclose(r[:, :3], X)\n",
+      "hints": [
+        "This time you join along axis 1.",
+        "`f` must become a column: shape `(N, 1)`.",
+        "`np.concatenate([X, f[:, None]], axis=1)`."
+      ],
+      "solution": "```python\ndef add_column(X, f):\n    return np.concatenate([X, f[:, None]], axis=1)\n```\n\n**Walkthrough:** `(N, d)` and `(N, 1)` agree on axis 0, so joining along axis 1 gives `(N, d + 1)`.\n\n**Common mistake:** `f[None, :]` makes a row `(1, N)`, which only fits along axis 0."
+    },
+    {
+      "id": "ax-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** models take one array, not a list. Write `make_batch(images)` that packs a list of same-shape images into one batch array.\n\n**Inputs**\n\n- `images`: a Python list of `B` NumPy arrays, each of shape `(H, W)`.\n\n**Returns** a NumPy array of shape `(B, H, W)`; `out[k]` is `images[k]`.\n\n**Example**\n\n```python\nimages = [np.zeros((2, 2)), np.ones((2, 2))]\nmake_batch(images)\n# returns np.array([[[0., 0.], [0., 0.]], [[1., 1.], [1., 1.]]])\n```\n\n**Tools you may need**\n\n- `np.stack(list)` adds a new axis 0 that counts the items. Demo: stacking two `(2, 2)` arrays gives `(2, 2, 2)`.",
+      "starterCode": "import numpy as np\n\ndef make_batch(images):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nimgs = [np.full((4, 4), k) for k in range(3)]\nb = make_batch(imgs)\nassert b.shape == (3, 4, 4), f'got shape {b.shape}'\nassert (b[2] == 2).all()\n",
+      "hints": [
+        "You need a new leading axis for the image number.",
+        "That's `stack`, not `concatenate`.",
+        "`np.stack(images)`."
+      ],
+      "solution": "```python\ndef make_batch(images):\n    return np.stack(images)\n```\n\n**Walkthrough:** `stack` creates the batch axis; each image keeps its own `(H, W)`.\n\n**Common mistake:** `np.concatenate(images)` glues the images top to bottom into one tall `(B*H, W)` image."
+    },
+    {
+      "id": "ax-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** some image libraries store pixels with colour last, `(H, W, C)`; many models want colour first. Write `to_colour_first(img)` converting one image from `(H, W, C)` to `(C, H, W)`.\n\n**Inputs**\n\n- `img`: a NumPy array of shape `(H, W, C)`: height, width, colour channels.\n\n**Returns** a NumPy array of shape `(C, H, W)` with `out[c, i, j] == img[i, j, c]`.\n\n**Example**\n\n```python\nimg = np.zeros((4, 5, 3))\nto_colour_first(img).shape\n# returns (3, 4, 5)\n```\n\n**Tools you may need**\n\n- `a.transpose(p)`: new axis `k` is old axis `p[k]`. Demo: `np.zeros((2, 3, 4)).transpose(2, 0, 1).shape` is `(4, 2, 3)`.",
+      "starterCode": "import numpy as np\n\ndef to_colour_first(img):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nimg = np.arange(4 * 5 * 3).reshape(4, 5, 3)\nr = to_colour_first(img)\nassert r.shape == (3, 4, 5), f'got shape {r.shape}'\nassert r[2, 1, 4] == img[1, 4, 2]\n",
+      "hints": [
+        "Which old axis should become new axis 0?",
+        "Old axis 2 (colour) goes first, then old 0 and old 1.",
+        "`img.transpose(2, 0, 1)`."
+      ],
+      "solution": "```python\ndef to_colour_first(img):\n    return img.transpose(2, 0, 1)\n```\n\n**Walkthrough:** list the new order by old axis number: colour (2), height (0), width (1).\n\n**Common mistake:** `img.reshape(C, H, W)` has the right shape but regroups pixels in reading order, mixing colours and positions."
+    },
+    {
+      "id": "ax-d5",
+      "kind": "code",
+      "prompt": "**What it's for:** the \"bias trick\": appending a column of ones lets a model treat its bias as just another weight. Write `add_ones(X)`.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)`.\n\n**Returns** a 2-D NumPy array of shape `(N, d + 1)`: `X` with a last column of 1s.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0]])\nadd_ones(X)\n# returns np.array([[50., 2., 3., 1.]])\n```\n\n**Tools you may need**\n\n- `np.ones((N, 1))` is a column of `N` ones.",
+      "starterCode": "import numpy as np\n\ndef add_ones(X):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5]])\nr = add_ones(X)\nassert r.shape == (2, 4), f'got shape {r.shape}'\nassert np.allclose(r[:, -1], 1) and np.allclose(r[:, :3], X)\nw = np.array([20, 100, -50, 200])\nassert np.allclose((r * w).sum(axis=1), [1250, 2025])\n",
+      "hints": [
+        "Make a column of ones with as many rows as `X`.",
+        "`np.ones((N, 1))` where `N = X.shape[0]`.",
+        "Concatenate along axis 1."
+      ],
+      "solution": "```python\ndef add_ones(X):\n    ones = np.ones((X.shape[0], 1))\n    return np.concatenate([X, ones], axis=1)\n```\n\n**Walkthrough:** with the ones column, `w = [20, 100, -50, 200]` gives `20·50 + 100·2 − 50·3 + 200·1 = 1250`: the bias rides along as the last weight. The test checks exactly that.\n\n**Common mistake:** `np.ones(N)` is 1-D and won't concatenate with a 2-D array."
+    },
+    {
+      "id": "ax-d6",
+      "kind": "code",
+      "prompt": "**What it's for:** the worked example as a function: split an axis into groups, then bring the group axis to the front. (Stage 9's attention heads are this move.) Write `halves_first(batch)`.\n\n**Inputs**\n\n- `batch`: a NumPy array of shape `(B, H, W)` with `H` even: `B` images.\n\n**Returns** a NumPy array of shape `(2, B, H // 2, W)`: `out[0, k]` is the top half of image `k` (rows `0` to `H//2 - 1`), `out[1, k]` its bottom half.\n\n**Example**\n\n```python\nbatch = np.arange(8).reshape(1, 4, 2)   # one 4x2 image\nhalves_first(batch)\n# returns np.array([[[[0, 1], [2, 3]]], [[[4, 5], [6, 7]]]])\n```\n\n**Tools you may need**\n\n- `B, H, W = batch.shape` unpacks the shape.\n- `H // 2` is whole-number division.",
+      "starterCode": "import numpy as np\n\ndef halves_first(batch):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nb = np.arange(2 * 4 * 3).reshape(2, 4, 3)\nr = halves_first(b)\nassert r.shape == (2, 2, 2, 3), f'got shape {r.shape}'\nassert np.array_equal(r[0, 1], b[1, :2]), 'r[0, 1] should be the top half of image 1'\nassert np.array_equal(r[1, 0], b[0, 2:]), 'r[1, 0] should be the bottom half of image 0'\n",
+      "hints": [
+        "Step 1: split the height axis into (2 halves, `H // 2` rows): `(B, 2, H // 2, W)`.",
+        "Step 2: move the halves axis (now axis 1) to the front.",
+        "`.transpose(1, 0, 2, 3)`."
+      ],
+      "solution": "```python\ndef halves_first(batch):\n    B, H, W = batch.shape\n    return batch.reshape(B, 2, H // 2, W).transpose(1, 0, 2, 3)\n```\n\n**Walkthrough:** the reshape only regroups neighbouring rows (safe); the transpose is what moves the halves axis forward.\n\n**Common mistake:** `batch.reshape(2, B, H // 2, W)` has the right shape but puts image 0's top *and* bottom half under \"half 0\"."
+    },
+    {
       "id": "ax-p5",
       "kind": "code",
-      "prompt": "Write `split_heads(x, H)` that splits each token's channels into `H` equal heads, as in the worked example.\n\n**Inputs**\n\n- `x`: a NumPy array of shape `(B, T, C)`: a batch of `B` sequences, each with `T` tokens, each token a vector of `C` channels.\n- `H`: a Python `int`, the number of heads. `C` divides evenly by `H`, and each head gets `D = C // H` channels.\n\n**Returns** a NumPy array of shape `(B, H, T, D)`, where `out[b, h, t]` equals `x[b, t, h*D : (h+1)*D]`: head `h` of token `t` holds that token's channels `h*D` to `h*D + D - 1`.\n\n**Example**\n\n```python\nx = np.array([[[0, 1, 2, 3],\n               [4, 5, 6, 7]]])   # B=1, T=2, C=4\nsplit_heads(x, 2)\n# returns np.array([[[[0, 1], [4, 5]], [[2, 3], [6, 7]]]])\n```\n\n**Tools you may need**\n\n- `B, T, C = x.shape` unpacks the shape into three numbers.",
+      "prompt": "**What it's for:** a preview of stage 9. A language model stores each word (\"token\") as a list of `C` numbers (\"channels\"); a batch of `B` sentences of `T` tokens has shape `(B, T, C)`. Attention splits each token's `C` numbers into `H` equal groups called **heads** and brings the head axis forward, the same move as `halves_first`. Write `split_heads(x, H)`.\n\n**Inputs**\n\n- `x`: a NumPy array of shape `(B, T, C)`: a batch of `B` sequences, each with `T` tokens, each token a vector of `C` channels.\n- `H`: a Python `int`, the number of heads. `C` divides evenly by `H`, and each head gets `D = C // H` channels.\n\n**Returns** a NumPy array of shape `(B, H, T, D)`, where `out[b, h, t]` equals `x[b, t, h*D : (h+1)*D]`: head `h` of token `t` holds that token's channels `h*D` to `h*D + D - 1`.\n\n**Example**\n\n```python\nx = np.array([[[0, 1, 2, 3],\n               [4, 5, 6, 7]]])   # B=1, T=2, C=4\nsplit_heads(x, 2)\n# returns np.array([[[[0, 1], [4, 5]], [[2, 3], [6, 7]]]])\n```\n\n**Tools you may need**\n\n- `B, T, C = x.shape` unpacks the shape into three numbers.",
       "starterCode": "import numpy as np\n\ndef split_heads(x, H):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nx = np.arange(2 * 5 * 12).reshape(2, 5, 12)\ny = split_heads(x, 3)\nassert y.shape == (2, 3, 5, 4), y.shape\nassert np.array_equal(y[1, 2, 3], x[1, 3, 8:12])\nassert np.array_equal(y[0, 0, :, 0], x[0, :, 0])\n",
       "hints": [
         "First reshape the last axis into `(H, D)`.",
         "Then swap the `T` and `H` axes."
       ],
-      "solution": "```python\ndef split_heads(x, H):\n    B, T, C = x.shape\n    return x.reshape(B, T, H, C // H).transpose(0, 2, 1, 3)\n```"
+      "solution": "```python\ndef split_heads(x, H):\n    B, T, C = x.shape\n    return x.reshape(B, T, H, C // H).transpose(0, 2, 1, 3)\n```\n\n**Walkthrough:** `reshape(B, T, H, D)` splits each token's channels into neighbouring groups (safe), then `transpose(0, 2, 1, 3)` swaps `T` and `H`.\n\n**Common mistake:** `x.reshape(B, H, T, D)` directly: right shape, but it groups consecutive *tokens* into fake heads."
     },
     {
       "id": "ax-p6",
       "kind": "code",
-      "prompt": "Write `merge_heads(y)`, the inverse of `split_heads`: from shape `(B, H, T, D)` back to `(B, T, H * D)`.\n\n**Inputs**\n\n- `y`: a NumPy array of shape `(B, H, T, D)`, laid out exactly like the output of `split_heads`.\n\n**Returns** a NumPy array of shape `(B, T, H * D)`: each token's `H` heads placed side by side, so `out[b, t, h*D : (h+1)*D]` equals `y[b, h, t]`.\n\n**Example**\n\n```python\ny = np.array([[[[0, 1], [4, 5]],\n               [[2, 3], [6, 7]]]])   # B=1, H=2, T=2, D=2\nmerge_heads(y)\n# returns np.array([[[0, 1, 2, 3], [4, 5, 6, 7]]])\n```",
+      "prompt": "**What it's for:** after attention, the heads are glued back together. Write `merge_heads(y)`, the inverse of `split_heads`: from shape `(B, H, T, D)` back to `(B, T, H * D)`.\n\n**Inputs**\n\n- `y`: a NumPy array of shape `(B, H, T, D)`, laid out exactly like the output of `split_heads`.\n\n**Returns** a NumPy array of shape `(B, T, H * D)`: each token's `H` heads placed side by side, so `out[b, t, h*D : (h+1)*D]` equals `y[b, h, t]`.\n\n**Example**\n\n```python\ny = np.array([[[[0, 1], [4, 5]],\n               [[2, 3], [6, 7]]]])   # B=1, H=2, T=2, D=2\nmerge_heads(y)\n# returns np.array([[[0, 1, 2, 3], [4, 5, 6, 7]]])\n```",
       "starterCode": "import numpy as np\n\ndef merge_heads(y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nx = np.arange(2 * 5 * 12).reshape(2, 5, 12)\ny = x.reshape(2, 5, 3, 4).transpose(0, 2, 1, 3)\nz = merge_heads(y)\nassert z.shape == (2, 5, 12), z.shape\nassert np.array_equal(z, x)\n",
       "hints": [
