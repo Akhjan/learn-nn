@@ -32,9 +32,9 @@
       "number": 4,
       "track": "math",
       "title": "Probability & statistics",
-      "summary": "Random variables, expectation, common distributions, MLE.",
-      "anchorResource": "Harvard Stat 110",
-      "anchorURL": "https://projects.iq.harvard.edu/stat110"
+      "summary": "Chance, averages and spread, distributions, Bayes, maximum likelihood and cross-entropy.",
+      "anchorResource": "Harvard Stat 110; Seeing Theory",
+      "anchorURL": "https://stat110.hsites.harvard.edu/"
     },
     {
       "id": "s5",
@@ -354,6 +354,68 @@
         "calc-backprop"
       ],
       "lessonFile": "lesson-calc-autodiff"
+    },
+    {
+      "id": "prob-basics",
+      "stageID": "s4",
+      "title": "Probability basics",
+      "summary": "Probability as counting; not, or, and, independence; simulation and random batches.",
+      "prerequisites": [
+        "py-np-indexing"
+      ],
+      "lessonFile": "lesson-prob-basics"
+    },
+    {
+      "id": "prob-expectation",
+      "stageID": "s4",
+      "title": "Expectation and variance",
+      "summary": "Weighted averages, spread, and why batch gradients are noisy.",
+      "prerequisites": [
+        "prob-basics"
+      ],
+      "lessonFile": "lesson-prob-expectation"
+    },
+    {
+      "id": "prob-distributions",
+      "stageID": "s4",
+      "title": "Bernoulli, categorical and Gaussian",
+      "summary": "The three shapes of chance behind sigmoid, softmax and random weights.",
+      "prerequisites": [
+        "prob-expectation"
+      ],
+      "lessonFile": "lesson-prob-distributions"
+    },
+    {
+      "id": "prob-bayes",
+      "stageID": "s4",
+      "title": "Conditional probability and Bayes",
+      "summary": "Update beliefs from evidence; a tiny naive Bayes classifier.",
+      "prerequisites": [
+        "prob-basics"
+      ],
+      "lessonFile": "lesson-prob-bayes"
+    },
+    {
+      "id": "prob-mle",
+      "stageID": "s4",
+      "title": "Maximum likelihood",
+      "summary": "Where losses come from: squared error and binary cross-entropy; logistic regression.",
+      "prerequisites": [
+        "prob-distributions",
+        "calc-gradients"
+      ],
+      "lessonFile": "lesson-prob-mle"
+    },
+    {
+      "id": "prob-crossentropy",
+      "stageID": "s4",
+      "title": "Softmax and cross-entropy",
+      "summary": "The classifier's output layer, its loss and its p − y gradient.",
+      "prerequisites": [
+        "prob-mle",
+        "prob-bayes"
+      ],
+      "lessonFile": "lesson-prob-crossentropy"
     }
   ]
 }

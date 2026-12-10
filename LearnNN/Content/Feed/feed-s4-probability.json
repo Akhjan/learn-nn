@@ -1,0 +1,234 @@
+{
+  "cards": [
+    {
+      "id": "c4-pb-fraction",
+      "kind": "tidbit",
+      "topicID": "prob-basics",
+      "stageID": "s4",
+      "title": "Probability is a fraction of possibilities",
+      "body": "Pick one of the 5 apartments at random: rent over 1500 has chance 2/5 = 0.4; under 2 km also 0.4; both only 1/5. Since 0.4 × 0.4 = 0.16 ≠ 0.2, being central and being pricey are linked: not independent.",
+      "formula": "P(A or B) = P(A) + P(B) − P(A and B)"
+    },
+    {
+      "id": "c4-pb-q-mask",
+      "kind": "quiz",
+      "topicID": "prob-basics",
+      "stageID": "s4",
+      "title": "What does this print?",
+      "code": "X = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5],\n              [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\n((y > 1500) | (X[:, 2] < 2)).mean()",
+      "options": [
+        "0.6",
+        "0.4",
+        "0.2",
+        "0.8"
+      ],
+      "answer": 0,
+      "explanation": "`|` means 'or': apartments 1, 2 and 3 qualify, 3 of 5 = **0.6** = 0.4 + 0.4 − 0.2."
+    },
+    {
+      "id": "c4-pb-batch",
+      "kind": "tidbit",
+      "topicID": "prob-basics",
+      "stageID": "s4",
+      "title": "Mini-batches are random draws",
+      "body": "`rng.choice(N, size=32, replace=False)` picks 32 different rows, each with the same chance. Shuffling the data and drawing batches like this is why two training runs never follow exactly the same path."
+    },
+    {
+      "id": "c4-pb-q-atleast",
+      "kind": "quiz",
+      "topicID": "prob-basics",
+      "stageID": "s4",
+      "title": "Each batch contains a given apartment with chance 0.2. Chance it appears in at least one of 3 batches?",
+      "options": [
+        "0.488",
+        "0.6",
+        "0.008",
+        "0.512"
+      ],
+      "answer": 0,
+      "explanation": "'At least once' is 'not never': 1 − 0.8³ = 1 − 0.512 = **0.488**. Adding 0.2 three times would overcount."
+    },
+    {
+      "id": "c4-ex-mean",
+      "kind": "tidbit",
+      "topicID": "prob-expectation",
+      "stageID": "s4",
+      "title": "Expected value is a weighted average",
+      "body": "Cheap (1000) with chance 0.3, mid (1600) with 0.5, pricey (2400) with 0.2: expected rent 300 + 800 + 480 = **1580**. For a random one of our 5 apartments it's just the mean, 1600.",
+      "formula": "E[R] = Σ pᵢ rᵢ"
+    },
+    {
+      "id": "c4-ex-q-var",
+      "kind": "quiz",
+      "topicID": "prob-expectation",
+      "stageID": "s4",
+      "title": "What does this print?",
+      "code": "y = np.array([1200, 1900, 1100, 2300, 1500.])\ny.var()",
+      "options": [
+        "200000.0",
+        "447.2",
+        "1600.0",
+        "40000.0"
+      ],
+      "answer": 0,
+      "explanation": "Misses from 1600 are −400, 300, −500, 700, −100; their squares average to **200000**. Its square root, about 447, is the standard deviation."
+    },
+    {
+      "id": "c4-ex-sqrt",
+      "kind": "tidbit",
+      "topicID": "prob-expectation",
+      "stageID": "s4",
+      "title": "Batch noise shrinks like 1/√k",
+      "body": "A batch gradient is an average of k per-example gradients: right on average, but noisy. Its spread is σ/√k, so 4× the batch only halves the noise. That's the speed-versus-noise trade-off of mini-batch training.",
+      "formula": "spread of the mean = σ / √k"
+    },
+    {
+      "id": "c4-ex-q-best",
+      "kind": "quiz",
+      "topicID": "prob-expectation",
+      "stageID": "s4",
+      "title": "Best single guess for all 5 rents under squared error?",
+      "options": [
+        "1600 (the mean)",
+        "1500 (the median)",
+        "1100 (the minimum)",
+        "1700 (the middle of the range)"
+      ],
+      "answer": 0,
+      "explanation": "Mean squared error of a constant c is variance + (mean − c)², smallest at c = mean = **1600**. Under absolute error the median would win."
+    },
+    {
+      "id": "c4-ds-three",
+      "kind": "tidbit",
+      "topicID": "prob-distributions",
+      "stageID": "s4",
+      "title": "Three shapes of chance",
+      "body": "Yes/no (pricey?) is **Bernoulli**, a sigmoid output. One of several options (price band) is **categorical**, a softmax output. A wobble around a value (misses of a rent model, about ±85) is **Gaussian**."
+    },
+    {
+      "id": "c4-ds-q-68",
+      "kind": "quiz",
+      "topicID": "prob-distributions",
+      "stageID": "s4",
+      "title": "Roughly what fraction of Gaussian draws land within 1σ of the mean?",
+      "options": [
+        "68%",
+        "50%",
+        "95%",
+        "99.7%"
+      ],
+      "answer": 0,
+      "explanation": "About **68%** within 1σ, 95% within 2σ, 99.7% within 3σ. Our rent model's misses (σ ≈ 85) are mostly within ±85."
+    },
+    {
+      "id": "c4-ds-init",
+      "kind": "tidbit",
+      "topicID": "prob-distributions",
+      "stageID": "s4",
+      "title": "Random weights, carefully spread",
+      "body": "A layer with 500 inputs starts its weights as Gaussian draws with σ = √(2/500) ≈ 0.063 (He initialisation). Each neuron sums 500 random products; the 1/√500 keeps that sum from blowing up, and the 2 makes up for ReLU silencing half the outputs."
+    },
+    {
+      "id": "c4-by-shrink",
+      "kind": "tidbit",
+      "topicID": "prob-bayes",
+      "stageID": "s4",
+      "title": "Conditioning shrinks the world",
+      "body": "100 listings: 40 pricey (30 with balconies), 60 not (15 with balconies). Among the 45 balcony listings, 30 are pricey: P(pricey | balcony) = **0.67**, up from 0.40. Learning something = keep only the matching cases and count again.",
+      "formula": "P(A | B) = P(B | A) P(A) / P(B)"
+    },
+    {
+      "id": "c4-by-q-scam",
+      "kind": "quiz",
+      "topicID": "prob-bayes",
+      "stageID": "s4",
+      "title": "1% of listings are scams. A filter flags 90% of scams and 5% of honest ones. A flagged listing is a scam with chance about…",
+      "options": [
+        "15%",
+        "90%",
+        "50%",
+        "95%"
+      ],
+      "answer": 0,
+      "explanation": "Per 10,000: 90 flagged scams versus 495 flagged honest listings. 90 / 585 ≈ **15%**. The rare prior dominates; P(scam | flag) ≠ P(flag | scam)."
+    },
+    {
+      "id": "c4-by-softmax",
+      "kind": "tidbit",
+      "topicID": "prob-bayes",
+      "stageID": "s4",
+      "title": "Softmax is Bayes' normalising step",
+      "body": "Bayes multiplies prior by likelihood for each option, then divides by the total. In logs, multiplying becomes adding scores; exponentiating and dividing by the total is exactly softmax."
+    },
+    {
+      "id": "c4-ml-coin",
+      "kind": "tidbit",
+      "topicID": "prob-mle",
+      "stageID": "s4",
+      "title": "Maximum likelihood: make the data most likely",
+      "body": "2 of 5 apartments are pricey. Under a 'pricey with chance p' model, the data's chance is p²(1−p)³: 0.0205 at p = 0.2, **0.0346** at 0.4, 0.0313 at 0.5. The best p is the observed fraction, 0.4."
+    },
+    {
+      "id": "c4-ml-q-mse",
+      "kind": "quiz",
+      "topicID": "prob-mle",
+      "stageID": "s4",
+      "title": "Squared error is the maximum-likelihood loss when the misses are…",
+      "options": [
+        "Gaussian",
+        "Bernoulli",
+        "uniform",
+        "categorical"
+      ],
+      "answer": 0,
+      "explanation": "Gaussian NLL = constant + Σ miss² / 2σ². Minimising it over the weights is least squares. Bernoulli outcomes give cross-entropy instead."
+    },
+    {
+      "id": "c4-ml-q-bce",
+      "kind": "quiz",
+      "topicID": "prob-mle",
+      "stageID": "s4",
+      "title": "What does this print (rounded)?",
+      "code": "p, t = 0.9, 0\nround(-(t * np.log(p) + (1 - t) * np.log(1 - p)), 3)",
+      "options": [
+        "2.303",
+        "0.105",
+        "0.9",
+        "0.1"
+      ],
+      "answer": 0,
+      "explanation": "The truth was 'no' (t = 0), so the loss is −ln(1 − 0.9) = −ln 0.1 ≈ **2.303**. A confident wrong answer is expensive."
+    },
+    {
+      "id": "c4-ce-loss",
+      "kind": "tidbit",
+      "topicID": "prob-crossentropy",
+      "stageID": "s4",
+      "title": "Cross-entropy: −log of the truth's probability",
+      "body": "Scores (1, 2, 0.5) for (cheap, mid, pricey) give softmax ≈ (0.23, 0.63, 0.14). True band mid: loss −ln 0.63 ≈ **0.46**. True band pricey: −ln 0.14 ≈ 1.96. Perfect: 0."
+    },
+    {
+      "id": "c4-ce-q-grad",
+      "kind": "quiz",
+      "topicID": "prob-crossentropy",
+      "stageID": "s4",
+      "title": "Probabilities (0.23, 0.63, 0.14), true band mid. Gradient with respect to the scores?",
+      "options": [
+        "(0.23, −0.37, 0.14)",
+        "(0.23, 0.63, 0.14)",
+        "(0, −1, 0)",
+        "(−0.23, 0.37, −0.14)"
+      ],
+      "answer": 0,
+      "explanation": "p − one-hot = (0.23, 0.63 − 1, 0.14). Raise the true score, lower the others, in proportion to the error. Every classifier's backward pass starts here."
+    },
+    {
+      "id": "c4-ce-lm",
+      "kind": "tidbit",
+      "topicID": "prob-crossentropy",
+      "stageID": "s4",
+      "title": "Language models use the same loss",
+      "body": "Preview of stage 10: a language model scores every word in its vocabulary (about 50,000 options) for the next position, applies softmax, and pays −log of the probability it gave the real next word. Same three lines, a much bigger k."
+    }
+  ]
+}

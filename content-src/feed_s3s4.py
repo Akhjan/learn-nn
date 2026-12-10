@@ -96,7 +96,60 @@ Q("c3-ad-q-twice", "calc-autodiff", s3, "b = a * a with a = 3. After b.backward(
   "Both parents of the product are a, and each receives 3 × 1. With `+=` they add to **6** = 2a. With `=` you'd wrongly get 3, which is why engines accumulate.")
 
 # ---------------- stage 4: probability (filled in below)
-exec(open(pathlib.Path(__file__).with_name("feed_s4_cards.py")).read()) if pathlib.Path(__file__).with_name("feed_s4_cards.py").exists() else None
+T("c4-pb-fraction", "prob-basics", s4, "Probability is a fraction of possibilities",
+  "Pick one of the 5 apartments at random: rent over 1500 has chance 2/5 = 0.4; under 2 km also 0.4; both only 1/5. Since 0.4 × 0.4 = 0.16 ≠ 0.2, being central and being pricey are linked: not independent.",
+  formula="P(A or B) = P(A) + P(B) − P(A and B)")
+Q("c4-pb-q-mask", "prob-basics", s4, "What does this print?", ["0.6", "0.4", "0.2", "0.8"], 0,
+  "`|` means 'or': apartments 1, 2 and 3 qualify, 3 of 5 = **0.6** = 0.4 + 0.4 − 0.2.",
+  code=X + "\n" + Y + "\n((y > 1500) | (X[:, 2] < 2)).mean()", check=(X + "\n" + Y, "((y > 1500) | (X[:, 2] < 2)).mean()"))
+T("c4-pb-batch", "prob-basics", s4, "Mini-batches are random draws",
+  "`rng.choice(N, size=32, replace=False)` picks 32 different rows, each with the same chance. Shuffling the data and drawing batches like this is why two training runs never follow exactly the same path.")
+Q("c4-pb-q-atleast", "prob-basics", s4, "Each batch contains a given apartment with chance 0.2. Chance it appears in at least one of 3 batches?",
+  ["0.488", "0.6", "0.008", "0.512"], 0,
+  "'At least once' is 'not never': 1 − 0.8³ = 1 − 0.512 = **0.488**. Adding 0.2 three times would overcount.")
+T("c4-ex-mean", "prob-expectation", s4, "Expected value is a weighted average",
+  "Cheap (1000) with chance 0.3, mid (1600) with 0.5, pricey (2400) with 0.2: expected rent 300 + 800 + 480 = **1580**. For a random one of our 5 apartments it's just the mean, 1600.",
+  formula="E[R] = Σ pᵢ rᵢ")
+Q("c4-ex-q-var", "prob-expectation", s4, "What does this print?", ["200000.0", "447.2", "1600.0", "40000.0"], 0,
+  "Misses from 1600 are −400, 300, −500, 700, −100; their squares average to **200000**. Its square root, about 447, is the standard deviation.",
+  code=Y + "\ny.var()", check=(Y, "y.var()"))
+T("c4-ex-sqrt", "prob-expectation", s4, "Batch noise shrinks like 1/√k",
+  "A batch gradient is an average of k per-example gradients: right on average, but noisy. Its spread is σ/√k, so 4× the batch only halves the noise. That's the speed-versus-noise trade-off of mini-batch training.",
+  formula="spread of the mean = σ / √k")
+Q("c4-ex-q-best", "prob-expectation", s4, "Best single guess for all 5 rents under squared error?",
+  ["1600 (the mean)", "1500 (the median)", "1100 (the minimum)", "1700 (the middle of the range)"], 0,
+  "Mean squared error of a constant c is variance + (mean − c)², smallest at c = mean = **1600**. Under absolute error the median would win.")
+T("c4-ds-three", "prob-distributions", s4, "Three shapes of chance",
+  "Yes/no (pricey?) is **Bernoulli**, a sigmoid output. One of several options (price band) is **categorical**, a softmax output. A wobble around a value (misses of a rent model, about ±85) is **Gaussian**.")
+Q("c4-ds-q-68", "prob-distributions", s4, "Roughly what fraction of Gaussian draws land within 1σ of the mean?",
+  ["68%", "50%", "95%", "99.7%"], 0,
+  "About **68%** within 1σ, 95% within 2σ, 99.7% within 3σ. Our rent model's misses (σ ≈ 85) are mostly within ±85.")
+T("c4-ds-init", "prob-distributions", s4, "Random weights, carefully spread",
+  "A layer with 500 inputs starts its weights as Gaussian draws with σ = √(2/500) ≈ 0.063 (He initialisation). Each neuron sums 500 random products; the 1/√500 keeps that sum from blowing up, and the 2 makes up for ReLU silencing half the outputs.")
+T("c4-by-shrink", "prob-bayes", s4, "Conditioning shrinks the world",
+  "100 listings: 40 pricey (30 with balconies), 60 not (15 with balconies). Among the 45 balcony listings, 30 are pricey: P(pricey | balcony) = **0.67**, up from 0.40. Learning something = keep only the matching cases and count again.",
+  formula="P(A | B) = P(B | A) P(A) / P(B)")
+Q("c4-by-q-scam", "prob-bayes", s4, "1% of listings are scams. A filter flags 90% of scams and 5% of honest ones. A flagged listing is a scam with chance about…",
+  ["15%", "90%", "50%", "95%"], 0,
+  "Per 10,000: 90 flagged scams versus 495 flagged honest listings. 90 / 585 ≈ **15%**. The rare prior dominates; P(scam | flag) ≠ P(flag | scam).")
+T("c4-by-softmax", "prob-bayes", s4, "Softmax is Bayes' normalising step",
+  "Bayes multiplies prior by likelihood for each option, then divides by the total. In logs, multiplying becomes adding scores; exponentiating and dividing by the total is exactly softmax.")
+T("c4-ml-coin", "prob-mle", s4, "Maximum likelihood: make the data most likely",
+  "2 of 5 apartments are pricey. Under a 'pricey with chance p' model, the data's chance is p²(1−p)³: 0.0205 at p = 0.2, **0.0346** at 0.4, 0.0313 at 0.5. The best p is the observed fraction, 0.4.")
+Q("c4-ml-q-mse", "prob-mle", s4, "Squared error is the maximum-likelihood loss when the misses are…",
+  ["Gaussian", "Bernoulli", "uniform", "categorical"], 0,
+  "Gaussian NLL = constant + Σ miss² / 2σ². Minimising it over the weights is least squares. Bernoulli outcomes give cross-entropy instead.")
+Q("c4-ml-q-bce", "prob-mle", s4, "What does this print (rounded)?", ["2.303", "0.105", "0.9", "0.1"], 0,
+  "The truth was 'no' (t = 0), so the loss is −ln(1 − 0.9) = −ln 0.1 ≈ **2.303**. A confident wrong answer is expensive.",
+  code="p, t = 0.9, 0\nround(-(t * np.log(p) + (1 - t) * np.log(1 - p)), 3)",
+  check=("p, t = 0.9, 0", "round(-(t * np.log(p) + (1 - t) * np.log(1 - p)), 3)"))
+T("c4-ce-loss", "prob-crossentropy", s4, "Cross-entropy: −log of the truth's probability",
+  "Scores (1, 2, 0.5) for (cheap, mid, pricey) give softmax ≈ (0.23, 0.63, 0.14). True band mid: loss −ln 0.63 ≈ **0.46**. True band pricey: −ln 0.14 ≈ 1.96. Perfect: 0.")
+Q("c4-ce-q-grad", "prob-crossentropy", s4, "Probabilities (0.23, 0.63, 0.14), true band mid. Gradient with respect to the scores?",
+  ["(0.23, −0.37, 0.14)", "(0.23, 0.63, 0.14)", "(0, −1, 0)", "(−0.23, 0.37, −0.14)"], 0,
+  "p − one-hot = (0.23, 0.63 − 1, 0.14). Raise the true score, lower the others, in proportion to the error. Every classifier's backward pass starts here.")
+T("c4-ce-lm", "prob-crossentropy", s4, "Language models use the same loss",
+  "Preview of stage 10: a language model scores every word in its vocabulary (about 50,000 options) for the next position, applies softmax, and pays −log of the probability it gave the real next word. Same three lines, a much bigger k.")
 
 names = {"s3": "feed-s3-calculus.json", "s4": "feed-s4-probability.json"}
 ids = set()

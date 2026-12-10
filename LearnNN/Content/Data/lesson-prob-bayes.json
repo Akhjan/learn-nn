@@ -1,0 +1,345 @@
+{
+  "topicID": "prob-bayes",
+  "masteryStreak": 8,
+  "resources": [
+    {
+      "title": "3Blue1Brown: Bayes theorem, the geometry of changing beliefs",
+      "url": "https://www.3blue1brown.com/lessons/bayes-theorem",
+      "kind": "watch",
+      "note": "Watch first: the 'count a population' picture this lesson uses."
+    },
+    {
+      "title": "Seeing Theory, chapter 5: Bayesian inference",
+      "url": "https://seeing-theory.brown.edu/bayesian-inference/index.html",
+      "kind": "watch",
+      "note": "Go deeper: interactive."
+    },
+    {
+      "title": "Harvard Stat 110, lectures 4–6: conditional probability",
+      "url": "https://stat110.hsites.harvard.edu/youtube",
+      "kind": "watch",
+      "note": "Go deeper."
+    },
+    {
+      "title": "Mathematics for Machine Learning, ch. 6.3: Sum rule, product rule and Bayes' theorem",
+      "url": "https://mml-book.github.io/book/mml-book.pdf",
+      "kind": "read",
+      "note": "Optional, more formal."
+    }
+  ],
+  "intro": "### Why you need this\n\nA listing mentions a balcony. Does that make it more likely to be pricey, and by how much? Every classifier answers this kind of question: given what I see, how likely is each option? **Conditional probability** is probability after you've learned something; **Bayes' rule** turns \"how often do pricey flats have balconies?\" (easy to count) into \"how likely is a flat with a balcony to be pricey?\" (what you want).\n\n### The idea, with small numbers\n\nImagine 100 listings. 40 are pricey, 60 aren't. Of the pricey ones, 30 have a balcony; of the others, 15 do.\n\nNow look only at the listings **with** a balcony: there are $30 + 15 = 45$. Of those, 30 are pricey. So among balcony listings, the chance of pricey is $30/45 \\approx 0.67$, up from 0.40 before you knew. Learning something means **shrinking the world** to the cases that match it, then counting again.\n\nBayes' rule is that same count, written with fractions: start from the **prior** 0.4, multiply by how likely a balcony is if pricey (0.75), and divide by how likely a balcony is overall (0.45): $0.4 \\times 0.75 / 0.45 \\approx 0.67$.\n\n### Naming it\n\n| Symbol | Say it as | Means | In our example |\n|---|---|---|---|\n| $P(A \\mid B)$ | \"probability of A given B\" | chance of $A$ among only the cases where $B$ holds | $P(\\text{pricey} \\mid \\text{balcony}) = 30/45$ |\n| $P(A)$ | \"the prior\" | belief before seeing $B$ | $0.4$ |\n| $P(B \\mid A)$ | \"the likelihood\" | how expected $B$ is if $A$ is true | $30/40 = 0.75$ |\n| $P(B) = P(B \\mid A)P(A) + P(B \\mid \\text{not }A)P(\\text{not }A)$ | \"total probability\" | chance of $B$ overall | $0.3 + 0.15 = 0.45$ |\n| $P(A \\mid B) = \\frac{P(B \\mid A)\\,P(A)}{P(B)}$ | \"Bayes' rule\" | the \"posterior\": belief after seeing $B$ | $0.67$ |\n\n### In NumPy\n\n```python\nprior = np.array([0.6, 0.4])          # not pricey, pricey\nlike  = np.array([0.25, 0.75])        # P(balcony | each)\npost  = prior * like / (prior * like).sum()    # [0.333, 0.667]\n```\n\nWith several options, multiply prior by likelihood for each and divide by the total so they add to 1.\n\n### Where this shows up in a neural network\n\nA classifier's output *is* a posterior: $P(\\text{band} \\mid \\text{features})$. A regression model predicts a conditional average, $E[\\text{rent} \\mid \\text{features}]$. And \"multiply, then normalise so it sums to 1\" is exactly what softmax does to exponentiated scores.",
+  "workedExample": {
+    "title": "A rare event and a good test",
+    "problem": "1 in 100 listings is a scam. A filter flags 90% of scams but also 5% of honest listings. A listing is flagged. Probability it's a scam?",
+    "steps": [
+      "Out of 10,000 listings: 100 scams, 9,900 honest.",
+      "Flagged: $0.9 \\times 100 = 90$ scams and $0.05 \\times 9900 = 495$ honest ones. Total 585.",
+      "Among flagged listings, scams are $90/585 \\approx 0.154$.",
+      "Only about 15%, despite a '90% accurate' filter, because honest listings vastly outnumber scams. The prior matters."
+    ]
+  },
+  "fadedExample": {
+    "title": "From the apartment table",
+    "problem": "Pick one of the 5 apartments at random. Given it has 2 rooms, what's the chance its rent is under 1400?",
+    "steps": [
+      {
+        "text": "Apartments with 2 rooms: how many?",
+        "blank": {
+          "value": "2"
+        }
+      },
+      {
+        "text": "Of those (rents 1200 and 1500), how many are under 1400?",
+        "blank": {
+          "value": "1"
+        }
+      },
+      {
+        "text": "$P(\\text{rent} < 1400 \\mid 2 \\text{ rooms}) = $",
+        "blank": {
+          "value": "0.5",
+          "accepted": [
+            "1/2"
+          ]
+        }
+      },
+      {
+        "text": "Without the condition it was $2/5$ (1200 and 1100). Knowing the rooms changed the answer."
+      }
+    ]
+  },
+  "practice": [
+    {
+      "id": "by-p1",
+      "kind": "math",
+      "prompt": "In the 100 listings, what is $P(\\text{balcony} \\mid \\text{not pricey})$?",
+      "answer": {
+        "value": "0.25",
+        "accepted": [
+          "1/4"
+        ],
+        "tolerance": 1e-09
+      },
+      "hints": [
+        "15 of 60."
+      ],
+      "solution": "0.25."
+    },
+    {
+      "id": "by-p2",
+      "kind": "math",
+      "prompt": "Pick one of the 5 apartments at random. What is $P(\\text{rent} > 1500 \\mid \\text{km} < 2)$?",
+      "answer": {
+        "value": "0.5",
+        "accepted": [
+          "1/2"
+        ]
+      },
+      "hints": [
+        "Under 2 km: apartments 1 and 2."
+      ],
+      "solution": "Rents 1900 and 1100: one of two."
+    },
+    {
+      "id": "by-p3",
+      "kind": "math",
+      "prompt": "Prior 0.5, $P(B \\mid A) = 0.8$, $P(B \\mid \\text{not } A) = 0.2$. What is $P(A \\mid B)$?",
+      "answer": {
+        "value": "0.8",
+        "tolerance": 1e-09
+      },
+      "hints": [
+        "$0.4 / (0.4 + 0.1)$."
+      ],
+      "solution": "0.8."
+    },
+    {
+      "id": "by-p4",
+      "kind": "math",
+      "prompt": "Is $P(A \\mid B)$ the same as $P(B \\mid A)$ in general? Answer `yes` or `no`.",
+      "answer": {
+        "value": "no",
+        "accepted": [
+          "No"
+        ]
+      },
+      "hints": [
+        "Compare 0.67 and 0.75 in the balcony example."
+      ],
+      "solution": "No: 0.67 versus 0.75 above, and very different in the scam example."
+    },
+    {
+      "id": "by-d1",
+      "kind": "code",
+      "prompt": "**What it's for:** \"shrink the world, then count\". Write `cond_prob(a, b)`: $P(A \\mid B)$ from boolean arrays, the fraction of `b`'s True entries where `a` is also True.\n\n**Inputs**\n\n- `a`: 1-D boolean NumPy array `(N,)`: the event you ask about.\n- `b`: 1-D boolean NumPy array `(N,)`: what you know, with at least one True.\n\n**Returns** a number.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5],\n              [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\ncond_prob(y > 1500, X[:, 2] < 2)\n# returns 0.5\n```\n\n**Tools you may need**\n\n- Equivalently `a[b].mean()`: keep only the rows where `b` holds, then take the fraction.",
+      "starterCode": "import numpy as np\n\ndef cond_prob(a, b):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\nassert np.isclose(cond_prob(y > 1500, X[:, 2] < 2), 0.5)\nassert np.isclose(cond_prob(y < 1400, X[:, 1] == 2), 0.5)\nassert np.isclose(cond_prob(X[:, 2] < 2, y > 1500), 0.5)\n",
+      "hints": [
+        "Only the cases where `b` holds count.",
+        "Of those, how many have `a`: `(a & b).sum()`.",
+        "Divide by `b.sum()`."
+      ],
+      "solution": "```python\ndef cond_prob(a, b):\n    return (a & b).sum() / b.sum()\n```\n\n**Walkthrough:** two central apartments, one pricey: 0.5. Same as `(a & b).mean() / b.mean()`: $P(A \\text{ and } B)/P(B)$.\n\n**Common mistake:** dividing by `len(b)` gives $P(A \\text{ and } B)$, not the conditional."
+    },
+    {
+      "id": "by-d2",
+      "kind": "code",
+      "prompt": "**What it's for:** conditionals straight from a counts table. Write `row_given_col(counts)`: given a 2-D table of counts, return each column divided by its column total (so each column becomes $P(\\text{row} \\mid \\text{column})$).\n\n**Inputs**\n\n- `counts`: 2-D NumPy array `(r, c)` of counts, each column total above 0.\n\n**Returns** a 2-D NumPy array `(r, c)`.\n\n**Example**\n\n```python\nrow_given_col(np.array([[30., 15.], [10., 45.]]))\n# returns np.array([[0.75, 0.25], [0.25, 0.75]])\n```\n\n**Tools you may need**\n\n- `keepdims=True` keeps the summed axis with length 1 so the division broadcasts (stage 1).",
+      "starterCode": "import numpy as np\n\ndef row_given_col(counts):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nt = np.array([[30., 15.], [10., 45.]])     # rows: balcony yes/no; cols: pricey, not pricey\nassert np.allclose(row_given_col(t), [[0.75, 0.25], [0.25, 0.75]])\n",
+      "hints": [
+        "Column totals: `counts.sum(axis=0, keepdims=True)`.",
+        "Divide (broadcasting).",
+        "Each column now sums to 1."
+      ],
+      "solution": "```python\ndef row_given_col(counts):\n    return counts / counts.sum(axis=0, keepdims=True)\n```\n\n**Walkthrough:** column 'pricey' has 40 listings, 30 with balconies: 0.75.\n\n**Common mistake:** `axis=1` gives $P(\\text{column} \\mid \\text{row})$ instead."
+    },
+    {
+      "id": "by-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** Bayes' rule for a yes/no question. Write `posterior(prior, like, like_not)`: $P(A \\mid B)$ from $P(A)$, $P(B \\mid A)$ and $P(B \\mid \\text{not } A)$.\n\n**Inputs**\n\n- `prior`: $P(A)$.\n- `like`: $P(B \\mid A)$.\n- `like_not`: $P(B \\mid \\text{not } A)$.\n\n**Returns** a number: $P(A \\mid B)$.\n\n**Example**\n\n```python\nround(posterior(0.01, 0.9, 0.05), 3)\n# returns 0.154\n```",
+      "starterCode": "def posterior(prior, like, like_not):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "assert abs(posterior(0.4, 0.75, 0.25) - 2 / 3) < 1e-12\nassert abs(posterior(0.01, 0.9, 0.05) - 90 / 585) < 1e-12\n",
+      "hints": [
+        "Total probability of the evidence first.",
+        "`like * prior + like_not * (1 - prior)`.",
+        "Then `like * prior / evidence`."
+      ],
+      "solution": "```python\ndef posterior(prior, like, like_not):\n    evidence = like * prior + like_not * (1 - prior)\n    return like * prior / evidence\n```\n\n**Walkthrough:** scam example: $0.009 / (0.009 + 0.0495) = 0.154$.\n\n**Common mistake:** returning `like` (0.9), the classic confusion of $P(B \\mid A)$ with $P(A \\mid B)$."
+    },
+    {
+      "id": "by-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** Bayes with many options at once, the way a classifier thinks. Write `posterior_vec(prior, like)`: elementwise `prior * like`, divided by its total.\n\n**Inputs**\n\n- `prior`: `(k,)` NumPy array summing to 1: $P(\\text{option})$.\n- `like`: `(k,)` NumPy array: $P(\\text{evidence} \\mid \\text{option})$ for each option.\n\n**Returns** a `(k,)` NumPy array summing to 1.\n\n**Example**\n\n```python\nposterior_vec(np.array([0.6, 0.4]), np.array([0.25, 0.75]))\n# returns np.array([1/3, 2/3])\n```",
+      "starterCode": "import numpy as np\n\ndef posterior_vec(prior, like):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.allclose(posterior_vec(np.array([0.6, 0.4]), np.array([0.25, 0.75])), [1 / 3, 2 / 3])\np = posterior_vec(np.array([0.3, 0.5, 0.2]), np.array([0.1, 0.4, 0.9]))\nassert np.allclose(p, np.array([0.03, 0.2, 0.18]) / 0.41) and np.isclose(p.sum(), 1)\n",
+      "hints": [
+        "Multiply entry by entry.",
+        "Then normalise so it sums to 1.",
+        "`u = prior * like; u / u.sum()`."
+      ],
+      "solution": "```python\ndef posterior_vec(prior, like):\n    unnorm = prior * like\n    return unnorm / unnorm.sum()\n```\n\n**Walkthrough:** bands with priors (0.3, 0.5, 0.2) and balcony likelihoods (0.1, 0.4, 0.9): unnormalised (0.03, 0.2, 0.18), total 0.41 (the evidence), posterior (0.073, 0.488, 0.439). Pricey jumps from 0.2 to 0.44.\n\n**Common mistake:** skipping the division leaves numbers that don't add to 1."
+    },
+    {
+      "id": "by-d5",
+      "kind": "code",
+      "prompt": "**What it's for:** updating twice. Two clues that are independent within each option multiply in. Write `update_twice(prior, like1, like2)`: the posterior after both clues.\n\n**Inputs**\n\n- `prior`: `(k,)` NumPy array.\n- `like1`: `(k,)` NumPy array: first clue's likelihoods.\n- `like2`: `(k,)` NumPy array: second clue's likelihoods.\n\n**Returns** a `(k,)` NumPy array summing to 1.\n\n**Example**\n\n```python\nupdate_twice(np.array([0.5, 0.5]), np.array([0.2, 0.8]), np.array([0.2, 0.8]))\n# returns np.array([1/17, 16/17])\n```",
+      "starterCode": "import numpy as np\n\ndef update_twice(prior, like1, like2):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nprior = np.array([0.3, 0.5, 0.2]); bal = np.array([0.1, 0.4, 0.9]); lift = np.array([0.2, 0.5, 0.8])\np = update_twice(prior, bal, lift)\nu = prior * bal * lift\nassert np.allclose(p, u / u.sum())\nstep = prior * bal / (prior * bal).sum(); step = step * lift / (step * lift).sum()\nassert np.allclose(p, step)\n",
+      "hints": [
+        "Today's posterior is tomorrow's prior.",
+        "Normalising once at the end gives the same answer.",
+        "`u = prior * like1 * like2; u / u.sum()`."
+      ],
+      "solution": "```python\ndef update_twice(prior, like1, like2):\n    u = prior * like1 * like2\n    return u / u.sum()\n```\n\n**Walkthrough:** balcony then lift: pricey rises to about 0.66. The test confirms one update at a time gives the same answer.\n\n**Common mistake:** adding likelihoods instead of multiplying."
+    },
+    {
+      "id": "by-d6",
+      "kind": "code",
+      "prompt": "**What it's for:** many clues multiply into tiny numbers, so real code adds logs. Write `log_posterior(log_prior, log_likes)`: given log priors `(k,)` and log likelihoods of `m` clues `(m, k)`, return the posterior probabilities, computed stably.\n\n**Inputs**\n\n- `log_prior`: `(k,)` NumPy array of log probabilities.\n- `log_likes`: `(m, k)` NumPy array: row `j` is clue `j`'s log likelihood for each option.\n\n**Returns** a `(k,)` NumPy array summing to 1.\n\n**Example**\n\n```python\nlog_posterior(np.log(np.array([0.5, 0.5])), np.log(np.array([[0.2, 0.8]])))\n# returns np.array([0.2, 0.8])\n```",
+      "starterCode": "import numpy as np\n\ndef log_posterior(log_prior, log_likes):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nprior = np.array([0.3, 0.5, 0.2]); L = np.array([[0.1, 0.4, 0.9], [0.2, 0.5, 0.8]])\nu = prior * L.prod(axis=0)\nassert np.allclose(log_posterior(np.log(prior), np.log(L)), u / u.sum())\nbig = np.log(np.full((2000, 2), [0.5, 0.6]))\np = log_posterior(np.log([0.5, 0.5]), big)\nassert np.all(np.isfinite(p)) and np.isclose(p[1], 1)\n",
+      "hints": [
+        "Logs turn the product into a sum: `log_prior + log_likes.sum(axis=0)`.",
+        "Subtract the max before `np.exp` so nothing underflows to 0/0.",
+        "Exponentiate and normalise: that's softmax."
+      ],
+      "solution": "```python\ndef log_posterior(log_prior, log_likes):\n    s = log_prior + log_likes.sum(axis=0)\n    s = s - s.max()                 # stability (stage 1)\n    e = np.exp(s)\n    return e / e.sum()\n```\n\n**Walkthrough:** with 2000 clues, $0.5^{2000}$ underflows to 0 and the plain formula divides 0 by 0. In logs it's just a large negative number, and subtracting the max fixes the rest. This is softmax over log-scores.\n\n**Common mistake:** exponentiating before subtracting the max."
+    },
+    {
+      "id": "by-d7",
+      "kind": "code",
+      "prompt": "**What it's for:** a complete tiny classifier: naive Bayes. Each option `c` has a prior and, for each yes/no feature `j`, a chance `theta[c, j]` that the feature is yes. Write `naive_bayes(prior, theta, x)`: the posterior over options for one listing `x` (0/1 per feature), assuming features are independent within each option.\n\n**Inputs**\n\n- `prior`: `(k,)` NumPy array: chance of each option.\n- `theta`: `(k, f)` NumPy array: `theta[c, j]` = chance feature `j` is 1 given option `c`.\n- `x`: `(f,)` NumPy array of 0s and 1s: one listing's features.\n\n**Returns** a `(k,)` NumPy array summing to 1.\n\n**Example**\n\n```python\nprior = np.array([0.5, 0.5]); theta = np.array([[0.2], [0.8]])\nnaive_bayes(prior, theta, np.array([1]))\n# returns np.array([0.2, 0.8])\n```",
+      "starterCode": "import numpy as np\n\ndef naive_bayes(prior, theta, x):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nprior = np.array([0.3, 0.5, 0.2]); theta = np.array([[0.1, 0.2], [0.4, 0.5], [0.9, 0.8]])\np = naive_bayes(prior, theta, np.array([1, 1]))\nu = prior * np.array([0.02, 0.2, 0.72]); assert np.allclose(p, u / u.sum())\np0 = naive_bayes(prior, theta, np.array([0, 0]))\nu0 = prior * np.array([0.72, 0.3, 0.02]); assert np.allclose(p0, u0 / u0.sum())\n",
+      "hints": [
+        "Each feature's likelihood is Bernoulli: `theta ** x * (1 - theta) ** (1 - x)`, shape `(k, f)` by broadcasting.",
+        "Multiply across features: `.prod(axis=1)`.",
+        "Then prior times likelihood, normalised."
+      ],
+      "solution": "```python\ndef naive_bayes(prior, theta, x):\n    like = (theta ** x * (1 - theta) ** (1 - x)).prod(axis=1)   # (k,)\n    u = prior * like\n    return u / u.sum()\n```\n\n**Walkthrough:** the Bernoulli power trick from last lesson picks `theta` for yes-features and `1 - theta` for no-features. A listing with balcony and lift comes out about 66% pricey.\n\n**Common mistake:** using `theta` for every feature, even the ones that are 0."
+    },
+    {
+      "id": "by-d8",
+      "kind": "code",
+      "prompt": "**What it's for:** learning naive Bayes from data is just counting. Write `fit_nb(bands, F, k)` returning `(prior, theta)`: `prior[c]` is the fraction of rows in band `c`; `theta[c, j]` is the fraction of band-`c` rows with feature `j` equal to 1.\n\n**Inputs**\n\n- `bands`: 1-D int NumPy array `(N,)` with values `0..k-1`, each band present.\n- `F`: `(N, f)` NumPy array of 0s and 1s: features.\n- `k`: int: number of bands.\n\n**Returns** a tuple: `prior` `(k,)` and `theta` `(k, f)`.\n\n**Example**\n\n```python\nbands = np.array([0, 1, 1]); F = np.array([[1], [0], [1]])\nfit_nb(bands, F, 2)[1]\n# returns np.array([[1.], [0.5]])\n```",
+      "starterCode": "import numpy as np\n\ndef fit_nb(bands, F, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nbands = np.array([0, 1, 1, 2, 0, 1, 2, 1])\nF = np.array([[0, 0], [1, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 1], [0, 0]])\nprior, theta = fit_nb(bands, F, 3)\nassert np.allclose(prior, [0.25, 0.5, 0.25])\nassert np.allclose(theta, [[0, 0], [0.5, 0.5], [1, 1]])\n",
+      "hints": [
+        "Priors: band frequencies (`np.bincount`).",
+        "For each band `c`, keep its rows: `F[bands == c]`.",
+        "Their column means are `theta[c]`."
+      ],
+      "solution": "```python\ndef fit_nb(bands, F, k):\n    prior = np.bincount(bands, minlength=k) / len(bands)\n    theta = np.array([F[bands == c].mean(axis=0) for c in range(k)])\n    return prior, theta\n```\n\n**Walkthrough:** both pricey listings have both features, so `theta[2] = [1, 1]`.\n\n**Common mistake:** a probability of exactly 0 or 1 makes any listing that disagrees impossible. Real code adds a small count to every cell (\"smoothing\")."
+    },
+    {
+      "id": "by-d9",
+      "kind": "code",
+      "prompt": "**What it's for:** a regression model predicts a *conditional average*. Write `cond_mean(y, groups, g)`: the mean of `y` over the rows where `groups == g`.\n\n**Inputs**\n\n- `y`: `(N,)` NumPy array: values to average.\n- `groups`: `(N,)` NumPy array: a feature to condition on.\n- `g`: a value that appears in `groups`.\n\n**Returns** a number: $E[y \\mid \\text{group} = g]$ estimated from the data.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5],\n              [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\ncond_mean(y, X[:, 1], 2)\n# returns 1350.0\n```",
+      "starterCode": "import numpy as np\n\ndef cond_mean(y, groups, g):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\nassert np.isclose(cond_mean(y, X[:, 1], 2), 1350)\nassert np.isclose(cond_mean(y, X[:, 1], 4), 2300)\n",
+      "hints": [
+        "Shrink to the matching rows.",
+        "`y[groups == g]`.",
+        "Then `.mean()`."
+      ],
+      "solution": "```python\ndef cond_mean(y, groups, g):\n    return y[groups == g].mean()\n```\n\n**Walkthrough:** the two 2-room apartments rent for 1200 and 1500: average 1350, below the overall 1600. Minimising squared error makes a model predict exactly this conditional average.\n\n**Common mistake:** `y.mean()` ignores the condition."
+    },
+    {
+      "id": "by-p5",
+      "kind": "explanation",
+      "prompt": "Explain with the scam example why a flagged listing is still probably honest, even though the filter catches 90% of scams.",
+      "rubric": [
+        "Scams are rare: prior 1%",
+        "The filter also flags 5% of the many honest listings",
+        "Among flagged listings, honest ones (495) outnumber scams (90)",
+        "So P(scam | flagged) is only about 15%: P(A|B) differs from P(B|A)"
+      ],
+      "hints": [
+        "Count 10,000 listings."
+      ]
+    }
+  ],
+  "reviewPool": [
+    {
+      "id": "by-r1",
+      "kind": "math",
+      "prompt": "$P(A \\text{ and } B) = 0.12$, $P(B) = 0.3$. What is $P(A \\mid B)$?",
+      "answer": {
+        "value": "0.4",
+        "tolerance": 1e-09
+      },
+      "hints": [
+        "Divide."
+      ],
+      "solution": "0.4."
+    },
+    {
+      "id": "by-r2",
+      "kind": "math",
+      "prompt": "Prior 0.2, $P(B \\mid A) = 1$, $P(B \\mid \\text{not } A) = 0.2$. $P(A \\mid B)$?",
+      "answer": {
+        "value": "0.5555555556",
+        "accepted": [
+          "5/9"
+        ],
+        "tolerance": 1e-06
+      },
+      "hints": [
+        "$0.2/(0.2 + 0.16)$."
+      ],
+      "solution": "$0.2/0.36 = 5/9$."
+    },
+    {
+      "id": "by-r3",
+      "kind": "math",
+      "prompt": "Pick one of the 5 apartments at random. $P(\\text{2 rooms} \\mid \\text{rent} < 1400)$?",
+      "answer": {
+        "value": "0.5",
+        "accepted": [
+          "1/2"
+        ]
+      },
+      "hints": [
+        "Rents under 1400: 1200 (2 rooms) and 1100 (1 room)."
+      ],
+      "solution": "0.5."
+    },
+    {
+      "id": "by-r4",
+      "kind": "code",
+      "prompt": "**What it's for:** the denominator of Bayes' rule. Write `evidence(prior, like)`: $P(B) = \\sum_c P(B \\mid c) P(c)$.\n\n**Inputs**\n\n- `prior`: `(k,)` NumPy array.\n- `like`: `(k,)` NumPy array.\n\n**Returns** a number.\n\n**Example**\n\n```python\nevidence(np.array([0.6, 0.4]), np.array([0.25, 0.75]))\n# returns 0.45\n```",
+      "starterCode": "import numpy as np\n\ndef evidence(prior, like):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.isclose(evidence(np.array([0.6, 0.4]), np.array([0.25, 0.75])), 0.45)\n",
+      "hints": [
+        "Weighted sum.",
+        "Dot product.",
+        "`prior @ like`."
+      ],
+      "solution": "```python\ndef evidence(prior, like):\n    return prior @ like\n```\n\n**Walkthrough:** 45 balcony listings out of 100.\n\n**Common mistake:** `like.sum()` ignores the priors."
+    },
+    {
+      "id": "by-r5",
+      "kind": "explanation",
+      "prompt": "How is softmax like Bayes' rule?",
+      "rubric": [
+        "Bayes multiplies prior by likelihood for each option",
+        "Then divides by the total so the options sum to 1",
+        "In logs, multiplying becomes adding scores",
+        "Softmax exponentiates scores and divides by their total: the same normalising step"
+      ],
+      "hints": [
+        "Look at the `log_posterior` drill."
+      ]
+    }
+  ],
+  "selfExplanation": {
+    "prompt": "Explain conditional probability and Bayes' rule with the 100 listings and balconies, including why P(pricey | balcony) differs from P(balcony | pricey).",
+    "rubric": [
+      "Conditioning shrinks the world to listings with a balcony: 45 of them",
+      "30 of those are pricey, so P(pricey | balcony) = 2/3",
+      "Bayes: prior 0.4 × likelihood 0.75 / evidence 0.45",
+      "P(balcony | pricey) = 0.75 is a different question, counted over pricey listings"
+    ]
+  }
+}

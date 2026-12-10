@@ -1,0 +1,337 @@
+{
+  "topicID": "prob-mle",
+  "masteryStreak": 8,
+  "resources": [
+    {
+      "title": "StatQuest (Josh Starmer): Maximum likelihood, clearly explained",
+      "url": "https://www.youtube.com/watch?v=XepXtl9YKwc",
+      "kind": "watch",
+      "note": "Watch first: a short, friendly picture of 'slide the curve until the data is most likely'."
+    },
+    {
+      "title": "Andrew Ng, Machine Learning Specialization course 1, week 3: cost function for logistic regression",
+      "url": "https://www.coursera.org/learn/supervised-machine-learning-regression-and-classification",
+      "kind": "watch",
+      "note": "Go deeper: the yes/no loss this lesson derives, used for classification (free to audit)."
+    },
+    {
+      "title": "Stanford CS229 lecture notes, part 1: probabilistic interpretation of least squares",
+      "url": "https://cs229.stanford.edu/main_notes.pdf",
+      "kind": "read",
+      "note": "Go deeper: why squared error is what Gaussian noise implies."
+    },
+    {
+      "title": "Mathematics for Machine Learning, ch. 8.3: Parameter estimation (maximum likelihood)",
+      "url": "https://mml-book.github.io/book/mml-book.pdf",
+      "kind": "read",
+      "note": "Optional, more formal."
+    }
+  ],
+  "intro": "### Why you need this\n\nStage 3 trained with squared error, and stage 1 met a loss called cross-entropy. Where do losses come from? One idea produces both: **choose the parameters that make the data you actually saw as likely as possible.** That's **maximum likelihood**, and turning it into a loss to minimise is how almost every network's training goal is designed.\n\n### The idea, with small numbers\n\nTwo of the five apartments are pricey. Model \"pricey\" as a coin with unknown chance $p$. How likely is the data (no, yes, no, yes, no) for each $p$?\n\n| $p$ | chance of this exact data, $p^2(1-p)^3$ |\n|---|---|\n| 0.2 | 0.0205 |\n| 0.4 | **0.0346** |\n| 0.5 | 0.0313 |\n| 0.8 | 0.0051 |\n\nThe data is most likely when $p = 0.4$, the observed fraction. That's the maximum-likelihood estimate.\n\nTwo practical moves. Products of many small chances underflow, so take **logs**: the product becomes a sum, and the best $p$ doesn't change. And training *minimises*, so flip the sign: the **negative log-likelihood (NLL)**. For yes/no data its average is the **binary cross-entropy**.\n\nFor rents: if misses are Gaussian with spread $\\sigma$, the NLL is a constant plus (sum of squared misses)$/2\\sigma^2$. Minimising it over the weights **is** least squares. Squared error is maximum likelihood with Gaussian noise.\n\n### Naming it\n\n| Symbol | Say it as | Means | In our example |\n|---|---|---|---|\n| $\\theta$ | \"theta\" | the parameters being chosen | $p$, or the weights |\n| $L(\\theta) = \\prod_n P(\\text{data}_n \\mid \\theta)$ | \"the likelihood\" | chance of all the data, as a function of $\\theta$ | $p^2(1-p)^3$ |\n| $\\ell(\\theta) = \\sum_n \\log P(\\text{data}_n \\mid \\theta)$ | \"log-likelihood\" | same peak, sums instead of products | |\n| $\\hat\\theta = \\arg\\max_\\theta \\ell(\\theta)$ | \"theta hat, the MLE\" | the best parameters | $\\hat p = 0.4$ |\n| $-\\frac{1}{N}\\sum_n [y_n \\log p_n + (1-y_n)\\log(1-p_n)]$ | \"binary cross-entropy\" | average NLL of yes/no data | |\n\n### In NumPy\n\n```python\nt = np.array([0, 1, 0, 1, 0])          # pricey?\nps = np.linspace(0.01, 0.99, 99)\nll = t.sum() * np.log(ps) + (len(t) - t.sum()) * np.log(1 - ps)\nps[ll.argmax()]                         # 0.4\n```\n\n### Where this shows up in a neural network\n\nRegression networks minimise squared error (Gaussian NLL); classifiers minimise cross-entropy (Bernoulli or categorical NLL). Same principle, different noise model. The next lesson does the many-option case that ends every classifier.",
+  "workedExample": {
+    "title": "The best Gaussian for the rents",
+    "problem": "Model the 5 rents as draws from $\\mathcal{N}(\\mu, \\sigma^2)$. Find the maximum-likelihood $\\mu$ and $\\sigma$.",
+    "steps": [
+      "Log-likelihood: $\\ell = -\\frac{N}{2}\\log(2\\pi\\sigma^2) - \\frac{1}{2\\sigma^2}\\sum_n (y_n - \\mu)^2$.",
+      "Only the second term involves $\\mu$, and it's largest when $\\sum (y_n - \\mu)^2$ is smallest: $\\hat\\mu$ is the mean, 1600 (the best-constant drill from two lessons ago).",
+      "Setting the slope in $\\sigma$ to 0 gives $\\hat\\sigma^2 = \\frac{1}{N}\\sum(y_n - \\hat\\mu)^2 = 200000$, so $\\hat\\sigma \\approx 447$.",
+      "The MLE is simply the data's mean and (divide-by-$N$) standard deviation: what `rent.mean()` and `rent.std()` return."
+    ]
+  },
+  "fadedExample": {
+    "title": "Likelihood of three answers",
+    "problem": "A model says each listing is pricey with $p = 0.4$. Data: yes, no, no. Find the likelihood and NLL.",
+    "steps": [
+      {
+        "text": "Likelihood $= 0.4 \\times 0.6 \\times 0.6 = $",
+        "blank": {
+          "value": "0.144",
+          "tolerance": 1e-09
+        }
+      },
+      {
+        "text": "Log-likelihood $= \\ln 0.144 \\approx $ (2 decimals)",
+        "blank": {
+          "value": "-1.94",
+          "tolerance": 0.005
+        }
+      },
+      {
+        "text": "Average NLL $= 1.94 / 3 \\approx $ (2 decimals)",
+        "blank": {
+          "value": "0.65",
+          "tolerance": 0.005
+        }
+      }
+    ]
+  },
+  "practice": [
+    {
+      "id": "ml-p1",
+      "kind": "math",
+      "prompt": "7 of 20 listings are pricey. What is the maximum-likelihood $p$?",
+      "answer": {
+        "value": "0.35",
+        "tolerance": 1e-09
+      },
+      "hints": [
+        "The fraction."
+      ],
+      "solution": "$7/20 = 0.35$."
+    },
+    {
+      "id": "ml-p2",
+      "kind": "math",
+      "prompt": "Why take logs of a likelihood? It turns the product into a ___ (one word).",
+      "answer": {
+        "value": "sum",
+        "accepted": [
+          "Sum",
+          "a sum"
+        ]
+      },
+      "hints": [
+        "$\\log(ab) = \\log a + \\log b$."
+      ],
+      "solution": "A sum, which doesn't underflow and is easy to differentiate."
+    },
+    {
+      "id": "ml-p3",
+      "kind": "math",
+      "prompt": "The model says pricey with $p = 0.9$ and the listing is not pricey. What is this example's NLL, $-\\ln(0.1)$, to 2 decimals?",
+      "answer": {
+        "value": "2.30",
+        "accepted": [
+          "2.3"
+        ],
+        "tolerance": 0.006
+      },
+      "hints": [
+        "$\\ln 10 \\approx 2.303$."
+      ],
+      "solution": "About 2.30: a confident wrong answer costs a lot."
+    },
+    {
+      "id": "ml-p4",
+      "kind": "math",
+      "prompt": "The MLE of a Gaussian's $\\mu$ for data $(4, 4, 10)$?",
+      "answer": {
+        "value": "6"
+      },
+      "hints": [
+        "The mean."
+      ],
+      "solution": "6."
+    },
+    {
+      "id": "ml-d1",
+      "kind": "code",
+      "prompt": "**What it's for:** how likely the observed data is under a guess. Write `likelihood(p, t)`: the probability of the yes/no array `t` if each entry is independently 1 with chance `p`.\n\n**Inputs**\n\n- `p`: a number in (0, 1).\n- `t`: 1-D NumPy array `(N,)` of 0s and 1s.\n\n**Returns** a number.\n\n**Example**\n\n```python\nlikelihood(0.4, np.array([0, 1, 0, 1, 0]))\n# returns 0.03456\n```\n\n**Tools you may need**\n\n- `a.prod()` multiplies all entries. Demo: `np.array([2, 3]).prod()` is `6`.",
+      "starterCode": "import numpy as np\n\ndef likelihood(p, t):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nt = np.array([0, 1, 0, 1, 0])\nassert np.isclose(likelihood(0.4, t), 0.03456) and np.isclose(likelihood(0.5, t), 0.03125)\n",
+      "hints": [
+        "Each entry's chance is the Bernoulli formula.",
+        "`p ** t * (1 - p) ** (1 - t)` per entry.",
+        "Independent: multiply with `.prod()`."
+      ],
+      "solution": "```python\ndef likelihood(p, t):\n    return (p ** t * (1 - p) ** (1 - t)).prod()\n```\n\n**Walkthrough:** $0.6 \\cdot 0.4 \\cdot 0.6 \\cdot 0.4 \\cdot 0.6 = 0.03456$.\n\n**Common mistake:** `.sum()` instead of `.prod()`: independent chances multiply."
+    },
+    {
+      "id": "ml-d2",
+      "kind": "code",
+      "prompt": "**What it's for:** finding the best `p` by trying many. Write `best_p(t, ps)`: the value in `ps` with the largest log-likelihood $\\sum_n [t_n \\log p + (1 - t_n)\\log(1-p)]$.\n\n**Inputs**\n\n- `t`: 1-D NumPy array `(N,)` of 0s and 1s.\n- `ps`: 1-D NumPy array of candidate values in (0, 1).\n\n**Returns** a number from `ps`.\n\n**Example**\n\n```python\nps = np.linspace(0.01, 0.99, 99)\nround(best_p(np.array([0, 1, 0, 1, 0]), ps), 2)\n# returns 0.4\n```",
+      "starterCode": "import numpy as np\n\ndef best_p(t, ps):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nps = np.linspace(0.01, 0.99, 99)\nassert np.isclose(best_p(np.array([0, 1, 0, 1, 0]), ps), 0.4)\nassert np.isclose(best_p(np.array([1, 1, 1, 0]), ps), 0.75)\n",
+      "hints": [
+        "Only the number of yeses `k` and the total `n` matter.",
+        "`ll = k * np.log(ps) + (n - k) * np.log(1 - ps)` for all candidates at once.",
+        "`ps[ll.argmax()]`."
+      ],
+      "solution": "```python\ndef best_p(t, ps):\n    k, n = t.sum(), len(t)\n    ll = k * np.log(ps) + (n - k) * np.log(1 - ps)\n    return ps[ll.argmax()]\n```\n\n**Walkthrough:** the peak is at the observed fraction, as calculus confirms: the slope $k/p - (n-k)/(1-p)$ is 0 at $p = k/n$.\n\n**Common mistake:** maximising the plain likelihood works here but underflows with thousands of examples; logs don't."
+    },
+    {
+      "id": "ml-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** the yes/no training loss. Write `bce(p, t)`: the average negative log-likelihood $-\\frac{1}{N}\\sum_n [t_n\\log p_n + (1-t_n)\\log(1-p_n)]$, where `p` holds one predicted probability per example. Clip `p` to $[10^{-12}, 1 - 10^{-12}]$ first.\n\n**Inputs**\n\n- `p`: 1-D NumPy array `(N,)`: predicted chance of 1 for each example.\n- `t`: 1-D NumPy array `(N,)` of 0s and 1s: true answers.\n\n**Returns** a number (lower is better).\n\n**Example**\n\n```python\nround(bce(np.full(3, 0.4), np.array([1, 0, 0])), 3)\n# returns 0.647\n```\n\n**Tools you may need**\n\n- `np.clip(a, lo, hi)` limits every entry to `[lo, hi]`. Demo: `np.clip([0., 2.], 0.1, 1)` is `[0.1, 1.]`.",
+      "starterCode": "import numpy as np\n\ndef bce(p, t):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.isclose(bce(np.full(3, 0.4), np.array([1, 0, 0])), -np.log(0.144) / 3)\nassert np.isclose(bce(np.array([0.9]), np.array([0])), -np.log(0.1))\nassert np.isfinite(bce(np.array([1.0, 0.0]), np.array([0, 1])))\n",
+      "hints": [
+        "Clip first so `log(0)` can't happen.",
+        "Per example: `t * np.log(p) + (1 - t) * np.log(1 - p)`.",
+        "Negate and average."
+      ],
+      "solution": "```python\ndef bce(p, t):\n    p = np.clip(p, 1e-12, 1 - 1e-12)\n    return -(t * np.log(p) + (1 - t) * np.log(1 - p)).mean()\n```\n\n**Walkthrough:** the faded example: $-\\ln(0.144)/3 \\approx 0.647$. A confident wrong prediction (0.9 for a no) costs 2.30 on its own.\n\n**Common mistake:** without clipping, a prediction of exactly 0 or 1 gives `inf` or `nan`."
+    },
+    {
+      "id": "ml-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** the Gaussian log-likelihood of data. Write `gauss_loglik(y, mu, sigma)`: $\\sum_n \\log p(y_n)$ for $\\mathcal{N}(\\mu, \\sigma^2)$, where $\\log p(y) = -\\frac{1}{2}\\log(2\\pi\\sigma^2) - \\frac{(y-\\mu)^2}{2\\sigma^2}$.\n\n**Inputs**\n\n- `y`: 1-D NumPy array `(N,)`.\n- `mu`: a number.\n- `sigma`: a positive number.\n\n**Returns** a number (higher means the data is more likely).\n\n**Example**\n\n```python\narea = np.array([50, 80, 35, 120, 65.])\nrent = np.array([1200, 1900, 1100, 2300, 1500.])\ngauss_loglik(rent, 1600, 447.2136) > gauss_loglik(rent, 1500, 447.2136)\n# returns True\n```",
+      "starterCode": "import numpy as np\n\ndef gauss_loglik(y, mu, sigma):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\narea = np.array([50, 80, 35, 120, 65.])\nrent = np.array([1200, 1900, 1100, 2300, 1500.])\nll = gauss_loglik(rent, 1600, 447.2136)\nassert np.isclose(ll, -5 / 2 * np.log(2 * np.pi * 200000) - 2.5, atol=1e-4)\nassert gauss_loglik(rent, 1600, 447.2136) > gauss_loglik(rent, 1500, 447.2136)\n",
+      "hints": [
+        "Log of the bell-curve formula, per point.",
+        "`-0.5 * np.log(2 * np.pi * sigma ** 2) - (y - mu) ** 2 / (2 * sigma ** 2)`.",
+        "Sum over points."
+      ],
+      "solution": "```python\ndef gauss_loglik(y, mu, sigma):\n    return (-0.5 * np.log(2 * np.pi * sigma ** 2) - (y - mu) ** 2 / (2 * sigma ** 2)).sum()\n```\n\n**Walkthrough:** at the MLE, the squared part adds up to exactly $N/2 = 2.5$ (since $\\sum (y - \\mu)^2 = N\\sigma^2$).\n\n**Common mistake:** taking the log of `gauss_pdf` works but can underflow for far-out points; writing the log directly is safer."
+    },
+    {
+      "id": "ml-d5",
+      "kind": "code",
+      "prompt": "**What it's for:** the Gaussian MLE in one line. Write `gauss_mle(y)` returning $(\\hat\\mu, \\hat\\sigma)$.\n\n**Inputs**\n\n- `y`: 1-D NumPy array `(N,)`.\n\n**Returns** a tuple of two numbers.\n\n**Example**\n\n```python\narea = np.array([50, 80, 35, 120, 65.])\nrent = np.array([1200, 1900, 1100, 2300, 1500.])\nround(gauss_mle(rent)[1], 1)\n# returns 447.2\n```",
+      "starterCode": "import numpy as np\n\ndef gauss_mle(y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\narea = np.array([50, 80, 35, 120, 65.])\nrent = np.array([1200, 1900, 1100, 2300, 1500.])\nmu, s = gauss_mle(rent)\nassert np.isclose(mu, 1600) and np.isclose(s, 447.2136, atol=1e-4)\nll = lambda m, sd: (-0.5 * np.log(2 * np.pi * sd ** 2) - (rent - m) ** 2 / (2 * sd ** 2)).sum()\nassert ll(mu, s) >= max(ll(mu + 10, s), ll(mu, s * 1.05), ll(mu, s * 0.95))\n",
+      "hints": [
+        "The worked example derives both.",
+        "Mean and divide-by-N standard deviation.",
+        "`y.mean(), y.std()`."
+      ],
+      "solution": "```python\ndef gauss_mle(y):\n    return y.mean(), y.std()\n```\n\n**Walkthrough:** the test nudges each parameter and confirms the log-likelihood only gets worse.\n\n**Common mistake:** `ddof=1` (divide by $N - 1$) is the 'unbiased' estimate, not the MLE."
+    },
+    {
+      "id": "ml-d6",
+      "kind": "code",
+      "prompt": "**What it's for:** seeing that squared error *is* Gaussian NLL. Write `gauss_nll(w, b, area, rent, sigma)`: the negative log-likelihood of the rents if each is $\\mathcal{N}(w \\cdot \\text{area} + b, \\sigma^2)$.\n\n**Inputs**\n\n- `w`: a number.\n- `b`: a number.\n- `area`: `(N,)`.\n- `rent`: `(N,)`.\n- `sigma`: a positive number: assumed noise spread.\n\n**Returns** a number.\n\n**Example**\n\n```python\narea = np.array([50, 80, 35, 120, 65.])\nrent = np.array([1200, 1900, 1100, 2300, 1500.])\ngauss_nll(15.0588, 545.88, area, rent, 85) < gauss_nll(20, 0, area, rent, 85)\n# returns True\n```",
+      "starterCode": "import numpy as np\n\ndef gauss_nll(w, b, area, rent, sigma):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\narea = np.array([50, 80, 35, 120, 65.])\nrent = np.array([1200, 1900, 1100, 2300, 1500.])\nsse = lambda w, b: ((w * area + b - rent) ** 2).sum()\nc = 5 / 2 * np.log(2 * np.pi * 85 ** 2)\nfor w, b in [(15.06, 546), (20, 0), (10, 900)]:\n    assert np.isclose(gauss_nll(w, b, area, rent, 85), c + sse(w, b) / (2 * 85 ** 2))\nassert gauss_nll(15.0588, 545.88, area, rent, 85) < gauss_nll(16, 500, area, rent, 85)\n",
+      "hints": [
+        "Each rent's mean is the model's guess.",
+        "Per apartment: `0.5 * np.log(2 * np.pi * sigma ** 2) + miss ** 2 / (2 * sigma ** 2)`.",
+        "Sum."
+      ],
+      "solution": "```python\ndef gauss_nll(w, b, area, rent, sigma):\n    m = w * area + b - rent\n    return (0.5 * np.log(2 * np.pi * sigma ** 2) + m ** 2 / (2 * sigma ** 2)).sum()\n```\n\n**Walkthrough:** the first term doesn't depend on `w` or `b`, the second is the sum of squared misses times a positive constant. So the best weights are the least-squares weights: 15.06 per m² plus 546.\n\n**Common mistake:** thinking squared error was an arbitrary choice; it's what Gaussian noise implies (and absolute error is what a different noise shape, the Laplace, implies)."
+    },
+    {
+      "id": "ml-d7",
+      "kind": "code",
+      "prompt": "**What it's for:** logistic regression, the one-neuron yes/no classifier. With $p = \\sigma(wx + b)$, the slope of the BCE with respect to $z = wx + b$ is simply $p - t$. Write `logistic_grads(w, b, x, t)` returning `(dw, db)`: the averages over examples of $(p - t)x$ and $(p - t)$.\n\n**Inputs**\n\n- `w`: a number.\n- `b`: a number.\n- `x`: 1-D NumPy array `(N,)`: one feature (standardised area).\n- `t`: 1-D NumPy array `(N,)` of 0/1 answers.\n\n**Returns** a tuple of two numbers.\n\n**Example**\n\n```python\nx = np.array([1., -1.]); t = np.array([1., 0.])\nlogistic_grads(0.0, 0.0, x, t)\n# returns (-0.5, 0.0)\n```",
+      "starterCode": "import numpy as np\n\ndef logistic_grads(w, b, x, t):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nx = np.array([-0.686, 0.343, -1.200, 1.715, -0.172]); t = np.array([0, 1, 0, 1, 0.])\ndw, db = logistic_grads(0.0, 0.0, x, t)\nassert np.isclose(dw, ((0.5 - t) * x).mean()) and np.isclose(db, 0.1)\nL = lambda w, b: -(t * np.log(1 / (1 + np.exp(-(w * x + b)))) + (1 - t) * np.log(1 - 1 / (1 + np.exp(-(w * x + b))))).mean()\nh = 1e-6; dw2, db2 = logistic_grads(0.7, -0.2, x, t)\nassert np.isclose(dw2, (L(0.7 + h, -0.2) - L(0.7 - h, -0.2)) / (2 * h), atol=1e-6)\nassert np.isclose(db2, (L(0.7, -0.2 + h) - L(0.7, -0.2 - h)) / (2 * h), atol=1e-6)\n",
+      "hints": [
+        "Forward: `p = 1 / (1 + np.exp(-(w * x + b)))`.",
+        "Chain rule: the BCE's slope with respect to `z` is `p - t` (sigmoid's slope cancels the log's).",
+        "Then times `x` for `w`, times 1 for `b`, averaged."
+      ],
+      "solution": "```python\ndef logistic_grads(w, b, x, t):\n    p = 1 / (1 + np.exp(-(w * x + b)))\n    return ((p - t) * x).mean(), (p - t).mean()\n```\n\n**Walkthrough:** at $w = b = 0$ every $p$ is 0.5; misses $p - t$ are $\\pm 0.5$. The gradient check confirms $p - t$. Squared error had $2(\\hat y - y)$; cross-entropy has $p - t$: the same 'prediction minus truth' shape.\n\n**Common mistake:** multiplying by sigmoid's slope again: with cross-entropy it has already cancelled."
+    },
+    {
+      "id": "ml-d8",
+      "kind": "code",
+      "prompt": "**What it's for:** a complete yes/no classifier: is an apartment pricey, from its area? Write `train_logistic(area, t, lr, steps)`: standardise `area`, start from $w = b = 0$, do `steps` gradient-descent steps on the BCE, and return the final predicted probabilities for the training apartments.\n\n**Inputs**\n\n- `area`: `(N,)` NumPy array.\n- `t`: `(N,)` NumPy array of 0/1 (pricey?).\n- `lr`: learning rate, e.g. `0.5`.\n- `steps`: int.\n\n**Returns** a `(N,)` NumPy array of probabilities.\n\n**Example**\n\n```python\narea = np.array([50, 80, 35, 120, 65.])\nrent = np.array([1200, 1900, 1100, 2300, 1500.])\nt = (rent > 1500).astype(float)\n(train_logistic(area, t, 0.5, 500) > 0.5).astype(int)\n# returns np.array([0, 1, 0, 1, 0])\n```",
+      "starterCode": "import numpy as np\n\ndef train_logistic(area, t, lr, steps):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\narea = np.array([50, 80, 35, 120, 65.])\nrent = np.array([1200, 1900, 1100, 2300, 1500.])\nt = (rent > 1500).astype(float)\np = train_logistic(area, t, 0.5, 500)\nassert p.shape == (5,) and np.array_equal(p > 0.5, t == 1)\nassert -(t * np.log(p) + (1 - t) * np.log(1 - p)).mean() < 0.06\n",
+      "hints": [
+        "Standardise: `x = (area - area.mean()) / area.std()`.",
+        "Loop: probabilities, then step `w` and `b` with `logistic_grads`.",
+        "Return the final probabilities."
+      ],
+      "solution": "```python\ndef train_logistic(area, t, lr, steps):\n    x = (area - area.mean()) / area.std()\n    w = b = 0.0\n    for _ in range(steps):\n        p = 1 / (1 + np.exp(-(w * x + b)))\n        w -= lr * ((p - t) * x).mean()\n        b -= lr * (p - t).mean()\n    return 1 / (1 + np.exp(-(w * x + b)))\n```\n\n**Walkthrough:** after 500 steps: about 0.002, 0.89, 0.000, 1.000, 0.12. The 65 m² flat gets 12%, the 80 m² one 89%. This is one sigmoid neuron trained by maximum likelihood.\n\n**Common mistake:** training with squared error on the probabilities also 'works' but learns slowly when wrong; cross-entropy's $p - t$ gradient doesn't flatten out."
+    },
+    {
+      "id": "ml-d9",
+      "kind": "code",
+      "prompt": "**What it's for:** the many-option version of the likelihood. Write `cat_loglik(probs, bands)`: $\\sum_n \\log(\\text{probs}[\\text{band}_n])$ for a categorical distribution and observed band numbers.\n\n**Inputs**\n\n- `probs`: `(k,)` NumPy array summing to 1.\n- `bands`: 1-D int NumPy array `(N,)` with values `0..k-1`.\n\n**Returns** a number.\n\n**Example**\n\n```python\nround(cat_loglik(np.array([0.5, 0.5]), np.array([0, 1])), 4)\n# returns -1.3863\n```",
+      "starterCode": "import numpy as np\n\ndef cat_loglik(probs, bands):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nbands = np.array([0, 1, 1, 2, 0, 1, 2, 1, 0, 1])\nassert np.isclose(cat_loglik(np.array([0.3, 0.5, 0.2]), bands), 3 * np.log(0.3) + 5 * np.log(0.5) + 2 * np.log(0.2))\nassert cat_loglik(np.array([0.3, 0.5, 0.2]), bands) > cat_loglik(np.array([1/3, 1/3, 1/3]), bands)\n",
+      "hints": [
+        "Look up each observation's probability with fancy indexing.",
+        "`probs[bands]` has one entry per observation.",
+        "`np.log(...).sum()`."
+      ],
+      "solution": "```python\ndef cat_loglik(probs, bands):\n    return np.log(probs[bands]).sum()\n```\n\n**Walkthrough:** the observed frequencies (0.3, 0.5, 0.2) beat the uniform guess, as the MLE should: the categorical MLE is the frequencies.\n\n**Common mistake:** `np.log(probs).sum()` ignores which bands were observed."
+    },
+    {
+      "id": "ml-p5",
+      "kind": "explanation",
+      "prompt": "Explain how maximum likelihood leads to squared error for regression and cross-entropy for yes/no classification.",
+      "rubric": [
+        "Maximum likelihood picks parameters that make the observed data most probable",
+        "We minimise the negative log-likelihood: logs make sums, the minus makes a loss",
+        "Gaussian noise around the prediction gives NLL = constant + squared error / (2 sigma^2)",
+        "Bernoulli outcomes with predicted p give NLL = -[t log p + (1 - t) log(1 - p)], the cross-entropy"
+      ],
+      "hints": [
+        "Write the log of each distribution's formula."
+      ]
+    }
+  ],
+  "reviewPool": [
+    {
+      "id": "ml-r1",
+      "kind": "math",
+      "prompt": "Data yes, yes, no. Likelihood under $p = 0.5$?",
+      "answer": {
+        "value": "0.125",
+        "accepted": [
+          "1/8"
+        ]
+      },
+      "hints": [
+        "$0.5^3$."
+      ],
+      "solution": "0.125."
+    },
+    {
+      "id": "ml-r2",
+      "kind": "math",
+      "prompt": "Predicted $p = 0.8$ for a yes. NLL $= -\\ln 0.8$, to 3 decimals?",
+      "answer": {
+        "value": "0.223",
+        "tolerance": 0.0006
+      },
+      "hints": [
+        "$\\ln 0.8 \\approx -0.223$."
+      ],
+      "solution": "0.223."
+    },
+    {
+      "id": "ml-r3",
+      "kind": "math",
+      "prompt": "Band counts are 3, 5, 2. What's the maximum-likelihood probability of band 2?",
+      "answer": {
+        "value": "0.2",
+        "tolerance": 1e-09
+      },
+      "hints": [
+        "Frequency."
+      ],
+      "solution": "0.2."
+    },
+    {
+      "id": "ml-r4",
+      "kind": "code",
+      "prompt": "**What it's for:** the yes/no NLL of a single example, the term everything adds up. Write `nll_one(p, t)`: $-\\log p$ if `t == 1`, else $-\\log(1 - p)$.\n\n**Inputs**\n\n- `p`: a number in (0, 1): predicted chance of yes.\n- `t`: 0 or 1: what happened.\n\n**Returns** a number.\n\n**Example**\n\n```python\nround(nll_one(0.9, 0), 3)\n# returns 2.303\n```",
+      "starterCode": "import numpy as np\n\ndef nll_one(p, t):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.isclose(nll_one(0.8, 1), -np.log(0.8)) and np.isclose(nll_one(0.9, 0), -np.log(0.1))\n",
+      "hints": [
+        "Pick the probability the model gave to what happened.",
+        "`p` for a yes, `1 - p` for a no.",
+        "Negative log."
+      ],
+      "solution": "```python\ndef nll_one(p, t):\n    return -np.log(p) if t == 1 else -np.log(1 - p)\n```\n\n**Walkthrough:** the loss only cares about the probability given to the true answer.\n\n**Common mistake:** `-np.log(p)` always, even when the answer was no."
+    },
+    {
+      "id": "ml-r5",
+      "kind": "explanation",
+      "prompt": "Why does a confident wrong prediction cost so much more than a mildly wrong one under cross-entropy?",
+      "rubric": [
+        "The loss is -log of the probability given to the true answer",
+        "As that probability approaches 0, -log grows without bound",
+        "p = 0.4 for the truth costs about 0.92; p = 0.01 costs about 4.6",
+        "This pushes models to avoid being confidently wrong"
+      ],
+      "hints": [
+        "Plot -log p."
+      ]
+    }
+  ],
+  "selfExplanation": {
+    "prompt": "Explain maximum likelihood with the 'pricey' coin (2 of 5) and show how it gives the binary cross-entropy loss.",
+    "rubric": [
+      "Likelihood p^2(1-p)^3 is the chance of the observed data for each p",
+      "It peaks at p = 0.4, the observed fraction",
+      "Take logs and negate to get a loss to minimise",
+      "With a different p per example from a model, the average NLL is binary cross-entropy"
+    ]
+  }
+}

@@ -1,0 +1,341 @@
+{
+  "topicID": "prob-basics",
+  "masteryStreak": 8,
+  "resources": [
+    {
+      "title": "Seeing Theory (Brown University), chapter 1: Basic probability",
+      "url": "https://seeing-theory.brown.edu/basic-probability/index.html",
+      "kind": "watch",
+      "note": "Watch first: interactive coin flips and dice that show frequencies settling down."
+    },
+    {
+      "title": "Harvard Stat 110 (Blitzstein), lectures 1–2: probability and counting",
+      "url": "https://stat110.hsites.harvard.edu/youtube",
+      "kind": "watch",
+      "note": "Go deeper: the classic course; the free book is linked from the course site."
+    },
+    {
+      "title": "Dive into Deep Learning, 2.6: Probability and statistics",
+      "url": "https://d2l.ai/chapter_preliminaries/probability.html",
+      "kind": "read",
+      "note": "Go deeper: the same ideas with simulation code."
+    }
+  ],
+  "intro": "### Why you need this\n\nA neural network never says \"this apartment *is* pricey\". It says \"70% pricey, 25% mid, 5% cheap\". Training data is shuffled and sampled at random; weights start random. To read those outputs and understand training you need a few plain rules about chance. They all come from one idea: **probability is a fraction of the possibilities**.\n\n### The idea, with small numbers\n\nPick one of the 5 apartments at random, each equally likely. What's the chance its rent is over 1500? Two of five qualify (1900 and 2300), so the probability is $2/5 = 0.4$. The chance it's under 2 km from the centre is also $2/5$ (1.5 km and 0.5 km). Both at once? Only apartment 1, so $1/5 = 0.2$.\n\nThree rules fall out of counting:\n\n- **Not**: not over 1500 is $1 - 0.4 = 0.6$.\n- **Or**: over 1500 or under 2 km is $0.4 + 0.4 - 0.2 = 0.6$ (subtract the overlap so apartment 1 isn't counted twice).\n- **Independent** means knowing one tells you nothing about the other, and then \"both\" is the product. Here $0.4 \\times 0.4 = 0.16 \\neq 0.2$, so central apartments are a little more likely to be pricey: not independent.\n\nWhen counting is hard, **simulate**: pick an apartment at random 100,000 times and count. The fraction lands very close to 0.4.\n\n### Naming it\n\n| Symbol | Say it as | Means | In our example |\n|---|---|---|---|\n| $A$, $B$ | \"event A\" | a yes/no question about the outcome | $A$ = rent over 1500 |\n| $P(A)$ | \"probability of A\" | fraction of equally likely outcomes where $A$ is yes | $0.4$ |\n| $P(\\text{not } A) = 1 - P(A)$ | \"complement\" | | $0.6$ |\n| $P(A \\text{ and } B)$ | \"A and B\" | both are yes | $0.2$ |\n| $P(A \\text{ or } B) = P(A) + P(B) - P(A \\text{ and } B)$ | \"A or B\" | at least one is yes | $0.6$ |\n| independent | | $P(A \\text{ and } B) = P(A)\\,P(B)$ | $0.16 \\ne 0.2$: no |\n\n### In NumPy\n\n```python\nA = y > 1500                       # [F, T, F, T, F]\nB = X[:, 2] < 2                    # [F, T, T, F, F]\nA.mean(), (A & B).mean(), (A | B).mean()   # 0.4, 0.2, 0.6\nrng = np.random.default_rng(0)\n(y[rng.integers(0, 5, 100_000)] > 1500).mean()   # about 0.4\n```\n\n### Where this shows up in a neural network\n\nA classifier's output is a probability for each option (they add to 1). Training picks random mini-batches, dropout switches neurons off at random, and weights start random: all are uses of these rules.",
+  "workedExample": {
+    "title": "Two dice by counting",
+    "problem": "Roll two fair dice. What's the probability the total is 7?",
+    "steps": [
+      "Equally likely outcomes: $6 \\times 6 = 36$ ordered pairs.",
+      "Pairs totalling 7: (1,6), (2,5), (3,4), (4,3), (5,2), (6,1): 6 of them.",
+      "$P(\\text{total} = 7) = 6/36 = 1/6 \\approx 0.167$.",
+      "Simulation check: roll 100,000 times with NumPy and count totals of 7; you get about 0.167. In the drills you'll write that simulation."
+    ]
+  },
+  "fadedExample": {
+    "title": "Price bands",
+    "problem": "The bands of 10 apartments are `[0, 1, 1, 2, 0, 1, 2, 1, 0, 1]` (0 cheap, 1 mid, 2 pricey). Pick one at random.",
+    "steps": [
+      {
+        "text": "$P(\\text{mid}) = $",
+        "blank": {
+          "value": "0.5",
+          "accepted": [
+            "1/2",
+            "5/10"
+          ]
+        }
+      },
+      {
+        "text": "$P(\\text{pricey}) = $",
+        "blank": {
+          "value": "0.2",
+          "accepted": [
+            "1/5",
+            "2/10"
+          ]
+        }
+      },
+      {
+        "text": "$P(\\text{not cheap}) = 1 - 0.3 = $",
+        "blank": {
+          "value": "0.7",
+          "tolerance": 1e-09
+        }
+      },
+      {
+        "text": "The three band probabilities $0.3 + 0.5 + 0.2$ add to 1, as probabilities of all the options always do."
+      }
+    ]
+  },
+  "practice": [
+    {
+      "id": "pb-p1",
+      "kind": "math",
+      "prompt": "Pick one of the 5 apartments at random. What is $P(\\text{rooms} = 2)$?",
+      "answer": {
+        "value": "0.4",
+        "accepted": [
+          "2/5"
+        ]
+      },
+      "hints": [
+        "Rooms are 2, 3, 1, 4, 2."
+      ],
+      "solution": "Apartments 0 and 4: $2/5$."
+    },
+    {
+      "id": "pb-p2",
+      "kind": "math",
+      "prompt": "$P(A) = 0.35$. What is $P(\\text{not } A)$?",
+      "answer": {
+        "value": "0.65",
+        "tolerance": 1e-09
+      },
+      "hints": [
+        "$1 - P(A)$."
+      ],
+      "solution": "0.65."
+    },
+    {
+      "id": "pb-p3",
+      "kind": "math",
+      "prompt": "$P(A) = 0.5$, $P(B) = 0.4$, $P(A \\text{ and } B) = 0.2$. What is $P(A \\text{ or } B)$?",
+      "answer": {
+        "value": "0.7",
+        "tolerance": 1e-09
+      },
+      "hints": [
+        "Add, then subtract the overlap."
+      ],
+      "solution": "$0.5 + 0.4 - 0.2 = 0.7$."
+    },
+    {
+      "id": "pb-p4",
+      "kind": "math",
+      "prompt": "Are the events in the previous question independent? Answer `yes` or `no`.",
+      "answer": {
+        "value": "yes",
+        "accepted": [
+          "Yes"
+        ]
+      },
+      "hints": [
+        "Is $0.5 \\times 0.4 = 0.2$?"
+      ],
+      "solution": "Yes: $0.5 \\times 0.4 = 0.2 = P(A \\text{ and } B)$."
+    },
+    {
+      "id": "pb-d1",
+      "kind": "code",
+      "prompt": "**What it's for:** turning a yes/no question into a probability. Write `prob(mask)`: the fraction of True entries in a boolean array (each entry is one equally likely outcome).\n\n**Inputs**\n\n- `mask`: a 1-D boolean NumPy array `(N,)`: True where the event happens.\n\n**Returns** a number between 0 and 1.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5],\n              [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\nprob(y > 1500)\n# returns 0.4\n```",
+      "starterCode": "import numpy as np\n\ndef prob(mask):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\nassert np.isclose(prob(y > 1500), 0.4)\nassert np.isclose(prob(X[:, 1] == 2), 0.4)\n",
+      "hints": [
+        "True counts as 1, False as 0.",
+        "The fraction of 1s is their average.",
+        "`mask.mean()`."
+      ],
+      "solution": "```python\ndef prob(mask):\n    return mask.mean()\n```\n\n**Walkthrough:** `y > 1500` is `[F, T, F, T, F]`; its mean is 2/5.\n\n**Common mistake:** `mask.sum()` is the *count* (2), not the probability."
+    },
+    {
+      "id": "pb-d2",
+      "kind": "code",
+      "prompt": "**What it's for:** \"both\" and \"at least one\" from two questions. Write `and_or(a, b)` returning `(P(A and B), P(A or B))` for boolean arrays `a`, `b` of the same length.\n\n**Inputs**\n\n- `a`: 1-D boolean NumPy array `(N,)`.\n- `b`: 1-D boolean NumPy array `(N,)`.\n\n**Returns** a tuple of two numbers.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5],\n              [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\nand_or(y > 1500, X[:, 2] < 2)\n# returns (0.2, 0.6)\n```\n\n**Tools you may need**\n\n- `a & b` and `a | b` combine boolean arrays entry by entry. Demo: `np.array([True, False]) & np.array([True, True])` is `[True, False]`.",
+      "starterCode": "import numpy as np\n\ndef and_or(a, b):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\np_and, p_or = and_or(y > 1500, X[:, 2] < 2)\nassert np.isclose(p_and, 0.2) and np.isclose(p_or, 0.6)\n",
+      "hints": [
+        "`&` is entrywise and, `|` is entrywise or.",
+        "Then take means.",
+        "`(a & b).mean(), (a | b).mean()`."
+      ],
+      "solution": "```python\ndef and_or(a, b):\n    return (a & b).mean(), (a | b).mean()\n```\n\n**Walkthrough:** only apartment 1 is both pricey and central; apartments 1, 2 and 3 are at least one.\n\n**Common mistake:** Python's `and` / `or` don't work on arrays (they raise an error); use `&` / `|`."
+    },
+    {
+      "id": "pb-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** the \"or\" rule without counting. Write `or_rule(pa, pb, pab)`: $P(A \\text{ or } B)$ from $P(A)$, $P(B)$ and $P(A \\text{ and } B)$.\n\n**Inputs**\n\n- `pa`: a number: $P(A)$.\n- `pb`: a number: $P(B)$.\n- `pab`: a number: $P(A \\text{ and } B)$.\n\n**Returns** a number.\n\n**Example**\n\n```python\nround(or_rule(0.4, 0.4, 0.2), 10)\n# returns 0.6\n```",
+      "starterCode": "def or_rule(pa, pb, pab):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "assert abs(or_rule(0.4, 0.4, 0.2) - 0.6) < 1e-12\nassert abs(or_rule(0.5, 0.4, 0.2) - 0.7) < 1e-12\n",
+      "hints": [
+        "Adding counts the overlap twice.",
+        "Subtract it once.",
+        "`pa + pb - pab`."
+      ],
+      "solution": "```python\ndef or_rule(pa, pb, pab):\n    return pa + pb - pab\n```\n\n**Walkthrough:** $0.4 + 0.4$ counts apartment 1 twice; subtracting $0.2$ fixes that.\n\n**Common mistake:** `pa + pb` alone can exceed 1, a sure sign the overlap was ignored."
+    },
+    {
+      "id": "pb-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** testing whether two features are related. Write `independent(a, b, tol=1e-9)`: True if $P(A \\text{ and } B)$ equals $P(A)P(B)$ within `tol`.\n\n**Inputs**\n\n- `a`: 1-D boolean array `(N,)`.\n- `b`: 1-D boolean array `(N,)`.\n- `tol`: allowed gap.\n\n**Returns** a bool.\n\n**Example**\n\n```python\na = np.array([1, 1, 0, 0], bool); b = np.array([1, 0, 1, 0], bool)\nindependent(a, b)\n# returns True\n```",
+      "starterCode": "import numpy as np\n\ndef independent(a, b, tol=1e-9):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\nassert independent(y > 1500, X[:, 2] < 2) == False\na = np.array([1, 1, 0, 0], bool); b = np.array([1, 0, 1, 0], bool)\nassert independent(a, b) == True\n",
+      "hints": [
+        "Compute three probabilities.",
+        "Compare `(a & b).mean()` with `a.mean() * b.mean()`.",
+        "Use `abs(...) <= tol` and return a bool."
+      ],
+      "solution": "```python\ndef independent(a, b, tol=1e-9):\n    return bool(abs((a & b).mean() - a.mean() * b.mean()) <= tol)\n```\n\n**Walkthrough:** in the 4-outcome example each event is 1/2 and both happen 1/4 of the time: independent. For the apartments, $0.2 \\ne 0.16$.\n\n**Common mistake:** `==` on floats; tiny rounding differences break it, so compare with a tolerance."
+    },
+    {
+      "id": "pb-d5",
+      "kind": "code",
+      "prompt": "**What it's for:** probabilities of options (like price bands) straight from data. Write `band_probs(bands, k)`: the fraction of entries equal to each of `0, 1, ..., k-1`.\n\n**Inputs**\n\n- `bands`: a 1-D int NumPy array `(N,)` with values in `0..k-1`.\n- `k`: an int: how many options.\n\n**Returns** a 1-D NumPy array `(k,)` that sums to 1.\n\n**Example**\n\n```python\nband_probs(np.array([0, 1, 1, 2, 0, 1, 2, 1, 0, 1]), 3)\n# returns np.array([0.3, 0.5, 0.2])\n```\n\n**Tools you may need**\n\n- `np.bincount(v, minlength=k)` counts how often each of 0..k-1 appears. Demo: `np.bincount([0, 2, 2], minlength=3)` is `[1, 0, 2]`.",
+      "starterCode": "import numpy as np\n\ndef band_probs(bands, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\np = band_probs(np.array([0, 1, 1, 2, 0, 1, 2, 1, 0, 1]), 3)\nassert np.allclose(p, [0.3, 0.5, 0.2]) and np.isclose(p.sum(), 1)\nassert np.allclose(band_probs(np.array([1, 1]), 3), [0, 1, 0])\n",
+      "hints": [
+        "Count each value, then divide by the total.",
+        "`np.bincount(bands, minlength=k)` counts 0s, 1s, 2s...",
+        "Divide by `len(bands)`."
+      ],
+      "solution": "```python\ndef band_probs(bands, k):\n    return np.bincount(bands, minlength=k) / len(bands)\n```\n\n**Walkthrough:** counts `[3, 5, 2]` over 10. `minlength` makes sure an option that never appears still gets a 0.\n\n**Common mistake:** without `minlength`, `[1, 1]` gives only 2 counts and the shape is wrong."
+    },
+    {
+      "id": "pb-d6",
+      "kind": "code",
+      "prompt": "**What it's for:** when counting is hard, simulate. Write `sim_seven(rng, n)`: roll two dice `n` times using `rng` and return the fraction of rolls totalling 7.\n\n**Inputs**\n\n- `rng`: a NumPy random generator, e.g. `np.random.default_rng(0)`.\n- `n`: an int: number of rolls.\n\n**Returns** a number close to $1/6$.\n\n**Example**\n\n```python\nrng = np.random.default_rng(0)\nabs(sim_seven(rng, 200_000) - 1/6) < 0.005\n# returns True\n```\n\n**Tools you may need**\n\n- `rng.integers(low, high, size=n)` draws `n` whole numbers from `low` up to but **not** including `high`. Demo: `rng.integers(1, 7, size=3)` might be `[4, 1, 6]`.",
+      "starterCode": "import numpy as np\n\ndef sim_seven(rng, n):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\np = sim_seven(np.random.default_rng(0), 200_000)\nassert abs(p - 1 / 6) < 0.005, p\n",
+      "hints": [
+        "One array of `n` rolls per die.",
+        "`rng.integers(1, 7, size=n)` gives values 1 to 6.",
+        "`(d1 + d2 == 7).mean()`."
+      ],
+      "solution": "```python\ndef sim_seven(rng, n):\n    d1 = rng.integers(1, 7, size=n)\n    d2 = rng.integers(1, 7, size=n)\n    return (d1 + d2 == 7).mean()\n```\n\n**Walkthrough:** 200,000 simulated rolls give about 0.1667, matching the worked example's 6/36.\n\n**Common mistake:** `rng.integers(1, 6)` never rolls a 6: the upper end is excluded."
+    },
+    {
+      "id": "pb-d7",
+      "kind": "code",
+      "prompt": "**What it's for:** how training picks a mini-batch: a random handful of rows, no repeats. Write `minibatch(rng, N, k)`: `k` different row numbers chosen at random from `0..N-1`.\n\n**Inputs**\n\n- `rng`: a NumPy random generator.\n- `N`: an int: number of rows.\n- `k`: an int, at most `N`: batch size.\n\n**Returns** a 1-D int NumPy array `(k,)` of distinct row numbers.\n\n**Example**\n\n```python\nrng = np.random.default_rng(1)\nlen(set(minibatch(rng, 5, 3).tolist()))\n# returns 3\n```\n\n**Tools you may need**\n\n- `rng.choice(N, size=k, replace=False)` picks `k` distinct numbers from `0..N-1`, each equally likely.",
+      "starterCode": "import numpy as np\n\ndef minibatch(rng, N, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nidx = minibatch(np.random.default_rng(1), 5, 3)\nassert len(idx) == 3 and len(set(idx.tolist())) == 3 and idx.min() >= 0 and idx.max() < 5\ncounts = np.zeros(10)\nrng = np.random.default_rng(2)\nfor _ in range(5000):\n    counts[minibatch(rng, 10, 2)] += 1\nassert np.all(np.abs(counts / 5000 - 0.2) < 0.03), counts\n",
+      "hints": [
+        "Draw without putting rows back.",
+        "`rng.choice(N, size=k, replace=False)`.",
+        "Return the index array."
+      ],
+      "solution": "```python\ndef minibatch(rng, N, k):\n    return rng.choice(N, size=k, replace=False)\n```\n\n**Walkthrough:** then `X[idx]`, `y[idx]` is the batch (fancy indexing from stage 1). Each row has the same chance, $k/N$, of being in a batch: the test checks 2/10 = 0.2.\n\n**Common mistake:** `replace=True` can pick the same apartment twice in one batch."
+    },
+    {
+      "id": "pb-d8",
+      "kind": "code",
+      "prompt": "**What it's for:** \"at least once\" for independent tries, e.g. at least one of `k` random batches containing a given apartment. Write `at_least_once(p, k)`: $1 - (1 - p)^k$.\n\n**Inputs**\n\n- `p`: a number: chance per try.\n- `k`: an int: number of independent tries.\n\n**Returns** a number.\n\n**Example**\n\n```python\nat_least_once(0.5, 2)\n# returns 0.75\n```",
+      "starterCode": "def at_least_once(p, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "assert abs(at_least_once(0.5, 2) - 0.75) < 1e-12\nassert abs(at_least_once(0.2, 10) - 0.8926258176) < 1e-9\nassert at_least_once(0.3, 0) == 0\n",
+      "hints": [
+        "\"At least once\" is \"not never\".",
+        "Never: miss every time, $(1 - p)^k$ (independent tries multiply).",
+        "`1 - (1 - p) ** k`."
+      ],
+      "solution": "```python\ndef at_least_once(p, k):\n    return 1 - (1 - p) ** k\n```\n\n**Walkthrough:** an apartment has a 0.2 chance per batch (2 of 10 rows); over 10 batches it's missed with chance $0.8^{10} \\approx 0.107$, so it's seen with chance about 0.89.\n\n**Common mistake:** `p * k` (2.0 here) can exceed 1."
+    },
+    {
+      "id": "pb-d9",
+      "kind": "code",
+      "prompt": "**What it's for:** checking a rule by simulation. Write `sim_pricey(rng, y, n)`: pick a random apartment `n` times (with replacement) using `rng`, and return the fraction whose rent is over 1500.\n\n**Inputs**\n\n- `rng`: a NumPy random generator.\n- `y`: 1-D NumPy array `(N,)` of rents.\n- `n`: an int: number of picks.\n\n**Returns** a number close to the exact probability.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5],\n              [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\nrng = np.random.default_rng(0)\nabs(sim_pricey(rng, y, 100_000) - 0.4) < 0.01\n# returns True\n```",
+      "starterCode": "import numpy as np\n\ndef sim_pricey(rng, y, n):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\np = sim_pricey(np.random.default_rng(0), y, 100_000)\nassert abs(p - 0.4) < 0.01, p\n",
+      "hints": [
+        "Random row numbers: `rng.integers(0, len(y), size=n)`.",
+        "Their rents: `y[picks]`.",
+        "`(y[picks] > 1500).mean()`."
+      ],
+      "solution": "```python\ndef sim_pricey(rng, y, n):\n    picks = rng.integers(0, len(y), size=n)\n    return (y[picks] > 1500).mean()\n```\n\n**Walkthrough:** with 100,000 picks the fraction is within about 0.003 of 0.4. The more picks, the closer: the next lesson says how close.\n\n**Common mistake:** `rng.integers(0, len(y) - 1)` never picks the last apartment."
+    },
+    {
+      "id": "pb-p5",
+      "kind": "explanation",
+      "prompt": "Explain why P(A or B) subtracts P(A and B), and what it means for two events to be independent, using the apartments.",
+      "rubric": [
+        "Adding P(A) and P(B) counts outcomes in both twice",
+        "Subtracting P(A and B) once fixes it: 0.4 + 0.4 - 0.2 = 0.6",
+        "Independent means P(A and B) = P(A) P(B): one tells you nothing about the other",
+        "Pricey and central are not independent: 0.2 is not 0.16"
+      ],
+      "hints": [
+        "Which apartment gets counted twice?"
+      ]
+    }
+  ],
+  "reviewPool": [
+    {
+      "id": "pb-r1",
+      "kind": "math",
+      "prompt": "Pick an apartment at random. $P(\\text{area} \\ge 65)$?",
+      "answer": {
+        "value": "0.6",
+        "accepted": [
+          "3/5"
+        ]
+      },
+      "hints": [
+        "Areas 50, 80, 35, 120, 65."
+      ],
+      "solution": "80, 120, 65: $3/5$."
+    },
+    {
+      "id": "pb-r2",
+      "kind": "math",
+      "prompt": "Two independent events have $P(A) = 0.3$, $P(B) = 0.5$. What is $P(A \\text{ and } B)$?",
+      "answer": {
+        "value": "0.15",
+        "tolerance": 1e-09
+      },
+      "hints": [
+        "Multiply."
+      ],
+      "solution": "0.15."
+    },
+    {
+      "id": "pb-r3",
+      "kind": "math",
+      "prompt": "Flip a fair coin 3 times. Probability of at least one head?",
+      "answer": {
+        "value": "0.875",
+        "accepted": [
+          "7/8"
+        ]
+      },
+      "hints": [
+        "$1 - (1/2)^3$."
+      ],
+      "solution": "$7/8$."
+    },
+    {
+      "id": "pb-r4",
+      "kind": "code",
+      "prompt": "**What it's for:** a probability table must add to 1. Write `is_distribution(p)`: True if every entry is between 0 and 1 and they sum to 1 (within 1e-9).\n\n**Inputs**\n\n- `p`: a 1-D NumPy array `(k,)`.\n\n**Returns** a bool.\n\n**Example**\n\n```python\nis_distribution(np.array([0.3, 0.5, 0.2]))\n# returns True\n```",
+      "starterCode": "import numpy as np\n\ndef is_distribution(p):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert is_distribution(np.array([0.3, 0.5, 0.2])) == True\nassert is_distribution(np.array([0.7, 0.5, -0.2])) == False\nassert is_distribution(np.array([0.3, 0.3])) == False\n",
+      "hints": [
+        "Three checks.",
+        "`np.all(p >= 0)`, `np.all(p <= 1)`.",
+        "And `abs(p.sum() - 1) < 1e-9`; wrap in `bool`."
+      ],
+      "solution": "```python\ndef is_distribution(p):\n    return bool(np.all(p >= 0) and np.all(p <= 1) and abs(p.sum() - 1) < 1e-9)\n```\n\n**Walkthrough:** a classifier's outputs must pass this test; softmax (stage 1) guarantees it.\n\n**Common mistake:** checking only the sum: `[0.7, 0.5, -0.2]` sums to 1 but has a negative entry."
+    },
+    {
+      "id": "pb-r5",
+      "kind": "explanation",
+      "prompt": "Why do we simulate probabilities, and why does the simulated fraction get closer to the true value with more tries?",
+      "rubric": [
+        "Some events are hard to count by hand",
+        "Simulation repeats the random experiment many times and counts",
+        "Each try is like one equally likely outcome",
+        "Random ups and downs average out over many tries"
+      ],
+      "hints": [
+        "Think of the 100,000 random picks."
+      ]
+    }
+  ],
+  "selfExplanation": {
+    "prompt": "Explain the not, or, and independence rules using the apartments: rent over 1500 and under 2 km.",
+    "rubric": [
+      "Probability is the fraction of equally likely outcomes: 2/5 for each event",
+      "Not: 1 - 0.4 = 0.6",
+      "Or: 0.4 + 0.4 - 0.2 = 0.6, subtracting the overlap",
+      "Independence would need 0.2 = 0.4 × 0.4; it doesn't hold"
+    ]
+  }
+}
