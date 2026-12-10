@@ -9,6 +9,11 @@ final class GeneratedFeedCard {
     var json: String = ""
     var createdAt: Date = Date.now
 
+    /// Empty record for sync to fill in.
+    init(cardID: String) {
+        self.cardID = cardID
+    }
+
     @MainActor
     init(card: FeedCard) {
         cardID = card.id

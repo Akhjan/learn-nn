@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		F1BA5E000000000000000031 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = F1BA5E000000000000000041 /* FirebaseAuth */; };
+		F1BA5E000000000000000032 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = F1BA5E000000000000000042 /* FirebaseFirestore */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		A10000000000000000000001 /* LearnNN.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LearnNN.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -36,6 +41,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1BA5E000000000000000031 /* FirebaseAuth in Frameworks */,
+				F1BA5E000000000000000032 /* FirebaseFirestore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -78,6 +85,8 @@
 			);
 			name = LearnNN;
 			packageProductDependencies = (
+				F1BA5E000000000000000041 /* FirebaseAuth */,
+				F1BA5E000000000000000042 /* FirebaseFirestore */,
 			);
 			productName = LearnNN;
 			productReference = A10000000000000000000001 /* LearnNN.app */;
@@ -107,6 +116,9 @@
 			);
 			mainGroup = A10000000000000000000005;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F1BA5E000000000000000040 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A10000000000000000000006 /* Products */;
 			projectDirPath = "";
@@ -312,6 +324,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		F1BA5E000000000000000040 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.3.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		F1BA5E000000000000000041 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F1BA5E000000000000000040 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		F1BA5E000000000000000042 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F1BA5E000000000000000040 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A10000000000000000000009 /* Project object */;
 }

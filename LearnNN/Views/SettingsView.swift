@@ -63,11 +63,7 @@ struct SettingsView: View {
             }
             .listRowBackground(Theme.surface)
 
-            Section("Sync") {
-                Label("Progress syncs through your iCloud account (CloudKit) when signed in.", systemImage: "icloud")
-                    .font(.subheadline)
-            }
-            .listRowBackground(Theme.surface)
+            SyncSettingsSection()
         }
         .formStyle(.grouped)
         .themedList()

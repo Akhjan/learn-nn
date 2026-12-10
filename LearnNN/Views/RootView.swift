@@ -2,6 +2,9 @@ import SwiftUI
 import SwiftData
 
 struct RootView: View {
+    @Environment(SyncEngine.self) private var sync
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some View {
         TabView {
             Tab("Today", systemImage: "sun.max") { NavigationStack { TodayView() } }
@@ -14,6 +17,9 @@ struct RootView: View {
         .preferredColorScheme(.dark)
         .background(Theme.ink.ignoresSafeArea())
         .task { PyodideRunner.shared.preload() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { sync.syncNow() }
+        }
     }
 }
 

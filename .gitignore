@@ -5,3 +5,6 @@ DerivedData/
 build/
 content-src/out/
 __pycache__/
+
+# Firebase config (kept local)
+LearnNN/GoogleService-Info.plist
