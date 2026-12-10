@@ -102,6 +102,14 @@
   ],
   "topics": [
     {
+      "id": "py-first-network",
+      "stageID": "s1",
+      "title": "Your first neural network",
+      "summary": "See a whole network predict rent from three numbers, then learn its pieces.",
+      "prerequisites": [],
+      "lessonFile": "lesson-first-network"
+    },
+    {
       "id": "py-np-arrays",
       "stageID": "s1",
       "title": "NumPy arrays and shapes",
