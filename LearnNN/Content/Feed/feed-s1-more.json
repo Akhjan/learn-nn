@@ -6,7 +6,7 @@
       "topicID": "py-np-arrays",
       "stageID": "s1",
       "title": "Default floats are 64-bit, GPUs prefer 32",
-      "body": "`np.zeros(3)` gives float64. PyTorch defaults to float32, and models often train in 16-bit. Halving the bits halves memory, which is a big reason large models fit at all."
+      "body": "`np.zeros(3)` gives float64 (64 bits per number). Deep learning libraries default to float32, and big models often train in 16-bit. Halving the bits halves memory, which is a big reason large models fit at all."
     },
     {
       "id": "np-q-dtype-int-div",
@@ -109,7 +109,7 @@
       "topicID": "py-np-arrays",
       "stageID": "s1",
       "title": "zeros_like copies shape and dtype",
-      "body": "`np.zeros_like(W)` makes an array of zeros with exactly W's shape and dtype. It is the standard way to start a gradient accumulator for a weight."
+      "body": "`np.zeros_like(W)` makes zeros with exactly `W`'s shape and number type. Handy whenever you need a blank array to fill in, one entry per weight, e.g. a running total of how much each weight should change."
     },
     {
       "id": "np-q-reshape-order",
@@ -133,7 +133,7 @@
       "topicID": "py-np-arrays",
       "stageID": "s1",
       "title": "Why .T then .reshape can copy",
-      "body": "reshape is free only if the data is already laid out in the new order. After a transpose it usually is not, so NumPy quietly makes a copy. In PyTorch, `.view()` refuses and asks you to call `.contiguous()` first."
+      "body": "`reshape` is free only if the numbers already sit in memory in the new reading order. After a transpose they usually don't, so NumPy quietly makes a copy. (PyTorch's `.view()` refuses instead and asks you to call `.contiguous()` first.)"
     },
     {
       "id": "np-q-flatten-ravel",
@@ -250,7 +250,7 @@
       "topicID": "py-np-indexing",
       "stageID": "s1",
       "title": "Two index arrays pick pairs, not a grid",
-      "body": "`a[[0, 1], [2, 3]]` picks `a[0, 2]` and `a[1, 3]`, i.e. two elements. This is how you grab the probability of the correct class for every example: `probs[np.arange(N), labels]`."
+      "body": "`a[[0, 1], [2, 3]]` picks `a[0, 2]` and `a[1, 3]`: two elements, not a 2×2 grid. This is how you grab, for every apartment, the probability a model gave its true price band: `probs[np.arange(N), bands]`."
     },
     {
       "id": "np-q-fancy-pairs",
@@ -289,8 +289,8 @@
       "kind": "code",
       "topicID": "py-np-indexing",
       "stageID": "s1",
-      "title": "Cross-entropy is one fancy index",
-      "body": "Given log-probs `(N, C)` and integer labels `(N,)`, the loss is `-logp[np.arange(N), labels].mean()`. One index picks the right class per row, no loop."
+      "title": "The training error is one fancy index",
+      "body": "A price-band model gives each apartment a probability per band, shape `(N, 3)`. Training wants the probability given to each apartment's **true** band: `probs[np.arange(N), bands]`, one per row, no loop. (The Stability lesson turns this into the cross-entropy loss.)"
     },
     {
       "id": "np-q-and-mask",
@@ -543,8 +543,8 @@
       "kind": "tidbit",
       "topicID": "py-np-reductions",
       "stageID": "s1",
-      "title": "Losses are reductions",
-      "body": "A loss function computes one number per example, then takes `.mean()` over the batch. Getting the axis wrong (averaging over features instead of examples) still runs, but trains on the wrong objective."
+      "title": "A model's error is a reduction",
+      "body": "You measure how wrong a model is with one number per example (e.g. the squared miss on each apartment's rent), then `.mean()` over the batch. Averaging over the wrong axis still runs, but measures the wrong thing."
     },
     {
       "id": "np-q-vec-equivalent",
@@ -613,8 +613,8 @@
       "kind": "code",
       "topicID": "py-np-vectorize",
       "stageID": "s1",
-      "title": "An activation function is one line",
-      "body": "`sigmoid = lambda z: 1 / (1 + np.exp(-z))` works on a scalar, a vector or a whole batch, because every operation in it is element-wise."
+      "title": "A squashing function is one line",
+      "body": "`sigmoid = lambda z: 1 / (1 + np.exp(-z))` squashes any number into 0 to 1 (an alternative to ReLU). It works on a number, a vector or a whole batch, because every operation in it is entry by entry."
     },
     {
       "id": "np-q-vec-maximum",
@@ -661,7 +661,7 @@
       "topicID": "py-np-axes",
       "stageID": "s1",
       "title": "Images come in two layouts",
-      "body": "TensorFlow and most image files use `(H, W, C)`. PyTorch uses `(C, H, W)`. Converting is `img.transpose(2, 0, 1)`. Get it wrong and the model trains on scrambled pixels without any error."
+      "body": "Most image files store pixels as `(H, W, C)`: height, width, colour. PyTorch wants `(C, H, W)`. Converting is `img.transpose(2, 0, 1)`. Use `reshape` by mistake and the model trains on scrambled pixels without any error."
     },
     {
       "id": "np-q-swapaxes",
@@ -717,7 +717,7 @@
       "topicID": "py-np-axes",
       "stageID": "s1",
       "title": "squeeze() can eat your batch axis",
-      "body": "With a batch of one, `logits.squeeze()` turns `(1, 10)` into `(10,)`, and the code downstream breaks. Write `squeeze(-1)` or `squeeze(axis=1)` to say exactly which axis you mean."
+      "body": "With a batch of one apartment, `scores.squeeze()` turns `(1, 3)` into `(3,)`, and the code expecting rows breaks. Write `squeeze(-1)` or `squeeze(axis=1)` to say exactly which axis you mean."
     },
     {
       "id": "np-q-stack-vs-concat",
@@ -756,15 +756,15 @@
       "kind": "code",
       "topicID": "py-np-axes",
       "stageID": "s1",
-      "title": "Multi-head attention is a reshape and a transpose",
-      "body": "`(B, T, 512)` → reshape to `(B, T, 8, 64)` → transpose to `(B, 8, T, 64)`. Now 8 heads each attend over T tokens with 64 features, all in one batched matmul."
+      "title": "Splitting into groups is reshape, then transpose",
+      "body": "Preview of stage 9: a language model holds 512 numbers per word. To split them into 8 groups (\"heads\") of 64: `(B, T, 512)` → reshape `(B, T, 8, 64)` → transpose `(B, 8, T, 64)`. Same move as grouping image halves in the Stacking lesson."
     },
     {
       "id": "np-q-heads",
       "kind": "quiz",
       "topicID": "py-np-axes",
       "stageID": "s1",
-      "title": "(B, T, 768) split into 12 heads gives what head size?",
+      "title": "768 numbers per word, split into 12 equal groups: how big is each group?",
       "options": [
         "12",
         "64",
@@ -772,7 +772,7 @@
         "9216"
       ],
       "answer": 1,
-      "explanation": "768 / 12 = **64** features per head. The model dimension must divide evenly by the number of heads."
+      "explanation": "768 / 12 = **64** numbers per group (per \"head\"). The total must divide evenly, or the reshape fails."
     },
     {
       "id": "np-einsum-intro",
@@ -878,8 +878,8 @@
       "kind": "code",
       "topicID": "py-np-einsum",
       "stageID": "s1",
-      "title": "Attention scores in one einsum",
-      "body": "`np.einsum(\"bhqd,bhkd->bhqk\", Q, K)` computes every query-key dot product for every batch and head at once. Reading it tells you exactly which axis gets summed (d)."
+      "title": "Every pair's dot product in one einsum",
+      "body": "Preview of stage 9: `np.einsum(\"bhqd,bhkd->bhqk\", Q, K)` dots every word's query vector with every word's key vector, for every sentence and group at once. Read the letters: `d` vanishes, so it's summed."
     },
     {
       "id": "np-q-einsum-transpose",
@@ -910,7 +910,7 @@
       "topicID": "py-np-stability",
       "stageID": "s1",
       "title": "np.exp(1000) is inf",
-      "body": "float64 tops out around 1.8 × 10³⁰⁸, and e¹⁰⁰⁰ is far beyond that. A softmax over big logits then gives `inf / inf = nan`, and training quietly dies."
+      "body": "float64 tops out around 1.8 × 10³⁰⁸, and e¹⁰⁰⁰ is far beyond that. Softmax (turning scores into probabilities) on big scores then gives `inf / inf = nan`, and training quietly dies. Fix: subtract the largest score first."
     },
     {
       "id": "np-softmax-shift",
@@ -933,7 +933,7 @@
         "Only for 2 classes"
       ],
       "answer": 0,
-      "explanation": "eᶻ⁻⁵ = eᶻ · e⁻⁵, and the e⁻⁵ appears in both numerator and denominator, so it cancels. Softmax ignores adding a constant to every logit."
+      "explanation": "eᶻ⁻⁵ = eᶻ · e⁻⁵, and the e⁻⁵ appears on top and bottom of every share, so it cancels. Softmax ignores adding the same number to every score."
     },
     {
       "id": "np-q-log-zero",
@@ -948,7 +948,7 @@
         "An exception"
       ],
       "answer": 2,
-      "explanation": "log approaches −∞ as x → 0, so NumPy returns **−inf** (with a warning). In a loss this becomes inf, which is why people add a small epsilon or work in log-space."
+      "explanation": "log heads to −∞ as x → 0, so NumPy returns **−inf** (with a warning). In an error measure like cross-entropy that becomes inf, which is why libraries work from the raw scores instead of probabilities."
     },
     {
       "id": "np-logsumexp",
@@ -956,7 +956,7 @@
       "topicID": "py-np-stability",
       "stageID": "s1",
       "title": "logsumexp keeps log-probabilities finite",
-      "body": "log Σ eˣ computed naively overflows. Pull out the max: `m + log Σ e^(x − m)`. `scipy.special.logsumexp` does this, and cross-entropy losses use it inside."
+      "body": "log Σ eˣ (log-sum-exp) computed naively overflows. Pull out the max m: `m + log Σ e^(x − m)`. `scipy.special.logsumexp` does this, and the cross-entropy loss uses it inside."
     },
     {
       "id": "np-q-nan-compare",
@@ -979,7 +979,7 @@
       "topicID": "py-np-stability",
       "stageID": "s1",
       "title": "One nan poisons everything it touches",
-      "body": "Any arithmetic with nan gives nan, so a single bad value in a batch spreads through the loss, the gradients and then every weight. Checking `np.isfinite(loss)` each step catches it early."
+      "body": "Any arithmetic with nan gives nan, so one bad value spreads into the error, then into every weight update, then into every prediction. Checking `np.isfinite(error)` each step catches it early."
     },
     {
       "id": "np-q-float32-precision",
@@ -1017,7 +1017,7 @@
       "topicID": "py-np-stability",
       "stageID": "s1",
       "title": "Test numbers with allclose, not ==",
-      "body": "Gradient checks compare an analytic gradient with a numerical one. They will never match exactly, so use `np.allclose(a, b, rtol=1e-5)`, which allows a small relative error."
+      "body": "Two ways of computing the same number almost never agree to the last digit. `np.allclose(a, b, rtol=1e-5)` allows a tiny relative difference, which is what you want when checking your code against a reference."
     },
     {
       "id": "np-q-int-overflow",

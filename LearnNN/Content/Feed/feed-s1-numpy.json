@@ -247,8 +247,8 @@
       "kind": "tidbit",
       "topicID": "py-np-reductions",
       "stageID": "s1",
-      "title": "argmax is how a classifier picks",
-      "body": "A model outputs scores of shape `(batch, classes)`. `scores.argmax(axis=1)` gives the predicted class for each example, and `(preds == labels).mean()` is your accuracy. That's two reductions."
+      "title": "argmax is how a model picks",
+      "body": "A model that sorts apartments into price bands gives each one a score per band, shape `(N, 3)`. `scores.argmax(axis=1)` is its pick for each apartment, and `(picks == truth).mean()` is the fraction it got right. Two reductions."
     },
     {
       "id": "np-history",
@@ -263,7 +263,7 @@
       "topicID": "py-np-stability",
       "stageID": "s1",
       "title": "0.1 + 0.2 == 0.3 is False",
-      "body": "Floats are binary fractions, so most decimals are stored slightly off. Compare with `np.isclose` or `np.allclose`, never `==`, when checking numeric results like gradients."
+      "body": "Floats are binary fractions, so most decimals are stored slightly off. Compare results with `np.isclose` or `np.allclose`, never `==`."
     }
   ]
 }

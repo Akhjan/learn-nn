@@ -6,7 +6,7 @@
       "topicID": "la-vectors",
       "stageID": "s2",
       "title": "A vector is an arrow and a list at once",
-      "body": "Physicists see an arrow, computer scientists see a list of numbers, mathematicians see anything you can add and scale. In ML it's all three: an embedding is a list of 768 numbers *and* a point in a space where direction means something."
+      "body": "Physicists see an arrow, programmers see a list of numbers. In ML it's both: apartment 0 is the list `[50, 2, 3.0]` *and* a point in feature space where direction means something (bigger, more central...)."
     },
     {
       "id": "la-dot-alignment",
@@ -14,7 +14,7 @@
       "topicID": "la-vectors",
       "stageID": "s2",
       "title": "The dot product measures how aligned two vectors are",
-      "body": "Divide out the lengths and you get **cosine similarity**, which is how search engines and LLM embeddings decide two pieces of text mean nearly the same thing.",
+      "body": "Divide out the lengths and you get **cosine similarity**: 1 for the same direction, 0 for perpendicular. Search engines use it to find similar items, by turning each into a list of numbers and comparing directions.",
       "formula": "a · b = |a| |b| cos θ"
     },
     {
@@ -68,7 +68,7 @@
       "topicID": "la-vectors",
       "stageID": "s2",
       "title": "In high dimensions, random vectors are nearly perpendicular",
-      "body": "Pick two random directions in 1,000-D space and their cosine is almost always close to 0. That's partly why embeddings can pack so many distinct meanings: there's room for a huge number of almost-orthogonal directions."
+      "body": "Pick two random directions in 1,000-D space and their cosine is almost always close to 0. That's why models that describe things with long lists of numbers have room for a huge number of distinct, almost-perpendicular meanings."
     },
     {
       "id": "la-matrix-function",
@@ -199,7 +199,7 @@
       "topicID": "la-svd",
       "stageID": "s2",
       "title": "Every matrix is rotate, stretch, rotate",
-      "body": "The SVD says any matrix, even a non-square one, is a rotation, then a stretch along the axes, then another rotation. Keep only the biggest stretches and you get the best low-rank approximation. LoRA fine-tuning relies on the same low-rank idea.",
+      "body": "The SVD says any matrix, even a non-square one, is a rotation, then a stretch along the axes, then another rotation. Keep only the biggest stretches and you get the best low-rank copy, the idea behind compressing images and big weight matrices.",
       "formula": "A = U Σ Vᵀ"
     },
     {

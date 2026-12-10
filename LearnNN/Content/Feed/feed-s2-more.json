@@ -51,7 +51,7 @@
       "topicID": "la-vectors",
       "stageID": "s2",
       "title": "Normalising keeps direction, drops length",
-      "body": "`v / np.linalg.norm(v)` gives a unit vector pointing the same way. Normalise two embeddings and their dot product is exactly their cosine similarity."
+      "body": "`v / np.linalg.norm(v)` gives a length-1 vector pointing the same way. Normalise two apartments' feature vectors and their dot product is exactly their cosine similarity."
     },
     {
       "id": "la-q-perp",
@@ -81,7 +81,7 @@
         "0.5"
       ],
       "answer": 1,
-      "explanation": "cos 90° = **0**. In embedding terms, the two have nothing in common along any direction."
+      "explanation": "cos 90° = **0**: the two vectors share nothing along each other's direction."
     },
     {
       "id": "la-projection",
@@ -548,7 +548,7 @@
         "0"
       ],
       "answer": 0,
-      "explanation": "Every column is a multiple of u, so the rank is **1**. Rank-1 matrices are the building blocks of SVD and LoRA."
+      "explanation": "Every column is a multiple of u, so the rank is **1**. Rank-1 matrices are the building blocks the SVD adds up."
     },
     {
       "id": "la-q-rank-max",
@@ -578,7 +578,7 @@
       "kind": "quiz",
       "topicID": "la-rank",
       "stageID": "s2",
-      "title": "LoRA with rank 8 on a 1000 × 1000 weight trains how many numbers?",
+      "title": "A rank-8 update to a 1000 × 1000 matrix, stored as B (1000 × 8) times A (8 × 1000): how many numbers?",
       "options": [
         "8,000",
         "16,000",
@@ -586,7 +586,7 @@
         "64"
       ],
       "answer": 1,
-      "explanation": "B is 1000 × 8 and A is 8 × 1000: 8,000 + 8,000 = **16,000**, versus a million for the full matrix."
+      "explanation": "8,000 + 8,000 = **16,000**, versus a million for the full matrix. This trick (called LoRA) is how people fine-tune huge models cheaply."
     },
     {
       "id": "la-rank-nullity",
@@ -639,7 +639,7 @@
       "topicID": "la-leastsquares",
       "stageID": "s2",
       "title": "The normal equations",
-      "body": "Setting the gradient of |Ax − b|² to zero gives AᵀA x = Aᵀb. It is the solution to linear regression in one line, though libraries prefer QR or SVD for accuracy.",
+      "body": "The best-fit weights make the error arrow b − Ax stand at right angles to every column of A. Writing that down gives AᵀAx = Aᵀb: linear regression in one line (libraries use QR or SVD for accuracy).",
       "formula": "Aᵀ A x = Aᵀ b"
     },
     {
@@ -905,7 +905,7 @@
       "topicID": "la-svd",
       "stageID": "s2",
       "title": "Keep the top k, get the best rank-k copy",
-      "body": "Zero out all but the k largest singular values and you get the closest rank-k matrix to A (the Eckart–Young theorem). That is image compression, PCA and LoRA's intuition in one result."
+      "body": "Zero out all but the k largest singular values and you get the closest rank-k matrix to A (the Eckart–Young theorem). Image compression and PCA both rest on it."
     },
     {
       "id": "la-q-svd-energy",
@@ -974,7 +974,7 @@
       "topicID": "la-pca",
       "stageID": "s2",
       "title": "PCA finds the directions where data varies most",
-      "body": "Center the data, then find the axis along which points spread out the most, then the next one perpendicular to it, and so on. Keep the first few and you have compressed the data with minimal loss."
+      "body": "Centre the data, find the direction the points spread out along most, then the next one at right angles, and so on. Area and rooms rise together, so for apartments the first direction is roughly \"size\": one number does most of the work of two."
     },
     {
       "id": "la-pca-svd",
