@@ -1,6 +1,6 @@
 {
   "topicID": "la-systems",
-  "masteryStreak": 3,
+  "masteryStreak": 8,
   "resources": [
     {
       "title": "3Blue1Brown ch. 7: Inverse matrices, column space and null space",
@@ -24,7 +24,7 @@
       "kind": "read"
     }
   ],
-  "intro": "A system of linear equations is one matrix equation $Ax = b$. Two pictures:\n\n- **Row picture:** each equation is a line (plane, hyperplane); the solution is where they all meet.\n- **Column picture:** find weights $x$ so that the combination of $A$'s columns equals $b$.\n\n**Gaussian elimination** solves it: subtract multiples of one row from rows below to create zeros under each **pivot**, giving an upper-triangular system, then **back-substitute** from the bottom up.\n\nA square $A$ is **invertible** when elimination finds $n$ nonzero pivots. Then $A^{-1}$ exists, $A^{-1}A = I$ (the **identity** matrix $I$ has 1s on the diagonal and 0s elsewhere, so $Ix = x$), and $x = A^{-1}b$ is the unique solution. For $2 \\times 2$:\n\n$$\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}^{-1} = \\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$$\n\nIf a pivot is zero (and no row swap fixes it), $A$ is **singular**: there's either no solution or infinitely many.\n\nIn code, **never form the inverse to solve a system**: `np.linalg.solve(A, b)` is faster and more accurate than `np.linalg.inv(A) @ b`. Also $(AB)^{-1} = B^{-1}A^{-1}$.",
+  "intro": "### Why you need this\n\nSo far the weights were handed to you. Now flip the question: given apartments and their rents, **which weights explain them?** Suppose a neuron with no bias, rent $= w_1 \\cdot \\text{area} + w_2 \\cdot \\text{rooms}$, and two apartments: 50 m² with 2 rooms renting for 1200, and 80 m² with 3 rooms renting for 1900. Two unknowns, two equations. Solving such a **system** is the first step towards training: Least squares (later in this stage) handles the realistic case with more apartments than unknowns.\n\n### The idea, with small numbers\n\nThe two equations:\n\n$$50 w_1 + 2 w_2 = 1200 \\qquad 80 w_1 + 3 w_2 = 1900$$\n\n**Elimination:** use the first equation to remove $w_1$ from the second. Take $80/50 = 1.6$ times the first away from the second: $(3 - 3.2) w_2 = 1900 - 1920$, so $-0.2 w_2 = -20$ and $w_2 = 100$.\n\n**Back-substitution:** put $w_2 = 100$ into the first: $50 w_1 + 200 = 1200$, so $w_1 = 20$. Each m² is worth 20 and each room 100, exactly lesson 0's neuron.\n\nAs matrices, the apartments are the rows of $A$, the weights are $x$, the rents are $b$:\n\n$$\\underbrace{\\begin{pmatrix} 50 & 2 \\\\ 80 & 3 \\end{pmatrix}}_{A} \\underbrace{\\begin{pmatrix} w_1 \\\\ w_2 \\end{pmatrix}}_{x} = \\underbrace{\\begin{pmatrix} 1200 \\\\ 1900 \\end{pmatrix}}_{b}$$\n\nSometimes there's no unique answer: if apartment 2 were exactly apartment 1 doubled (100 m², 4 rooms), the second equation would add no new information.\n\n### Naming it\n\n| Term | Say it as | Means | In our example |\n|---|---|---|---|\n| $Ax = b$ | \"A x equals b\" | a system of linear equations in matrix form | apartments × weights = rents |\n| pivot | \"pivot\" | the number used to clear the entries below it | $50$, then $-0.2$ |\n| multiplier | \"multiplier\" | how many of the pivot row to subtract | $1.6$ |\n| $I$ | \"the identity\" | 1s on the diagonal, 0s elsewhere; $Ix = x$ | |\n| $A^{-1}$ | \"A inverse\" | the matrix that undoes $A$: $A^{-1}A = I$, so $x = A^{-1}b$ | |\n| singular | \"singular\" | no inverse: a zero pivot; no solution or infinitely many | the doubled apartment |\n\nFor $2 \\times 2$: $\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}^{-1} = \\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$, which exists only when $ad - bc \\ne 0$. Here $50 \\cdot 3 - 2 \\cdot 80 = -10$.\n\n### In NumPy\n\n```python\nA = np.array([[50., 2.], [80., 3.]]); b = np.array([1200., 1900.])\nnp.linalg.solve(A, b)        # array([ 20., 100.])\nnp.linalg.inv(A) @ b         # same, but slower and less accurate: avoid\n```\n\n### Where this shows up in a neural network\n\nTraining is \"find the weights that explain the data\". With exactly as many data points as weights it's this lesson; with more (always, in practice) it's Least squares; with nonlinear networks it's gradient descent (stage 5). Singular systems are why duplicated features cause trouble.",
   "workedExample": {
     "title": "Elimination on a 3×3 system",
     "problem": "Solve $x + 2y + z = 2$, $\\;3x + 8y + z = 12$, $\\;4y + z = 2$.",
@@ -97,6 +97,18 @@
       "solution": "$m = 3$; the new row 2 is $(0, 2)$."
     },
     {
+      "id": "sy-p5",
+      "kind": "math",
+      "prompt": "Solve $2x + y = 3$, $\\;4x + 3y = 7$. What is $y$?",
+      "answer": {
+        "value": "1"
+      },
+      "hints": [
+        "Row 2 minus 2 × row 1."
+      ],
+      "solution": "$y = 7 - 6 = 1$, then $x = 1$."
+    },
+    {
       "id": "sy-p3",
       "kind": "math",
       "prompt": "What is $ad - bc$ for $\\begin{pmatrix} 2 & 4 \\\\ 1 & 2 \\end{pmatrix}$, and is it invertible? Just give the number.",
@@ -124,21 +136,74 @@
       "solution": "$1/5$."
     },
     {
-      "id": "sy-p5",
-      "kind": "math",
-      "prompt": "Solve $2x + y = 3$, $\\;4x + 3y = 7$. What is $y$?",
-      "answer": {
-        "value": "1"
-      },
+      "id": "sy-d1",
+      "kind": "code",
+      "prompt": "**What it's for:** checking an answer, the habit that catches most mistakes. Write `is_solution(A, x, b)`: does `x` solve $Ax = b$ (up to rounding)?\n\n**Inputs**\n\n- `A`: a 2-D NumPy array of shape `(n, n)`.\n- `x`: a 1-D NumPy array of shape `(n,)`.\n- `b`: a 1-D NumPy array of shape `(n,)`.\n\n**Returns** `True` if `A @ x` equals `b` up to rounding, else `False`.\n\n**Example**\n\n```python\nA = np.array([[50., 2.],\n              [80., 3.]])\nis_solution(A, np.array([20., 100.]), np.array([1200., 1900.]))\n# returns True\n```\n\n**Tools you may need**\n\n- `np.allclose(a, b)` is `True` if every entry matches up to tiny rounding.",
+      "starterCode": "import numpy as np\n\ndef is_solution(A, x, b):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nA = np.array([[50., 2.], [80., 3.]]); b = np.array([1200., 1900.])\nassert is_solution(A, np.array([20., 100.]), b) == True\nassert is_solution(A, np.array([20., 99.]), b) == False\n",
       "hints": [
-        "Row 2 minus 2 × row 1."
+        "Plug `x` in: compute `A @ x`.",
+        "Compare with `b`, allowing for tiny rounding errors.",
+        "`np.allclose(A @ x, b)`."
       ],
-      "solution": "$y = 7 - 6 = 1$, then $x = 1$."
+      "solution": "```python\ndef is_solution(A, x, b):\n    return np.allclose(A @ x, b)\n```\n\n**Walkthrough:** `[50·20 + 2·100, 80·20 + 3·100] = [1200, 1900]`. ✓\n\n**Common mistake:** `(A @ x == b).all()`: exact equality can fail on correct answers because of rounding (e.g. `0.1 + 0.2 != 0.3`)."
+    },
+    {
+      "id": "sy-d2",
+      "kind": "code",
+      "prompt": "**What it's for:** the 2×2 inverse formula in code. Write `solve2(A, b)` for a 2×2 system using $\\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$, without `np.linalg`.\n\n**Inputs**\n\n- `A`: a 2-D NumPy array of shape `(2, 2)` with $ad - bc \\ne 0$.\n- `b`: a 1-D NumPy array of shape `(2,)`.\n\n**Returns** a 1-D NumPy array of shape `(2,)`: the `x` with `A @ x == b`.\n\n**Example**\n\n```python\nA = np.array([[50., 2.],\n              [80., 3.]])\nsolve2(A, np.array([1200., 1900.]))\n# returns np.array([20., 100.])\n```\n\n**Tools you may need**\n\n- `a, bb = A[0]` unpacks a row of two numbers into two names.",
+      "starterCode": "import numpy as np\n\ndef solve2(A, b):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.allclose(solve2(np.array([[50., 2.], [80., 3.]]), np.array([1200., 1900.])), [20, 100])\nassert np.allclose(solve2(np.array([[4., 7.], [2., 6.]]), np.array([1., 0.])), [0.6, -0.2])\nassert 'linalg' not in solve2.__code__.co_names\n",
+      "hints": [
+        "Unpack the four entries: `a, bb = A[0]` and `c, d = A[1]` (`b` is taken by the right-hand side).",
+        "Build the swapped/negated matrix and divide by `a*d - bb*c`.",
+        "Multiply that inverse by `b`."
+      ],
+      "solution": "```python\ndef solve2(A, b):\n    a, bb = A[0]\n    c, d = A[1]\n    inv = np.array([[d, -bb], [-c, a]]) / (a * d - bb * c)\n    return inv @ b\n```\n\n**Walkthrough:** $ad - bc = 150 - 160 = -10$; the inverse is $\\frac{1}{-10}\\begin{pmatrix} 3 & -2 \\\\ -80 & 50 \\end{pmatrix}$; times $(1200, 1900)$ gives $(20, 100)$.\n\n**Common mistake:** naming the entry `b` overwrites the right-hand side `b` inside the function."
+    },
+    {
+      "id": "sy-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** a quick check before solving: does a unique answer exist? Write `invertible2(A)` for a 2×2 matrix.\n\n**Inputs**\n\n- `A`: a 2-D NumPy array of shape `(2, 2)`.\n\n**Returns** `True` if $ad - bc$ is not (close to) 0, else `False`.\n\n**Example**\n\n```python\ninvertible2(np.array([[50., 2.], [100., 4.]]))   # apartment 2 = apartment 1 doubled\n# returns False\n```\n\n**Tools you may need**\n\n- `np.isclose(x, 0)` is `True` when `x` is 0 up to rounding.",
+      "starterCode": "import numpy as np\n\ndef invertible2(A):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert invertible2(np.array([[50., 2.], [80., 3.]])) == True\nassert invertible2(np.array([[50., 2.], [100., 4.]])) == False\nassert invertible2(np.array([[2., 4.], [1., 2.]])) == False\n",
+      "hints": [
+        "Invertible exactly when $ad - bc \\ne 0$.",
+        "Compute `A[0, 0] * A[1, 1] - A[0, 1] * A[1, 0]`.",
+        "Compare with 0 using `np.isclose` (rounding)."
+      ],
+      "solution": "```python\ndef invertible2(A):\n    det = A[0, 0] * A[1, 1] - A[0, 1] * A[1, 0]\n    return not np.isclose(det, 0)\n```\n\n**Walkthrough:** the doubled apartment gives $50 \\cdot 4 - 2 \\cdot 100 = 0$: the second row adds no information.\n\n**Common mistake:** `det != 0` can say `True` for `1e-17`, a zero spoiled by rounding."
+    },
+    {
+      "id": "sy-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** the real tool. Given as many apartments as weights, find the weights that reproduce the rents exactly. Write `exact_weights(X, y)`.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(n, n)`: `n` apartments, `n` features; invertible.\n- `y`: a 1-D NumPy array of shape `(n,)`: their rents.\n\n**Returns** a 1-D NumPy array of shape `(n,)`: weights `w` with `X @ w == y`.\n\n**Example**\n\n```python\nX = np.array([[50., 2.],\n              [80., 3.]])\nexact_weights(X, np.array([1200., 1900.]))\n# returns np.array([20., 100.])\n```\n\n**Tools you may need**\n\n- `np.linalg.solve(A, b)` solves $Ax = b$ by elimination.",
+      "starterCode": "import numpy as np\n\ndef exact_weights(X, y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5]])\nw = exact_weights(X, np.array([1050., 1825., 775.]))\nassert np.allclose(w, [20, 100, -50])\n",
+      "hints": [
+        "This is $Xw = y$ with `X` square.",
+        "Don't build the inverse.",
+        "`np.linalg.solve(X, y)`."
+      ],
+      "solution": "```python\ndef exact_weights(X, y):\n    return np.linalg.solve(X, y)\n```\n\n**Walkthrough:** three apartments, three unknown weights, one exact answer: lesson 0's `(20, 100, -50)`.\n\n**Common mistake:** `np.linalg.solve(y, X)` swaps the roles; the matrix goes first."
+    },
+    {
+      "id": "sy-d5",
+      "kind": "code",
+      "prompt": "**What it's for:** one round of elimination, vectorised. Write `clear_column0(A)` that subtracts the right multiple of row 0 from every row below it, so column 0 becomes zero under the pivot `A[0, 0]`.\n\n**Inputs**\n\n- `A`: a 2-D NumPy array of shape `(n, n)` with `A[0, 0] != 0`.\n\n**Returns** a new 2-D NumPy array of shape `(n, n)`: row 0 unchanged, and each lower row `i` replaced by `A[i] - (A[i, 0] / A[0, 0]) * A[0]`, so column 0 is zero below the pivot.\n\n**Example**\n\n```python\nclear_column0(np.array([[2., 1.], [6., 5.]]))\n# returns np.array([[2., 1.], [0., 2.]])\n```\n\n**Tools you may need**\n\n- `m[:, None] * row` gives one scaled copy of `row` per multiplier: shape `(n-1, n)`.\n- `A.copy()` makes an independent copy.",
+      "starterCode": "import numpy as np\n\ndef clear_column0(A):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nA = np.array([[1., 2., 1.], [3., 8., 1.], [0., 4., 1.]])\nE = clear_column0(A)\nassert np.allclose(E, [[1, 2, 1], [0, 2, -2], [0, 4, 1]])\nassert np.allclose(A, [[1, 2, 1], [3, 8, 1], [0, 4, 1]]), 'do not change A'\nB = clear_column0(np.array([[2., 1.], [6., 5.]]))\nassert np.allclose(B, [[2, 1], [0, 2]])\n",
+      "hints": [
+        "The multiplier for row `i` is `A[i, 0] / A[0, 0]`; get all of them at once from `A[1:, 0]`.",
+        "Subtract `multiplier × row 0` from every lower row: make the multipliers a column with `[:, None]` so they broadcast.",
+        "Work on a copy so `A` is unchanged."
+      ],
+      "solution": "```python\ndef clear_column0(A):\n    E = A.copy()\n    m = E[1:, 0] / E[0, 0]          # one multiplier per lower row, shape (n-1,)\n    E[1:] = E[1:] - m[:, None] * E[0]\n    return E\n```\n\n**Walkthrough:** multipliers `[3, 0]`; row 1 becomes `[3, 8, 1] - 3·[1, 2, 1] = [0, 2, -2]`; row 2 is unchanged. This is step 1 of the worked example.\n\n**Common mistake:** a loop that updates row 0 too, or forgetting the copy so the caller's matrix changes."
     },
     {
       "id": "sy-p6",
       "kind": "code",
-      "prompt": "Write `back_substitute(U, c)` that solves $Ux = c$ when `U` is upper-triangular. One loop over the rows is fine; don't call `np.linalg`.\n\n**Inputs**\n\n- `U`: a NumPy array of shape `(n, n)`, upper-triangular (all zeros below the diagonal), with no zeros on the diagonal.\n- `c`: a 1-D NumPy array of length `n`.\n\n**Returns** a 1-D float NumPy array `x` of length `n` with $Ux = c$.\n\n**Example**\n\n```python\nU = np.array([[2., 1.],\n              [0., 4.]])\nc = np.array([5., 8.])\nback_substitute(U, c)\n# returns np.array([1.5, 2.])\n```\n\n**Tools you may need**\n\n- `np.zeros(n)` makes an array of `n` zeros that you can fill in.\n- `range(n - 1, -1, -1)` counts down: `n-1, ..., 1, 0`.\n- `a @ b` is the dot product of two 1-D arrays.",
+      "prompt": "**What it's for:** the second half of elimination, by hand-rolled code. Write `back_substitute(U, c)` that solves $Ux = c$ when `U` is upper-triangular. One loop over the rows is fine; don't call `np.linalg`.\n\n**Inputs**\n\n- `U`: a NumPy array of shape `(n, n)`, upper-triangular (all zeros below the diagonal), with no zeros on the diagonal.\n- `c`: a 1-D NumPy array of length `n`.\n\n**Returns** a 1-D float NumPy array `x` of length `n` with $Ux = c$.\n\n**Example**\n\n```python\nU = np.array([[2., 1.],\n              [0., 4.]])\nc = np.array([5., 8.])\nback_substitute(U, c)\n# returns np.array([1.5, 2.])\n```\n\n**Tools you may need**\n\n- `np.zeros(n)` makes an array of `n` zeros that you can fill in.\n- `range(n - 1, -1, -1)` counts down: `n-1, ..., 1, 0`.\n- `a @ b` is the dot product of two 1-D arrays.",
       "starterCode": "import numpy as np\n\ndef back_substitute(U, c):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nU = np.array([[1., 2., 1.], [0., 2., -2.], [0., 0., 5.]]); c = np.array([2., 6., -10.])\nx = back_substitute(U, c)\nassert np.allclose(x, [2., 1., -2.]), x\nrng = np.random.default_rng(8)\nU2 = np.triu(rng.normal(size=(6, 6))) + 3 * np.eye(6); c2 = rng.normal(size=6)\nassert np.allclose(U2 @ back_substitute(U2, c2), c2)\n",
       "hints": [
@@ -217,7 +282,7 @@
     {
       "id": "sy-r5",
       "kind": "code",
-      "prompt": "Write `fit_line(xs, ys)` that finds the line $y = mx + c$ through two points by solving a 2×2 system with `np.linalg.solve`.\n\n**Inputs**\n\n- `xs`: a NumPy array `[x1, x2]`: the two points' x-coordinates (different from each other).\n- `ys`: a NumPy array `[y1, y2]`: their y-coordinates.\n\n**Returns** a tuple `(m, c)`: the slope and intercept of the line through $(x_1, y_1)$ and $(x_2, y_2)$.\n\n**Example**\n\n```python\nfit_line(np.array([1., 3.]), np.array([5., 9.]))\n# returns (2.0, 3.0)\n```\n\n**Tools you may need**\n\n- `np.linalg.solve(A, b)` returns the `x` with $Ax = b$, for a square matrix `A`.\n- `np.array([[a, b], [c, d]])` builds a 2×2 matrix from four numbers.",
+      "prompt": "**What it's for:** the smallest possible model fit: a line through two points. Write `fit_line(xs, ys)` that finds the line $y = mx + c$ through two points by solving a 2×2 system with `np.linalg.solve`.\n\n**Inputs**\n\n- `xs`: a NumPy array `[x1, x2]`: the two points' x-coordinates (different from each other).\n- `ys`: a NumPy array `[y1, y2]`: their y-coordinates.\n\n**Returns** a tuple `(m, c)`: the slope and intercept of the line through $(x_1, y_1)$ and $(x_2, y_2)$.\n\n**Example**\n\n```python\nfit_line(np.array([1., 3.]), np.array([5., 9.]))\n# returns (2.0, 3.0)\n```\n\n**Tools you may need**\n\n- `np.linalg.solve(A, b)` returns the `x` with $Ax = b$, for a square matrix `A`.\n- `np.array([[a, b], [c, d]])` builds a 2×2 matrix from four numbers.",
       "starterCode": "import numpy as np\n\ndef fit_line(xs, ys):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nm, c = fit_line(np.array([1., 3.]), np.array([5., 9.]))\nassert np.isclose(m, 2) and np.isclose(c, 3), (m, c)\n",
       "hints": [
