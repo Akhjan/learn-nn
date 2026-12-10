@@ -10,7 +10,7 @@ struct RootView: View {
             Tab("Today", systemImage: "sun.max") { NavigationStack { TodayView() } }
             Tab("Feed", systemImage: "rectangle.portrait.on.rectangle.portrait.angled") { NavigationStack { FeedView() } }
             Tab("Map", systemImage: "point.3.connected.trianglepath.dotted") { NavigationStack { ProgressMapView() } }
-            Tab("Review", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") { NavigationStack { ReviewHomeView() } }
+            Tab("Practice", systemImage: "dumbbell") { NavigationStack { ReviewHomeView() } }
             Tab("Settings", systemImage: "gearshape") { NavigationStack { SettingsView() } }
         }
         .tint(Theme.accent)

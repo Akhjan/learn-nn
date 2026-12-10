@@ -41,6 +41,15 @@ struct Lesson: Codable {
     var resources: [ResourceLink]?
 }
 
+extension Lesson {
+    /// The concept half of practice: math, shape and explanation questions.
+    var conceptProblems: [Problem] { practice.filter { $0.kind != .code } }
+    /// The lesson's coding drills, in ladder order (easy to hard).
+    var drills: [Problem] { practice.filter { $0.kind == .code } }
+    /// Every coding problem the Code gym can draw on: the drills plus the review pool's.
+    var gymDrills: [Problem] { drills + reviewPool.filter { $0.kind == .code } }
+}
+
 struct ResourceLink: Codable, Hashable {
     var title: String
     var url: String

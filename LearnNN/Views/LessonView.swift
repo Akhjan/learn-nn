@@ -2,20 +2,22 @@ import SwiftUI
 import SwiftData
 
 /// The lesson loop from the research:
-/// intro -> worked example -> faded example -> practice to mastery -> typed self-explanation -> done
-/// (topic mastered, FSRS review card created).
+/// intro -> worked example -> faded example -> concept practice to a streak -> coding drills
+/// -> typed self-explanation -> done (topic mastered, FSRS review card created).
+/// "Concepts only" stops after concept practice; the drills then wait in the Code gym.
 struct LessonView: View {
     let topic: Topic
     let lesson: Lesson
 
     enum Phase: Int, CaseIterable {
-        case intro, worked, faded, practice, explain, done
+        case intro, worked, faded, practice, drills, explain, done
         var title: String {
             switch self {
             case .intro: "Intro"
             case .worked: "Worked example"
             case .faded: "Your turn, with help"
-            case .practice: "Practice"
+            case .practice: "Check the idea"
+            case .drills: "Coding drills"
             case .explain: "Explain it"
             case .done: "Done"
             }
@@ -30,6 +32,12 @@ struct LessonView: View {
     @State private var revealedSteps = 1
     @State private var fadedAnswers: [Int: String] = [:]
     @State private var fadedChecked = false
+    @State private var conceptOnly = false
+    @State private var drillQueue: [Problem] = []
+    @State private var drillIndex = 0
+    @State private var drillMissed: [Problem] = []
+    @State private var drillsFirstTryRight = 0
+    @State private var drillRound = 1
     @State private var practiceIndex = 0
     @State private var streak = 0
     @State private var practiceAttempts = 0
@@ -40,18 +48,26 @@ struct LessonView: View {
     @State private var submitting = false
     @State private var errorText: String?
 
-    private var masteryStreak: Int { min(lesson.masteryStreak ?? 3, max(lesson.practice.count, 1)) }
+    /// Concept checks are short, so a streak of 3 shows the idea landed; the drills come after.
+    private var masteryStreak: Int { min(3, max(lesson.conceptProblems.count, 1)) }
+
+    private var visiblePhases: [Phase] {
+        var phases = Phase.allCases.filter { $0 != .drills || !lesson.drills.isEmpty }
+        if conceptOnly { phases.removeAll { $0 == .drills || $0 == .explain } }
+        return phases
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                PhaseBar(current: phase)
+                PhaseBar(phases: visiblePhases, current: phase)
                 Eyebrow(phase.title)
                 switch phase {
                 case .intro: intro
                 case .worked: worked
                 case .faded: faded
                 case .practice: practice
+                case .drills: drills
                 case .explain: explain
                 case .done: done
                 }
@@ -77,7 +93,13 @@ struct LessonView: View {
             if let resources = lesson.resources, !resources.isEmpty {
                 ResourceList(resources: resources)
             }
-            Button("Start") { phase = .worked }.buttonStyle(.primary)
+            Button("Start the full lesson") { conceptOnly = false; phase = .worked }.buttonStyle(.primary)
+            if !lesson.drills.isEmpty {
+                Button("Concepts only (no coding)") { conceptOnly = true; phase = .worked }.buttonStyle(.secondary)
+                Text("Concepts only skips the \(lesson.drills.count) coding drills. They wait for you in the Code gym, and the topic counts as mastered once you've solved them.")
+                    .font(.footnote).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -136,9 +158,10 @@ struct LessonView: View {
     }
 
     private var practice: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let problems = lesson.conceptProblems
+        return VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Get \(masteryStreak) right in a row to master this.")
+                Text("Get \(masteryStreak) right in a row to move on.")
                     .foregroundStyle(Theme.body)
                 Spacer()
                 HStack(spacing: 4) {
@@ -150,21 +173,80 @@ struct LessonView: View {
                 .accessibilityLabel("Streak \(streak) of \(masteryStreak)")
             }
             .font(.subheadline)
-            if !lesson.practice.isEmpty {
-                let problem = lesson.practice[practiceIndex % lesson.practice.count]
+            if !problems.isEmpty {
+                let problem = problems[practiceIndex % problems.count]
                 ProblemView(problem: problem, topicTitle: topic.title) { outcome in
                     record(problem, outcome, context: "lesson")
                     practiceAttempts += 1
                     if outcome.usedHint { hintsUsedInPractice += 1 }
                     streak = outcome.correct ? streak + 1 : 0
                     if streak >= masteryStreak {
-                        phase = .explain
+                        afterConceptPractice()
                     } else {
                         practiceIndex += 1
                     }
                 }
                 .id("\(problem.id)-\(practiceAttempts)")
             } else {
+                Button("Continue") { afterConceptPractice() }.buttonStyle(.primary)
+            }
+        }
+    }
+
+    private func afterConceptPractice() {
+        if conceptOnly {
+            finishConcept()
+        } else if !lesson.drills.isEmpty {
+            drillQueue = lesson.drills
+            drillIndex = 0
+            drillMissed = []
+            phase = .drills
+        } else {
+            phase = .explain
+        }
+    }
+
+    /// Every drill once, easy to hard. Missed ones can be retried at the end.
+    private var drills: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if drillIndex < drillQueue.count {
+                let problem = drillQueue[drillIndex]
+                HStack {
+                    Text(drillRound == 1 ? "Drill \(drillIndex + 1) of \(drillQueue.count)" : "Retry \(drillIndex + 1) of \(drillQueue.count)")
+                        .font(Theme.mono(12)).foregroundStyle(Theme.muted)
+                    Spacer()
+                    ProgressView(value: Double(drillIndex), total: Double(drillQueue.count))
+                        .tint(Theme.mint).frame(width: 120)
+                }
+                ProblemView(problem: problem, topicTitle: topic.title) { outcome in
+                    record(problem, outcome, context: "lesson")
+                    practiceAttempts += 1
+                    if outcome.usedHint { hintsUsedInPractice += 1 }
+                    if outcome.correct && !outcome.usedHint {
+                        if drillRound == 1 { drillsFirstTryRight += 1 }
+                    } else {
+                        drillMissed.append(problem)
+                    }
+                    drillIndex += 1
+                }
+                .id("\(problem.id)-\(practiceAttempts)")
+            } else {
+                Label(drillRound == 1 ? "\(drillsFirstTryRight) of \(drillQueue.count) drills right first time, no hints"
+                                      : "Retry round done",
+                      systemImage: "dumbbell.fill")
+                    .font(Theme.display(18, .semibold)).foregroundStyle(Theme.mint)
+                if !drillMissed.isEmpty {
+                    Text("\(drillMissed.count) drill\(drillMissed.count == 1 ? "" : "s") needed another look. A second try now makes them stick; the Code gym will also bring them back.")
+                        .foregroundStyle(Theme.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Retry the \(drillMissed.count) I missed") {
+                        drillQueue = drillMissed
+                        drillMissed = []
+                        drillIndex = 0
+                        drillRound += 1
+                    }
+                    .buttonStyle(.secondary)
+                }
                 Button("Continue") { phase = .explain }.buttonStyle(.primary)
             }
         }
@@ -202,7 +284,24 @@ struct LessonView: View {
         }
     }
 
+    @ViewBuilder
     private var done: some View {
+        if conceptOnly {
+            VStack(alignment: .leading, spacing: 12) {
+                Label("Concept done", systemImage: "lightbulb.fill")
+                    .font(Theme.display(20, .semibold))
+                    .foregroundStyle(Theme.mint)
+                Text("\(lesson.drills.count) coding drills for \(topic.title) are waiting in the Code gym (Practice tab). Solve them and the topic is mastered.")
+                    .foregroundStyle(Theme.body)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .card(fill: Theme.mintTint, stroke: Theme.mintBorder)
+        } else {
+            masteredCard
+        }
+    }
+
+    private var masteredCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("\(topic.title) mastered", systemImage: "checkmark.seal.fill")
                 .font(Theme.display(20, .semibold))
@@ -251,11 +350,20 @@ struct LessonView: View {
         }
     }
 
+    private func finishConcept() {
+        let p = progressRecord
+        if p.conceptDoneAt == nil { p.conceptDoneAt = .now }
+        if p.status != .mastered { p.status = .inProgress }
+        try? context.save()
+        phase = .done
+    }
+
     private func finish(feedback: String) {
         context.insert(SelfExplanation(topicID: topic.id, text: explanation, feedback: feedback))
         let p = progressRecord
         p.status = .mastered
         p.masteredAt = .now
+        if p.conceptDoneAt == nil { p.conceptDoneAt = .now }
         if !cards.contains(where: { $0.topicID == topic.id }) {
             let card = ReviewCard(topicID: topic.id)
             let rating: FSRS.Rating = hintsUsedInPractice == 0 && practiceAttempts <= masteryStreak ? .easy : .good
@@ -268,17 +376,18 @@ struct LessonView: View {
 }
 
 private struct PhaseBar: View {
+    let phases: [LessonView.Phase]
     let current: LessonView.Phase
     var body: some View {
         HStack(spacing: 6) {
-            ForEach(LessonView.Phase.allCases, id: \.self) { p in
+            ForEach(phases, id: \.self) { p in
                 Capsule()
                     .fill(p.rawValue < current.rawValue ? Theme.mint : (p == current ? Theme.accent : Theme.track))
                     .frame(height: 4)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Step \(current.rawValue + 1) of \(LessonView.Phase.allCases.count): \(current.title)")
+        .accessibilityLabel("Step \((phases.firstIndex(of: current) ?? 0) + 1) of \(phases.count): \(current.title)")
     }
 }
 

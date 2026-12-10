@@ -60,6 +60,7 @@ struct TopicProgressRecord: SyncRecord {
     var status: String
     var startedAt: Int64?
     var masteredAt: Int64?
+    var conceptDoneAt: Int64?
     var key: String { topicID }
 
     private static func rank(_ s: String) -> Int {
@@ -76,7 +77,8 @@ struct TopicProgressRecord: SyncRecord {
         if rank(a.status) == rank(b.status) { status = min(a.status, b.status) }
         return Self(topicID: a.topicID, status: status,
                     startedAt: minOpt(a.startedAt, b.startedAt),
-                    masteredAt: minOpt(a.masteredAt, b.masteredAt))
+                    masteredAt: minOpt(a.masteredAt, b.masteredAt),
+                    conceptDoneAt: minOpt(a.conceptDoneAt, b.conceptDoneAt))
     }
 }
 

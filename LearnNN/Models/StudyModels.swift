@@ -15,6 +15,9 @@ final class TopicProgress {
     var statusRaw: String = TopicStatus.available.rawValue
     var startedAt: Date?
     var masteredAt: Date?
+    /// Set when the concept half of a lesson is done in "concepts only" mode. The topic is
+    /// mastered once its drills are solved too (in the lesson or the Code gym).
+    var conceptDoneAt: Date?
 
     init(topicID: String) {
         self.topicID = topicID

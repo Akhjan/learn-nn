@@ -167,11 +167,13 @@ final class SyncEngine {
             SyncChannel<TopicProgress, TopicProgressRecord>(
                 record: { TopicProgressRecord(topicID: $0.topicID, status: $0.statusRaw,
                                               startedAt: Millis.from($0.startedAt),
-                                              masteredAt: Millis.from($0.masteredAt)) },
+                                              masteredAt: Millis.from($0.masteredAt),
+                                              conceptDoneAt: Millis.from($0.conceptDoneAt)) },
                 update: { m, r in
                     m.statusRaw = r.status
                     m.startedAt = Millis.date(r.startedAt)
                     m.masteredAt = Millis.date(r.masteredAt)
+                    m.conceptDoneAt = Millis.date(r.conceptDoneAt)
                 },
                 create: { TopicProgress(topicID: $0.topicID) }),
             SyncChannel<ReviewCard, ReviewCardRecord>(

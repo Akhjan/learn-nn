@@ -9,6 +9,15 @@ struct ReviewHomeView: View {
         let due = cards.filter { $0.due <= .now }
         List {
             Section {
+                NavigationLink { CodeGymView() } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label("Code gym", systemImage: "dumbbell.fill").foregroundStyle(Theme.accentText)
+                        Text("Coding drills only, by topic or mixed.").font(.caption).foregroundStyle(Theme.muted)
+                    }
+                }
+            }
+            .listRowBackground(Theme.surface)
+            Section("Reviews") {
                 if due.isEmpty {
                     Text("Nothing due. Nice.").foregroundStyle(Theme.muted)
                 } else {
@@ -32,7 +41,7 @@ struct ReviewHomeView: View {
             .listRowBackground(Theme.surface)
         }
         .themedList()
-        .navigationTitle("Review")
+        .navigationTitle("Practice")
     }
 }
 
