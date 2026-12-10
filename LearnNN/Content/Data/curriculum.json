@@ -23,9 +23,9 @@
       "number": 3,
       "track": "math",
       "title": "Calculus & matrix calculus",
-      "summary": "Derivatives, chain rule, gradients and Jacobians of matrix expressions.",
-      "anchorResource": "Mathematics for Machine Learning ch. 5; Parr & Howard",
-      "anchorURL": "https://mml-book.github.io/"
+      "summary": "Derivatives, chain rule, gradients, Jacobians and backprop, up to a tiny autograd engine.",
+      "anchorResource": "3Blue1Brown Essence of Calculus; Parr & Howard; Karpathy's micrograd",
+      "anchorURL": "https://explained.ai/matrix-calculus/"
     },
     {
       "id": "s4",
@@ -283,6 +283,77 @@
         "py-np-reductions"
       ],
       "lessonFile": "lesson-la-pca"
+    },
+    {
+      "id": "calc-derivatives",
+      "stageID": "s3",
+      "title": "Derivatives",
+      "summary": "How much the error moves when you nudge a weight; the nudge test.",
+      "prerequisites": [
+        "py-np-vectorize"
+      ],
+      "lessonFile": "lesson-calc-derivatives"
+    },
+    {
+      "id": "calc-rules",
+      "stageID": "s3",
+      "title": "Derivative rules and activations",
+      "summary": "Power, exp and log rules; slopes of ReLU, sigmoid and tanh.",
+      "prerequisites": [
+        "calc-derivatives"
+      ],
+      "lessonFile": "lesson-calc-rules"
+    },
+    {
+      "id": "calc-chain",
+      "stageID": "s3",
+      "title": "Chain rule and computation graphs",
+      "summary": "Multiply local slopes; forward and backward passes.",
+      "prerequisites": [
+        "calc-rules"
+      ],
+      "lessonFile": "lesson-calc-chain"
+    },
+    {
+      "id": "calc-gradients",
+      "stageID": "s3",
+      "title": "Partial derivatives and gradients",
+      "summary": "Many weights at once: the gradient vector and gradient descent.",
+      "prerequisites": [
+        "calc-chain",
+        "la-matmul"
+      ],
+      "lessonFile": "lesson-calc-gradients"
+    },
+    {
+      "id": "calc-jacobians",
+      "stageID": "s3",
+      "title": "Jacobians and the backward pass of a layer",
+      "summary": "Vector in, vector out: dx = Wᵀg, dW = g xᵀ.",
+      "prerequisites": [
+        "calc-gradients"
+      ],
+      "lessonFile": "lesson-calc-jacobians"
+    },
+    {
+      "id": "calc-backprop",
+      "stageID": "s3",
+      "title": "Backpropagation",
+      "summary": "Train lesson 0's rent network with gradients you derive.",
+      "prerequisites": [
+        "calc-jacobians"
+      ],
+      "lessonFile": "lesson-calc-backprop"
+    },
+    {
+      "id": "calc-autodiff",
+      "stageID": "s3",
+      "title": "Automatic differentiation",
+      "summary": "Build a tiny micrograd-style engine that finds gradients for you.",
+      "prerequisites": [
+        "calc-backprop"
+      ],
+      "lessonFile": "lesson-calc-autodiff"
     }
   ]
 }

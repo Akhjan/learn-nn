@@ -1,0 +1,336 @@
+{
+  "topicID": "calc-jacobians",
+  "masteryStreak": 8,
+  "resources": [
+    {
+      "title": "Parr & Howard, The Matrix Calculus You Need for Deep Learning: Jacobians, element-wise operations, the vector chain rule",
+      "url": "https://explained.ai/matrix-calculus/",
+      "kind": "read",
+      "note": "Read first: the clearest written path from gradients to Jacobians of layers."
+    },
+    {
+      "title": "Stanford CS231n: Derivatives, backpropagation and vectorization (Justin Johnson's handout)",
+      "url": "https://cs231n.stanford.edu/handouts/derivatives.pdf",
+      "kind": "read",
+      "note": "Go deeper: short notes on exactly the shapes in this lesson."
+    },
+    {
+      "title": "Andrew Ng, Neural Networks and Deep Learning, week 3: backpropagation intuition",
+      "url": "https://www.coursera.org/learn/neural-networks-deep-learning",
+      "kind": "watch",
+      "note": "Go deeper: dW = dZ · Xᵀ worked through for a layer (free to audit)."
+    },
+    {
+      "title": "Mathematics for Machine Learning, ch. 5.3–5.4: gradients of vector-valued functions and matrices",
+      "url": "https://mml-book.github.io/book/mml-book.pdf",
+      "kind": "read",
+      "note": "Optional, more formal."
+    }
+  ],
+  "intro": "### Why you need this\n\nThe gradient handled \"many numbers in, one number out\" (weights in, loss out). But a layer is **many in, many out**: lesson 0's first layer takes 3 numbers and gives 4. To pass slopes backward through a layer, you need every output's slope with respect to every input: a grid of slopes. Good news: for a layer $Wx + b$ that grid is just $W$, and you never actually build it.\n\n### The idea, with small numbers\n\nApartment 0, $x = (50, 2, 3)$, through lesson 0's first layer gives $z = W_1 x + b_1 = (1250, 0, -100, 0)$. Nudge the rooms input by 1. Neuron 0 moves by its rooms weight, 100; neuron 1 by 0; neuron 2 by 0; neuron 3 by 50. That's column 1 of $W_1$. Every input's nudge moves the outputs by one column of $W_1$, so the grid of slopes **is** $W_1$.\n\nNow go backwards. Suppose the loss reacts to the four outputs by $g = (1, 0, 0, 0)$. How does it react to the rooms input? Add up each path: $1 \\times 100 + 0 + 0 + 0 = 100$. Doing that for every input is $W_1^\\top g$. A ReLU after the layer just multiplies each entry of $g$ by its own 0-or-1 slope.\n\n### Naming it\n\n| Symbol | Say it as | Means | In our example |\n|---|---|---|---|\n| $J$ | \"the Jacobian\" | grid of slopes: row $i$, column $j$ is $\\partial z_i / \\partial x_j$ | for $Wx + b$, $J = W$, shape $(4, 3)$ |\n| $g = \\frac{\\partial L}{\\partial z}$ | \"upstream gradient\" | how the loss reacts to the layer's outputs | $(1, 0, 0, 0)$ |\n| $\\frac{\\partial L}{\\partial x} = J^\\top g$ | \"vector-Jacobian product\" | how the loss reacts to the layer's inputs | $W_1^\\top g = (20, 100, -50)$ |\n| $\\frac{\\partial L}{\\partial W} = g\\,x^\\top$ | \"outer product\" | weight $W_{ij}$'s slope is $g_i x_j$ | shape $(4, 3)$, like $W$ |\n\n### In NumPy\n\n```python\nz = W1 @ x + b1                      # (4,)  forward\ng = np.array([1., 0, 0, 0])          # (4,)  dL/dz, from the layer above\ndx = W1.T @ g                        # (3,)  [20, 100, -50]\ndW = np.outer(g, x); db = g          # (4, 3) and (4,)\n```\n\n### Where this shows up in a neural network\n\nThese three lines are a layer's whole backward pass. With a batch the same rules become matrix products: $dW = G^\\top X$, $dX = G W$. That's all backprop needs, apart from activations, which multiply entry by entry.",
+  "workedExample": {
+    "title": "Backward through lesson 0's first layer and ReLU",
+    "problem": "Apartment 0: $z = (1250, 0, -100, 0)$, $a = \\text{ReLU}(z)$, guess $= w_2 \\cdot a$ with $w_2 = (1, 1, 0.5, -1)$. Find how the guess reacts to each input feature.",
+    "steps": [
+      "Guess w.r.t. $a$: the gradient of $w_2 \\cdot a$ is $w_2 = (1, 1, 0.5, -1)$.",
+      "Through ReLU: multiply entry by entry by ReLU's slopes $(1, 0, 0, 0)$ (only $z_0 > 0$; at 0 we use slope 0). So $g = (1, 0, 0, 0)$.",
+      "Through the layer: $W_1^\\top g$ is row 0 of $W_1$: $(20, 100, -50)$.",
+      "Read it: for this apartment only neuron 0 is active, so the network behaves like that one neuron: +20 per m², +100 per room, −50 per km."
+    ]
+  },
+  "fadedExample": {
+    "title": "A 2×2 Jacobian",
+    "problem": "$f(x_1, x_2) = (x_1 x_2,\\; x_1 + 3x_2)$. Find the Jacobian at $(2, 5)$.",
+    "steps": [
+      {
+        "text": "Row 0 holds the slopes of $x_1 x_2$; row 1 those of $x_1 + 3x_2$."
+      },
+      {
+        "text": "$\\partial(x_1x_2)/\\partial x_1 = x_2 = $",
+        "blank": {
+          "value": "5"
+        }
+      },
+      {
+        "text": "$\\partial(x_1x_2)/\\partial x_2 = x_1 = $",
+        "blank": {
+          "value": "2"
+        }
+      },
+      {
+        "text": "$\\partial(x_1 + 3x_2)/\\partial x_2 = $",
+        "blank": {
+          "value": "3"
+        }
+      },
+      {
+        "text": "So $J = \\begin{pmatrix} 5 & 2 \\\\ 1 & 3 \\end{pmatrix}$."
+      }
+    ]
+  },
+  "practice": [
+    {
+      "id": "jac-p1",
+      "kind": "math",
+      "prompt": "A function takes 3 numbers and returns 4. What shape is its Jacobian? Write `m x n`.",
+      "answer": {
+        "value": "4x3",
+        "accepted": [
+          "4 x 3",
+          "(4,3)",
+          "4×3"
+        ]
+      },
+      "hints": [
+        "One row per output."
+      ],
+      "solution": "$4 \\times 3$."
+    },
+    {
+      "id": "jac-p2",
+      "kind": "math",
+      "prompt": "For $z = Wx + b$ with $W = \\begin{pmatrix}1 & 2\\\\3 & 4\\end{pmatrix}$, what is $\\partial z_1/\\partial x_0$ (counting from 0)?",
+      "answer": {
+        "value": "3"
+      },
+      "hints": [
+        "The Jacobian is $W$; row 1, column 0."
+      ],
+      "solution": "$W_{10} = 3$."
+    },
+    {
+      "id": "jac-p3",
+      "kind": "math",
+      "prompt": "Upstream gradient $g = (2, -1)$ arrives at $z = Wx + b$. What is $\\partial L/\\partial b_1$ (counting from 0)?",
+      "answer": {
+        "value": "-1"
+      },
+      "hints": [
+        "$\\partial L/\\partial b = g$."
+      ],
+      "solution": "$-1$."
+    },
+    {
+      "id": "jac-p4",
+      "kind": "math",
+      "prompt": "$g = (2, -1)$, $x = (3, 4)$. What is $\\partial L / \\partial W_{01}$ for $z = Wx + b$?",
+      "answer": {
+        "value": "8"
+      },
+      "hints": [
+        "$g_0 x_1$."
+      ],
+      "solution": "$2 \\times 4 = 8$."
+    },
+    {
+      "id": "jac-d1",
+      "kind": "code",
+      "prompt": "**What it's for:** the Jacobian built by nudging, the checking tool for everything in this lesson. Write `num_jacobian(f, x, h=1e-5)` where `f` maps a 1-D array to a 1-D array: return the grid with `J[i, j]` $= \\partial f_i / \\partial x_j$.\n\n**Inputs**\n\n- `f`: a function from a 1-D NumPy array `(n,)` to a 1-D NumPy array `(m,)`.\n- `x`: a 1-D float NumPy array `(n,)`.\n- `h`: nudge size.\n\n**Returns** a 2-D NumPy array `(m, n)`: the numerical Jacobian.\n\n**Example**\n\n```python\nf = lambda v: np.array([v[0] * v[1], v[0] + 3 * v[1]])\nnum_jacobian(f, np.array([2., 5.])).round(6)\n# returns np.array([[5., 2.], [1., 3.]])\n```\n\n**Tools you may need**\n\n- `np.stack(list_of_1d, axis=1)` puts 1-D arrays side by side as columns.",
+      "starterCode": "import numpy as np\n\ndef num_jacobian(f, x, h=1e-5):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nf = lambda v: np.array([v[0] * v[1], v[0] + 3 * v[1]])\nJ = num_jacobian(f, np.array([2., 5.]))\nassert J.shape == (2, 2) and np.allclose(J, [[5, 2], [1, 3]])\nW = np.arange(12.).reshape(4, 3)\nassert np.allclose(num_jacobian(lambda v: W @ v, np.ones(3)), W)\n",
+      "hints": [
+        "Nudging input `j` moves every output: that's column `j`.",
+        "For each `j`: `(f(x + e) - f(x - e)) / (2 * h)` is a whole column.",
+        "Collect the columns and `np.stack(cols, axis=1)`."
+      ],
+      "solution": "```python\ndef num_jacobian(f, x, h=1e-5):\n    cols = []\n    for j in range(len(x)):\n        e = np.zeros_like(x); e[j] = h\n        cols.append((f(x + e) - f(x - e)) / (2 * h))\n    return np.stack(cols, axis=1)\n```\n\n**Walkthrough:** each nudge gives a whole column at once; stacking as columns gives rows = outputs, columns = inputs.\n\n**Common mistake:** `axis=0` stacks them as rows and gives the transpose."
+    },
+    {
+      "id": "jac-d2",
+      "kind": "code",
+      "prompt": "**What it's for:** an elementwise activation's Jacobian is diagonal: output $i$ depends only on input $i$. Write `relu_jacobian(z)`: the square matrix with ReLU's slopes (1 if $z_i > 0$ else 0) on the diagonal and zeros elsewhere.\n\n**Inputs**\n\n- `z`: a 1-D NumPy array `(n,)`.\n\n**Returns** a 2-D NumPy array `(n, n)`: diagonal Jacobian of ReLU at `z`.\n\n**Example**\n\n```python\nrelu_jacobian(np.array([2., -1.]))\n# returns np.array([[1., 0.], [0., 0.]])\n```\n\n**Tools you may need**\n\n- `np.diag(v)` makes a square matrix with `v` on the diagonal. Demo: `np.diag([1, 2])` is `[[1, 0], [0, 2]]`.",
+      "starterCode": "import numpy as np\n\ndef relu_jacobian(z):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nJ = relu_jacobian(np.array([1250., 0., -100., 0.]))\nassert J.shape == (4, 4) and np.allclose(J, np.diag([1., 0, 0, 0]))\n",
+      "hints": [
+        "Slopes first: `(z > 0).astype(float)`.",
+        "`np.diag(v)` puts a 1-D array on a diagonal.",
+        "`np.diag((z > 0).astype(float))`."
+      ],
+      "solution": "```python\ndef relu_jacobian(z):\n    return np.diag((z > 0).astype(float))\n```\n\n**Walkthrough:** off-diagonal entries are 0 because nudging $z_j$ can't change $\\text{ReLU}(z_i)$ for $i \\ne j$.\n\n**Common mistake:** building this matrix in real code: it's mostly zeros. The next drill shows the shortcut."
+    },
+    {
+      "id": "jac-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** the shortcut: multiplying by a diagonal Jacobian is just entry-by-entry multiplication. Write `relu_backward(z, g)` returning $\\partial L / \\partial z$ given $g = \\partial L / \\partial a$ for $a = \\text{ReLU}(z)$, without building a matrix.\n\n**Inputs**\n\n- `z`: a NumPy array of any shape: the ReLU inputs saved from the forward pass.\n- `g`: a NumPy array of the same shape: $\\partial L/\\partial a$.\n\n**Returns** a NumPy array of the same shape: $\\partial L / \\partial z$.\n\n**Example**\n\n```python\nrelu_backward(np.array([1250., 0., -100., 0.]), np.array([1., 1., 0.5, -1.]))\n# returns np.array([1., 0., 0., 0.])\n```",
+      "starterCode": "import numpy as np\n\ndef relu_backward(z, g):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nz = np.array([1250., 0., -100., 0.]); g = np.array([1., 1., 0.5, -1.])\nassert np.allclose(relu_backward(z, g), [1, 0, 0, 0])\nZ = np.array([[1., -2.], [-3., 4.]]); G = np.array([[5., 6.], [7., 8.]])\nassert np.allclose(relu_backward(Z, G), [[5, 0], [0, 8]])\n",
+      "hints": [
+        "Diagonal Jacobian times `g` multiplies each `g[i]` by slope `i`.",
+        "Slopes: `z > 0`.",
+        "`g * (z > 0)`."
+      ],
+      "solution": "```python\ndef relu_backward(z, g):\n    return g * (z > 0)\n```\n\n**Walkthrough:** the worked example's step 2. Booleans act as 0/1 in arithmetic, so `g * (z > 0)` zeroes the slopes of silent neurons.\n\n**Common mistake:** using `a > 0` from a saved output is fine for ReLU, but `g > 0` is wrong: the mask comes from the forward pass, not the gradient."
+    },
+    {
+      "id": "jac-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** passing slopes back through a layer to its inputs. Write `layer_dx(W, g)` returning $\\partial L/\\partial x = W^\\top g$ for $z = Wx + b$.\n\n**Inputs**\n\n- `W`: a 2-D NumPy array `(d_out, d_in)`: the layer's weights.\n- `g`: a 1-D NumPy array `(d_out,)`: $\\partial L/\\partial z$.\n\n**Returns** a 1-D NumPy array `(d_in,)`.\n\n**Example**\n\n```python\nW1 = np.array([[20, 100, -50], [0, 0, -100], [10, 0, 0], [0, 50, 0.]])\nb1 = np.array([200, 300, -600, -100.])\nlayer_dx(W1, np.array([1., 0, 0, 0]))\n# returns np.array([20., 100., -50.])\n```",
+      "starterCode": "import numpy as np\n\ndef layer_dx(W, g):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nW1 = np.array([[20, 100, -50], [0, 0, -100], [10, 0, 0], [0, 50, 0.]])\nb1 = np.array([200, 300, -600, -100.])\nassert np.allclose(layer_dx(W1, np.array([1., 0, 0, 0])), [20, 100, -50])\nassert np.allclose(layer_dx(W1, np.array([0., 1, 1, 0])), [10, 0, -100])\n",
+      "hints": [
+        "Each input collects the slopes along every path to the outputs.",
+        "Input $j$ gets $\\sum_i W_{ij} g_i$.",
+        "`W.T @ g`."
+      ],
+      "solution": "```python\ndef layer_dx(W, g):\n    return W.T @ g\n```\n\n**Walkthrough:** shapes force the answer: `W` is `(4, 3)`, `g` is `(4,)`, and you need `(3,)`. Only `W.T @ g` fits.\n\n**Common mistake:** `W @ g` fails with a shape error; let shapes guide you."
+    },
+    {
+      "id": "jac-d5",
+      "kind": "code",
+      "prompt": "**What it's for:** the slope of every weight in a layer at once. Write `layer_dW(g, x)` returning $\\partial L/\\partial W = g\\,x^\\top$ for $z = Wx + b$: entry $(i, j)$ is $g_i x_j$.\n\n**Inputs**\n\n- `g`: a 1-D NumPy array `(d_out,)`: $\\partial L/\\partial z$.\n- `x`: a 1-D NumPy array `(d_in,)`: the layer's input.\n\n**Returns** a 2-D NumPy array `(d_out, d_in)`, the same shape as `W`.\n\n**Example**\n\n```python\nlayer_dW(np.array([2., -1]), np.array([3., 4]))\n# returns np.array([[6., 8.], [-3., -4.]])\n```\n\n**Tools you may need**\n\n- `np.outer(a, b)` is the grid of all products `a[i] * b[j]`. Demo: `np.outer([1, 2], [3, 4])` is `[[3, 4], [6, 8]]`.",
+      "starterCode": "import numpy as np\n\ndef layer_dW(g, x):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\ndW = layer_dW(np.array([1., 0, 0, 0]), np.array([50., 2, 3]))\nassert dW.shape == (4, 3) and np.allclose(dW[0], [50, 2, 3]) and np.allclose(dW[1:], 0)\nassert np.allclose(layer_dW(np.array([2., -1]), np.array([3., 4])), [[6, 8], [-3, -4]])\n",
+      "hints": [
+        "Weight $W_{ij}$ multiplies $x_j$ into $z_i$, so its slope is $g_i x_j$.",
+        "That's an outer product.",
+        "`np.outer(g, x)`."
+      ],
+      "solution": "```python\ndef layer_dW(g, x):\n    return np.outer(g, x)\n```\n\n**Walkthrough:** only neuron 0 had a non-zero slope, so only row 0 of the weights changes, by the apartment's features.\n\n**Common mistake:** `np.outer(x, g)` gives the transposed shape `(3, 4)`, which doesn't match `W`."
+    },
+    {
+      "id": "jac-d6",
+      "kind": "code",
+      "prompt": "**What it's for:** a layer's complete backward pass. Write `layer_backward(W, x, g)` returning `(dx, dW, db)` for $z = Wx + b$.\n\n**Inputs**\n\n- `W`: `(d_out, d_in)` NumPy array.\n- `x`: `(d_in,)` NumPy array: the input saved from the forward pass.\n- `g`: `(d_out,)` NumPy array: $\\partial L/\\partial z$.\n\n**Returns** a tuple: `dx` `(d_in,)`, `dW` `(d_out, d_in)`, `db` `(d_out,)`.\n\n**Example**\n\n```python\nW1 = np.array([[20, 100, -50], [0, 0, -100], [10, 0, 0], [0, 50, 0.]])\nb1 = np.array([200, 300, -600, -100.])\nlayer_backward(W1, np.array([50., 2, 3]), np.array([1., 0, 0, 0]))[2]\n# returns np.array([1., 0., 0., 0.])\n```",
+      "starterCode": "import numpy as np\n\ndef layer_backward(W, x, g):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nW1 = np.array([[20, 100, -50], [0, 0, -100], [10, 0, 0], [0, 50, 0.]])\nb1 = np.array([200, 300, -600, -100.])\ndx, dW, db = layer_backward(W1, np.array([50., 2, 3]), np.array([1., 0, 0, 0]))\nassert np.allclose(dx, [20, 100, -50]) and dW.shape == (4, 3) and np.allclose(db, [1, 0, 0, 0])\nassert np.allclose(dW[0], [50, 2, 3])\n",
+      "hints": [
+        "Combine the last two drills.",
+        "The bias adds 1 × itself, so its slope is just `g`.",
+        "Return `W.T @ g, np.outer(g, x), g`."
+      ],
+      "solution": "```python\ndef layer_backward(W, x, g):\n    return W.T @ g, np.outer(g, x), g\n```\n\n**Walkthrough:** every gradient has the shape of the thing it's for: `dx` like `x`, `dW` like `W`, `db` like `b`. That's a free check on any backward pass.\n\n**Common mistake:** returning `db = g.sum()`, a number; `b` has 4 entries, so `db` must too."
+    },
+    {
+      "id": "jac-d7",
+      "kind": "code",
+      "prompt": "**What it's for:** the batch version that real code uses. With inputs as rows, the layer is `Z = X @ W.T + b`. Write `batch_layer_backward(W, X, G)` returning `(dX, dW, db)` where `G` holds $\\partial L/\\partial Z$ row by row.\n\n**Inputs**\n\n- `W`: `(d_out, d_in)` NumPy array.\n- `X`: `(N, d_in)` NumPy array: `N` inputs as rows.\n- `G`: `(N, d_out)` NumPy array: $\\partial L/\\partial Z$ for each row.\n\n**Returns** a tuple: `dX` `(N, d_in)`, `dW` `(d_out, d_in)`, `db` `(d_out,)`.\n\n**Example**\n\n```python\nW1 = np.array([[20, 100, -50], [0, 0, -100], [10, 0, 0], [0, 50, 0.]])\nb1 = np.array([200, 300, -600, -100.])\nbatch_layer_backward(W1, np.array([[50., 2, 3]]), np.array([[1., 0, 0, 0]]))[0]\n# returns np.array([[20., 100., -50.]])\n```",
+      "starterCode": "import numpy as np\n\ndef batch_layer_backward(W, X, G):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nW1 = np.array([[20, 100, -50], [0, 0, -100], [10, 0, 0], [0, 50, 0.]])\nb1 = np.array([200, 300, -600, -100.])\nX = np.array([[50., 2, 3], [80, 3, 1.5]]); G = np.array([[1., 0, 0, 0], [0, 1, 0, 0]])\ndX, dW, db = batch_layer_backward(W1, X, G)\nassert dX.shape == (2, 3) and np.allclose(dX, [[20, 100, -50], [0, 0, -100]])\nassert dW.shape == (4, 3) and np.allclose(dW[:2], [[50, 2, 3], [80, 3, 1.5]])\nassert np.allclose(db, [1, 1, 0, 0])\n",
+      "hints": [
+        "Each row is one apartment's `layer_backward`; weight and bias slopes add up over apartments.",
+        "`dX`: row `n` is `W.T @ G[n]`, all at once `G @ W`.",
+        "`dW = G.T @ X` sums the outer products; `db = G.sum(axis=0)`."
+      ],
+      "solution": "```python\ndef batch_layer_backward(W, X, G):\n    return G @ W, G.T @ X, G.sum(axis=0)\n```\n\n**Walkthrough:** shapes again pick the formula: `(N, 4) @ (4, 3)` gives `(N, 3)`; `(4, N) @ (N, 3)` gives `(4, 3)`. The `N` axis is summed inside `G.T @ X`, which adds every apartment's contribution to each weight.\n\n**Common mistake:** `G.mean(axis=0)` for `db`: if the loss is already a mean, `G` carries the 1/N; don't divide twice."
+    },
+    {
+      "id": "jac-d8",
+      "kind": "code",
+      "prompt": "**What it's for:** the chain rule for vectors: Jacobians multiply. For lesson 0's network, write `input_grad(W1, b1, w2, x)`: the gradient of the guess $w_2 \\cdot \\text{ReLU}(W_1 x + b_1)$ with respect to the apartment's features `x`.\n\n**Inputs**\n\n- `W1`: `(4, 3)` NumPy array.\n- `b1`: `(4,)` NumPy array.\n- `w2`: `(4,)` NumPy array: output weights.\n- `x`: `(3,)` NumPy array: one apartment.\n\n**Returns** a 1-D NumPy array `(3,)`: how the guess reacts to each feature.\n\n**Example**\n\n```python\nW1 = np.array([[20, 100, -50], [0, 0, -100], [10, 0, 0], [0, 50, 0.]])\nb1 = np.array([200, 300, -600, -100.])\nw2 = np.array([1., 1, 0.5, -1])\ninput_grad(W1, b1, w2, np.array([50., 2, 3]))\n# returns np.array([20., 100., -50.])\n```",
+      "starterCode": "import numpy as np\n\ndef input_grad(W1, b1, w2, x):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nW1 = np.array([[20, 100, -50], [0, 0, -100], [10, 0, 0], [0, 50, 0.]])\nb1 = np.array([200, 300, -600, -100.])\nw2 = np.array([1., 1, 0.5, -1])\nassert np.allclose(input_grad(W1, b1, w2, np.array([50., 2, 3])), [20, 100, -50])\nassert np.allclose(input_grad(W1, b1, w2, np.array([120., 4, 6])), [25, 50, -50])\n",
+      "hints": [
+        "Forward to `z` and keep it.",
+        "Back through ReLU: `g = w2 * (z > 0)`.",
+        "Back through the layer: `W1.T @ g`."
+      ],
+      "solution": "```python\ndef input_grad(W1, b1, w2, x):\n    z = W1 @ x + b1\n    g = w2 * (z > 0)        # through ReLU\n    return W1.T @ g         # through the layer\n```\n\n**Walkthrough:** apartment 3 (120 m², 4 rooms, 6 km) gives $z = (2700, -300, 600, 100)$, so neurons 0, 2 and 3 are active. Their rows of $W_1$, weighted by $w_2$: $(20, 100, -50) + 0.5\\cdot(10, 0, 0) - (0, 50, 0) = (25, 50, -50)$.\n\n**Common mistake:** forgetting the ReLU mask, which mixes in neurons that were silent."
+    },
+    {
+      "id": "jac-d9",
+      "kind": "code",
+      "prompt": "**What it's for:** the Jacobian of softmax (stage 1's \"turn scores into probabilities\"): $\\partial p_i/\\partial s_j = p_i(\\delta_{ij} - p_j)$, where $\\delta_{ij}$ is 1 if $i = j$ else 0. Write `softmax_jacobian(s)`: return `np.diag(p) - np.outer(p, p)` with `p = softmax(s)`.\n\n**Inputs**\n\n- `s`: a 1-D NumPy array `(k,)`: scores for `k` options, e.g. the 3 price bands.\n\n**Returns** a 2-D NumPy array `(k, k)`: the softmax Jacobian.\n\n**Example**\n\n```python\nsoftmax_jacobian(np.array([0., 0.]))\n# returns np.array([[0.25, -0.25], [-0.25, 0.25]])\n```",
+      "starterCode": "import numpy as np\n\ndef softmax_jacobian(s):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nJ = softmax_jacobian(np.array([0., 0.]))\nassert np.allclose(J, [[0.25, -0.25], [-0.25, 0.25]])\ns = np.array([1., 2., 0.5]); h = 1e-5\nsm = lambda v: np.exp(v - v.max()) / np.exp(v - v.max()).sum()\nnum = np.stack([(sm(s + h * e) - sm(s - h * e)) / (2 * h) for e in np.eye(3)], axis=1)\nassert np.allclose(softmax_jacobian(s), num, atol=1e-6)\n",
+      "hints": [
+        "Stable softmax from stage 1: subtract the max, exponentiate, normalise.",
+        "Then the formula: `np.diag(p) - np.outer(p, p)`.",
+        "Return the `(k, k)` matrix."
+      ],
+      "solution": "```python\ndef softmax_jacobian(s):\n    e = np.exp(s - s.max())\n    p = e / e.sum()\n    return np.diag(p) - np.outer(p, p)\n```\n\n**Walkthrough:** raising one score raises its own probability ($p_i(1 - p_i) > 0$) and lowers all the others ($-p_i p_j$), since they must still add to 1. Each row sums to 0.\n\n**Common mistake:** the plain sigmoid-like diagonal alone misses the coupling between options."
+    },
+    {
+      "id": "jac-p5",
+      "kind": "explanation",
+      "prompt": "Explain why the gradient of the loss with respect to a layer's input is Wᵀg, and why that's cheaper than building the Jacobian.",
+      "rubric": [
+        "The Jacobian of z = Wx + b is W: nudging input j moves output i by W_ij",
+        "Input j's slope adds up its paths: the sum over i of g_i W_ij",
+        "That's Wᵀ g, shape (d_in,)",
+        "You multiply by W directly, never forming or storing a separate grid of slopes; for elementwise functions you just multiply entry by entry"
+      ],
+      "hints": [
+        "Follow a nudge to one input through all four neurons."
+      ]
+    }
+  ],
+  "reviewPool": [
+    {
+      "id": "jac-r1",
+      "kind": "math",
+      "prompt": "Jacobian shape for a function from 784 numbers to 10?",
+      "answer": {
+        "value": "10x784",
+        "accepted": [
+          "10 x 784",
+          "(10,784)",
+          "10×784"
+        ]
+      },
+      "hints": [
+        "Rows are outputs."
+      ],
+      "solution": "$10 \\times 784$."
+    },
+    {
+      "id": "jac-r2",
+      "kind": "math",
+      "prompt": "$f(x) = 3x$ entrywise on a vector of length 4. What is the trace (sum of the diagonal) of its Jacobian?",
+      "answer": {
+        "value": "12"
+      },
+      "hints": [
+        "Diagonal Jacobian with 3s."
+      ],
+      "solution": "$3 \\cdot 4 = 12$."
+    },
+    {
+      "id": "jac-r3",
+      "kind": "math",
+      "prompt": "How many entries does $\\partial L/\\partial W_1$ have for lesson 0's first layer?",
+      "answer": {
+        "value": "12"
+      },
+      "hints": [
+        "Same shape as $W_1$."
+      ],
+      "solution": "$4 \\times 3 = 12$."
+    },
+    {
+      "id": "jac-r4",
+      "kind": "code",
+      "prompt": "**What it's for:** the bias gradient over a batch. Write `batch_db(G)`: the sum of the rows of `G` (the slopes of the loss for each input, shape `(N, d_out)`).\n\n**Inputs**\n\n- `G`: a 2-D NumPy array `(N, d_out)`.\n\n**Returns** a 1-D NumPy array `(d_out,)`.\n\n**Example**\n\n```python\nbatch_db(np.array([[1., 0], [2, -1]]))\n# returns np.array([3., -1.])\n```",
+      "starterCode": "import numpy as np\n\ndef batch_db(G):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.allclose(batch_db(np.array([[1., 0], [2, -1], [0, 3]])), [3, 2])\n",
+      "hints": [
+        "Every input adds to the same bias.",
+        "Collapse the `N` axis.",
+        "`G.sum(axis=0)`."
+      ],
+      "solution": "```python\ndef batch_db(G):\n    return G.sum(axis=0)\n```\n\n**Walkthrough:** the bias is shared by all inputs, so their slopes add up.\n\n**Common mistake:** `axis=1` sums over neurons instead."
+    },
+    {
+      "id": "jac-r5",
+      "kind": "explanation",
+      "prompt": "Why must ∂L/∂W always have the same shape as W, and how does that help debug a backward pass?",
+      "rubric": [
+        "L is one number, so there is one partial per weight",
+        "Arranged like W, the gradient has W's shape",
+        "The update W - lr·dW needs matching shapes",
+        "A shape mismatch signals a wrong transpose or order"
+      ],
+      "hints": [
+        "What does the update step need?"
+      ]
+    }
+  ],
+  "selfExplanation": {
+    "prompt": "Explain how slopes pass backward through one layer z = Wx + b followed by ReLU, using apartment 0 in lesson 0's network.",
+    "rubric": [
+      "ReLU's Jacobian is diagonal, so multiply the upstream gradient by the 0/1 mask",
+      "Through the layer, dx = Wᵀ g",
+      "Weights get the outer product g xᵀ and biases get g",
+      "For apartment 0 only neuron 0 is active, so dx is row 0 of W1: (20, 100, -50)"
+    ]
+  }
+}

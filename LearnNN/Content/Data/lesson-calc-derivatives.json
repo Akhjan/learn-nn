@@ -1,0 +1,316 @@
+{
+  "topicID": "calc-derivatives",
+  "masteryStreak": 8,
+  "resources": [
+    {
+      "title": "3Blue1Brown, Essence of Calculus ch. 2: The paradox of the derivative",
+      "url": "https://www.3blue1brown.com/topics/calculus",
+      "kind": "watch",
+      "note": "Watch first: the derivative as a ratio of tiny nudges, drawn."
+    },
+    {
+      "title": "Andrew Ng, Neural Networks and Deep Learning, week 2: derivatives (optional videos)",
+      "url": "https://www.coursera.org/learn/neural-networks-deep-learning",
+      "kind": "watch",
+      "note": "Go deeper: 'nudge the input by 0.001 and watch the output', the way this lesson does it (free to audit)."
+    },
+    {
+      "title": "Dive into Deep Learning, 2.4: Calculus",
+      "url": "https://d2l.ai/chapter_preliminaries/calculus.html",
+      "kind": "read",
+      "note": "Go deeper: the same ideas with code, a little more formal."
+    },
+    {
+      "title": "Mathematics for Machine Learning, ch. 5.1: Differentiation of univariate functions",
+      "url": "https://mml-book.github.io/book/mml-book.pdf",
+      "kind": "read",
+      "note": "Optional, more formal."
+    }
+  ],
+  "intro": "### Why you need this\n\nLesson 0's network used made-up weights, and its guesses were off. Training means *improving* the weights. Take the simplest model: rent $=$ (a weight) $\\times$ area. If the weight is 20, apartment 0 (50 m², rent 1200) is guessed at 1000. Should the weight go up or down, and how strongly does the error react? The **derivative** answers exactly that question, for any weight, in any network.\n\n### The idea, with small numbers\n\nMeasure the miss as the squared error: $(1000 - 1200)^2 = 40000$. Now nudge the weight from 20 to 20.01. The guess becomes 1000.5 and the squared error 39800.25. So a nudge of $+0.01$ changed the error by $-199.75$:\n\n$$\\frac{-199.75}{0.01} \\approx -20000$$\n\nThat ratio is the derivative at weight 20. Its **sign** says the error goes *down* if the weight goes up. Its **size** says the error is very sensitive here: each extra 0.01 of weight buys about 200 less error. Make the nudge smaller and the ratio settles on exactly $-20000$.\n\n### Naming it\n\n| Symbol | Say it as | Means | In our example |\n|---|---|---|---|\n| $f(x)$ | \"f of x\" | a function: a number in, a number out | $f(w) = (50w - 1200)^2$ |\n| $h$ | \"h\" | a tiny nudge to the input | $0.01$ |\n| $\\frac{f(x+h) - f(x)}{h}$ | \"rise over run\" | how much the output moved per unit of nudge | $-19975$ |\n| $f'(x)$ or $\\frac{df}{dx}$ | \"f prime of x\", \"d f d x\" | that ratio as $h$ shrinks to 0: the **derivative** | $f'(20) = -20000$ |\n\nThe derivative has units: error per unit of weight here, rent per m² if $f$ were a rent model.\n\n### In NumPy\n\n```python\ndef f(w): return (50 * w - 1200) ** 2\nh = 1e-5\n(f(20 + h) - f(20 - h)) / (2 * h)     # -20000.0, the \"central difference\"\n```\n\nNudging both ways and dividing by $2h$ is much more accurate than nudging one way.\n\n### Where this shows up in a neural network\n\nEvery training step asks this question of every weight: \"if I nudge you, how does the error change?\" Then it moves each weight a little in the direction that lowers the error. Frameworks compute derivatives exactly with rules (next lessons), and use this nudge test to check them.",
+  "workedExample": {
+    "title": "Reading a derivative off the nudge test",
+    "problem": "The model guesses rent $= w \\times$ area for apartment 1 (80 m², rent 1900). Error $f(w) = (80w - 1900)^2$. Is $w = 25$ too big or too small?",
+    "steps": [
+      "At $w = 25$: guess $80 \\cdot 25 = 2000$, miss $100$, error $f(25) = 10000$.",
+      "Nudge to $w = 25.01$: guess $2000.8$, miss $100.8$, error $10160.64$.",
+      "Rise over run: $\\frac{10160.64 - 10000}{0.01} = 16064$, close to the exact derivative $16000$.",
+      "Positive derivative: raising $w$ raises the error. So $w = 25$ is too big; move it down. The best weight for this apartment alone is $1900 / 80 = 23.75$, where the derivative is 0."
+    ]
+  },
+  "fadedExample": {
+    "title": "Nudge test on a square",
+    "problem": "Estimate the derivative of $f(x) = x^2$ at $x = 3$ with $h = 0.1$ (one-sided).",
+    "steps": [
+      {
+        "text": "$f(3) = $",
+        "blank": {
+          "value": "9"
+        }
+      },
+      {
+        "text": "$f(3.1) = $",
+        "blank": {
+          "value": "9.61",
+          "tolerance": 1e-06
+        }
+      },
+      {
+        "text": "Rise over run $= (9.61 - 9) / 0.1 = $",
+        "blank": {
+          "value": "6.1",
+          "tolerance": 1e-06
+        }
+      },
+      {
+        "text": "The exact derivative is 6. A smaller $h$ (or nudging both ways) gets closer: with $h = 0.1$ both ways, $(9.61 - 8.41)/0.2 = 6$ exactly."
+      }
+    ]
+  },
+  "practice": [
+    {
+      "id": "der-p1",
+      "kind": "math",
+      "prompt": "A line goes through $(1, 3)$ and $(4, 9)$. What is its slope (rise over run)?",
+      "answer": {
+        "value": "2"
+      },
+      "hints": [
+        "Rise is $9 - 3$, run is $4 - 1$."
+      ],
+      "solution": "$6 / 3 = 2$."
+    },
+    {
+      "id": "der-p2",
+      "kind": "math",
+      "prompt": "For $f(x) = 5x + 2$, what is $f'(x)$ at $x = 100$?",
+      "answer": {
+        "value": "5"
+      },
+      "hints": [
+        "A straight line has the same slope everywhere."
+      ],
+      "solution": "A nudge of $h$ always moves the output by $5h$, so $f'(x) = 5$ everywhere."
+    },
+    {
+      "id": "der-p3",
+      "kind": "math",
+      "prompt": "A rent model gives $f(\\text{area})$ with $f'(60) = 18$, area in m². Roughly how much more rent does 61 m² get than 60 m²?",
+      "answer": {
+        "value": "18"
+      },
+      "hints": [
+        "The derivative is rent per extra m², near 60."
+      ],
+      "solution": "About 18 per extra m² near 60, so about 18 more."
+    },
+    {
+      "id": "der-p4",
+      "kind": "math",
+      "prompt": "The error $f(w)$ has $f'(w) = -300$ at the current weight. To lower the error, should $w$ go up or down? Answer `up` or `down`.",
+      "answer": {
+        "value": "up",
+        "accepted": [
+          "Up",
+          "UP"
+        ]
+      },
+      "hints": [
+        "Negative slope: going right goes downhill."
+      ],
+      "solution": "Up: the error falls as $w$ grows, here."
+    },
+    {
+      "id": "der-d1",
+      "kind": "code",
+      "prompt": "**What it's for:** rise over run between two points, the seed of every derivative. Write `secant_slope(f, a, b)`: the slope of the straight line from $(a, f(a))$ to $(b, f(b))$.\n\n**Inputs**\n\n- `f`: a Python function that takes one number and returns one number.\n- `a`: a number.\n- `b`: a number different from `a`.\n\n**Returns** a number: $\\frac{f(b) - f(a)}{b - a}$.\n\n**Example**\n\n```python\nsecant_slope(lambda x: x ** 2, 1, 3)\n# returns 4.0\n```\n\n**Tools you may need**\n\n- `lambda x: x ** 2` is a one-line function. Demo: `(lambda x: x ** 2)(3)` is `9`.",
+      "starterCode": "def secant_slope(f, a, b):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "assert secant_slope(lambda x: x ** 2, 1, 3) == 4\nassert abs(secant_slope(lambda x: 5 * x + 2, 0, 10) - 5) < 1e-12\n",
+      "hints": [
+        "Rise is the change in output.",
+        "Rise: `f(b) - f(a)`. Run: `b - a`.",
+        "`return (f(b) - f(a)) / (b - a)`."
+      ],
+      "solution": "```python\ndef secant_slope(f, a, b):\n    return (f(b) - f(a)) / (b - a)\n```\n\n**Walkthrough:** $f(3) = 9$, $f(1) = 1$; rise 8 over run 2 is 4.\n\n**Common mistake:** `f(b - a)` evaluates the function once at the gap instead of subtracting two outputs."
+    },
+    {
+      "id": "der-d2",
+      "kind": "code",
+      "prompt": "**What it's for:** the nudge test from the intro, one-sided. Write `forward_diff(f, x, h)`: $\\frac{f(x+h) - f(x)}{h}$.\n\n**Inputs**\n\n- `f`: a function of one number.\n- `x`: the point (a number).\n- `h`: the nudge, a small positive number such as `0.01`.\n\n**Returns** a number: the forward-difference estimate of $f'(x)$.\n\n**Example**\n\n```python\nforward_diff(lambda x: x ** 2, 3, 0.1)\n# returns 6.1\n```",
+      "starterCode": "def forward_diff(f, x, h):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "assert abs(forward_diff(lambda x: x ** 2, 3, 0.1) - 6.1) < 1e-9\nassert abs(forward_diff(lambda w: (50 * w - 1200) ** 2, 20, 0.01) + 19975) < 1e-6\n",
+      "hints": [
+        "It's `secant_slope` with `a = x`, `b = x + h`.",
+        "Rise: `f(x + h) - f(x)`.",
+        "Divide by `h`."
+      ],
+      "solution": "```python\ndef forward_diff(f, x, h):\n    return (f(x + h) - f(x)) / h\n```\n\n**Walkthrough:** $(9.61 - 9)/0.1 = 6.1$, a bit above the true 6 because the curve bends upward over the step.\n\n**Common mistake:** dividing by `x` instead of `h`."
+    },
+    {
+      "id": "der-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** the accurate nudge test that frameworks use for checking. Write `central_diff(f, x, h=1e-5)`: $\\frac{f(x+h) - f(x-h)}{2h}$.\n\n**Inputs**\n\n- `f`: a function of one number.\n- `x`: a number.\n- `h`: the nudge (default `1e-5`).\n\n**Returns** a number: the central-difference estimate of $f'(x)$.\n\n**Example**\n\n```python\nround(central_diff(lambda w: (50 * w - 1200) ** 2, 20))\n# returns -20000\n```\n\n**Tools you may need**\n\n- `1e-5` is 0.00001.",
+      "starterCode": "def central_diff(f, x, h=1e-5):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "assert abs(central_diff(lambda x: x ** 2, 3) - 6) < 1e-6\nassert abs(central_diff(lambda w: (50 * w - 1200) ** 2, 20) + 20000) < 1e-3\nassert abs(central_diff(lambda x: x ** 3, 2, 0.1) - 12.01) < 1e-9\n",
+      "hints": [
+        "Nudge both ways.",
+        "Rise: `f(x + h) - f(x - h)`; run: `2 * h`.",
+        "`return (f(x + h) - f(x - h)) / (2 * h)`."
+      ],
+      "solution": "```python\ndef central_diff(f, x, h=1e-5):\n    return (f(x + h) - f(x - h)) / (2 * h)\n```\n\n**Walkthrough:** the run is $2h$ because the two points are $2h$ apart. The upward and downward bends cancel, so the error shrinks like $h^2$ instead of $h$.\n\n**Common mistake:** dividing by `h` instead of `2 * h` doubles the answer."
+    },
+    {
+      "id": "der-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** derivatives at many points at once, no loop. Write `slopes(f, xs, h=1e-5)` where `f` works on whole NumPy arrays: return the central-difference slope at every point of `xs`.\n\n**Inputs**\n\n- `f`: a function that takes a NumPy array and applies itself to every entry, e.g. `np.sin` or `lambda x: x ** 2`.\n- `xs`: a 1-D NumPy array of shape `(n,)`: the points.\n- `h`: the nudge.\n\n**Returns** a 1-D NumPy array of shape `(n,)`: the slope at each point.\n\n**Example**\n\n```python\nslopes(lambda x: x ** 2, np.array([1., 3.]))\n# returns np.array([2., 6.])\n```",
+      "starterCode": "import numpy as np\n\ndef slopes(f, xs, h=1e-5):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\ns = slopes(lambda x: x ** 2, np.array([0., 1., 2., 3.]))\nassert s.shape == (4,) and np.allclose(s, [0, 2, 4, 6], atol=1e-5)\nassert np.allclose(slopes(np.sin, np.array([0.])), [1], atol=1e-6)\n",
+      "hints": [
+        "The central-difference formula already works on arrays.",
+        "`xs + h` nudges every point.",
+        "`(f(xs + h) - f(xs - h)) / (2 * h)`."
+      ],
+      "solution": "```python\ndef slopes(f, xs, h=1e-5):\n    return (f(xs + h) - f(xs - h)) / (2 * h)\n```\n\n**Walkthrough:** broadcasting adds `h` to every entry, so one line evaluates all the nudges. For $x^2$ the slopes are $2x$: a pattern the next lesson proves.\n\n**Common mistake:** writing a Python loop: correct, but the whole point of stage 1 was not to."
+    },
+    {
+      "id": "der-d5",
+      "kind": "code",
+      "prompt": "**What it's for:** the error the derivative will help shrink. The one-weight model guesses rent $= w \\times$ area. Write `mse(w, area, rent)`: the mean of the squared misses.\n\n**Inputs**\n\n- `w`: a number: the weight (rent per m²).\n- `area`: a 1-D NumPy array of shape `(N,)`: areas in m², `N` apartments.\n- `rent`: a 1-D NumPy array of shape `(N,)`: true rents.\n\n**Returns** a number: mean squared error of the guesses `w * area`.\n\n**Example**\n\n```python\narea = np.array([50, 80, 35, 120, 65.])\nrent = np.array([1200, 1900, 1100, 2300, 1500.])\nmse(20, area, rent)\n# returns 68000.0\n```",
+      "starterCode": "import numpy as np\n\ndef mse(w, area, rent):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\narea = np.array([50, 80, 35, 120, 65.]); rent = np.array([1200, 1900, 1100, 2300, 1500.])\nassert np.isclose(mse(20, area, rent), 68000)\nassert np.isclose(mse(0, area[:1], rent[:1]), 1440000)\n",
+      "hints": [
+        "Guesses: `w * area`.",
+        "Misses: guesses minus `rent`.",
+        "`((w * area - rent) ** 2).mean()`."
+      ],
+      "solution": "```python\ndef mse(w, area, rent):\n    return ((w * area - rent) ** 2).mean()\n```\n\n**Walkthrough:** at $w = 20$ the guesses are `[1000, 1600, 700, 2400, 1300]`, misses `[-200, -300, -400, 100, -200]`, squares average to 68000.\n\n**Common mistake:** squaring before subtracting (`w * area ** 2 - rent`)."
+    },
+    {
+      "id": "der-d6",
+      "kind": "code",
+      "prompt": "**What it's for:** \"which way should the weight move?\" answered numerically. Write `loss_slope(w, area, rent)`: the central-difference derivative of `mse` (previous drill) with respect to `w`, with `h = 1e-4`.\n\n**Inputs**\n\n- `w`: a number: the current weight.\n- `area`: a 1-D NumPy array `(N,)`.\n- `rent`: a 1-D NumPy array `(N,)`.\n\n**Returns** a number: approximately $\\frac{d\\,\\text{mse}}{dw}$ at `w`.\n\n**Example**\n\n```python\narea = np.array([50, 80, 35, 120, 65.])\nrent = np.array([1200, 1900, 1100, 2300, 1500.])\nround(loss_slope(20, area, rent))\n# returns -19600\n```\n\n**Tools you may need**\n\n- A function can be defined inside another and can use the outer function's arguments. Demo: inside `def outer(a):` write `def g(v): return v + a` and `return g(1)`; then `outer(5)` is `6`.",
+      "starterCode": "import numpy as np\n\ndef loss_slope(w, area, rent):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\narea = np.array([50, 80, 35, 120, 65.]); rent = np.array([1200, 1900, 1100, 2300, 1500.])\nassert np.isclose(loss_slope(20, area, rent), -19600, atol=0.01)\nassert np.isclose(loss_slope(21.7043478, area, rent), 0, atol=0.01)\n",
+      "hints": [
+        "Define the loss as a function of the weight alone.",
+        "Inside: `def L(v): return ((v * area - rent) ** 2).mean()`.",
+        "Then the central difference of `L` at `w`."
+      ],
+      "solution": "```python\ndef loss_slope(w, area, rent):\n    def L(v):\n        return ((v * area - rent) ** 2).mean()\n    h = 1e-4\n    return (L(w + h) - L(w - h)) / (2 * h)\n```\n\n**Walkthrough:** the inner `L` freezes the data so only the weight varies. At 20 the slope is −19600: raise the weight. At about 21.70 it is 0: the bottom of the valley.\n\n**Common mistake:** nudging `area` instead of `w`; that answers a different question."
+    },
+    {
+      "id": "der-d7",
+      "kind": "code",
+      "prompt": "**What it's for:** one training step, the move every optimiser makes. Write `step(w, slope, lr)`: move `w` against the slope by `lr` times the slope.\n\n**Inputs**\n\n- `w`: a number: current weight.\n- `slope`: a number: the derivative of the loss at `w`.\n- `lr`: a small positive number, the **learning rate**: how big a step to take.\n\n**Returns** a number: the new weight $w - \\text{lr} \\cdot \\text{slope}$.\n\n**Example**\n\n```python\nstep(20, -19600, 1e-4)\n# returns 21.96\n```",
+      "starterCode": "def step(w, slope, lr):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "assert abs(step(20, -19600, 1e-4) - 21.96) < 1e-9\nassert step(5, 0, 0.1) == 5\nassert abs(step(3, 6, 0.1) - 2.4) < 1e-12\n",
+      "hints": [
+        "Negative slope means go up; positive means go down.",
+        "Subtracting the slope does both.",
+        "`return w - lr * slope`."
+      ],
+      "solution": "```python\ndef step(w, slope, lr):\n    return w - lr * slope\n```\n\n**Walkthrough:** slope −19600 times 0.0001 is −1.96; subtracting it raises $w$ from 20 to 21.96.\n\n**Common mistake:** `w + lr * slope` walks uphill and the error grows."
+    },
+    {
+      "id": "der-d8",
+      "kind": "code",
+      "prompt": "**What it's for:** training the one-weight rent model with nothing but nudge tests (a preview of stage 5). Write `train(area, rent, w0, lr, steps)`: repeat `steps` times: compute the central-difference slope of the MSE at the current `w` (h = 1e-4), then step against it. Return the final `w`.\n\n**Inputs**\n\n- `area`: 1-D NumPy array `(N,)`.\n- `rent`: 1-D NumPy array `(N,)`.\n- `w0`: a number: the starting weight.\n- `lr`: the learning rate, e.g. `1e-4`.\n- `steps`: an int: how many updates.\n\n**Returns** a number: the weight after `steps` updates.\n\n**Example**\n\n```python\narea = np.array([50, 80, 35, 120, 65.])\nrent = np.array([1200, 1900, 1100, 2300, 1500.])\nround(train(area, rent, 0.0, 1e-4, 200), 2)\n# returns 21.7\n```",
+      "starterCode": "import numpy as np\n\ndef train(area, rent, w0, lr, steps):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\narea = np.array([50, 80, 35, 120, 65.]); rent = np.array([1200, 1900, 1100, 2300, 1500.])\nassert np.isclose(train(area, rent, 0.0, 1e-4, 200), 21.7043, atol=1e-3)\nassert train(area, rent, 20.0, 1e-4, 0) == 20.0\n",
+      "hints": [
+        "Combine `loss_slope` and `step` in a loop.",
+        "`for _ in range(steps):` then compute `slope`, then update `w`.",
+        "Start from `w = w0`; return `w` after the loop."
+      ],
+      "solution": "```python\ndef train(area, rent, w0, lr, steps):\n    def L(v):\n        return ((v * area - rent) ** 2).mean()\n    w, h = w0, 1e-4\n    for _ in range(steps):\n        slope = (L(w + h) - L(w - h)) / (2 * h)\n        w = w - lr * slope\n    return w\n```\n\n**Walkthrough:** each pass asks the nudge question and takes a small step downhill. It settles at about 21.70 per m², the weight with the smallest mean squared error. A loop over *steps* is fine: each step depends on the last.\n\n**Common mistake:** a learning rate like `0.01` is too big here: steps overshoot the valley and `w` blows up. Try it and watch."
+    },
+    {
+      "id": "der-p5",
+      "kind": "explanation",
+      "prompt": "In your own words: what does the sign of the derivative of the error tell you, and what does its size tell you?",
+      "rubric": [
+        "Sign: whether the error rises or falls as the weight increases",
+        "So you move the weight opposite to the sign",
+        "Size: how sensitive the error is to that weight right now",
+        "Near the best weight the derivative is close to 0"
+      ],
+      "hints": [
+        "Think of standing on a hillside."
+      ]
+    }
+  ],
+  "reviewPool": [
+    {
+      "id": "der-r1",
+      "kind": "math",
+      "prompt": "Slope of the line through $(0, 1)$ and $(2, 7)$?",
+      "answer": {
+        "value": "3"
+      },
+      "hints": [
+        "Rise 6, run 2."
+      ],
+      "solution": "3."
+    },
+    {
+      "id": "der-r2",
+      "kind": "math",
+      "prompt": "Forward difference of $f(x) = x^2$ at $x = 1$ with $h = 1$?",
+      "answer": {
+        "value": "3"
+      },
+      "hints": [
+        "$(f(2) - f(1))/1$."
+      ],
+      "solution": "$(4 - 1)/1 = 3$; the true slope is 2. Big $h$, big error."
+    },
+    {
+      "id": "der-r3",
+      "kind": "math",
+      "prompt": "Central difference of $f(x) = x^2$ at $x = 1$ with $h = 1$?",
+      "answer": {
+        "value": "2"
+      },
+      "hints": [
+        "$(f(2) - f(0))/2$."
+      ],
+      "solution": "$(4 - 0)/2 = 2$: exact, because the bends cancel for a parabola."
+    },
+    {
+      "id": "der-r4",
+      "kind": "code",
+      "prompt": "**What it's for:** finding where a curve is flattest, the place training aims for. Write `flattest(f, xs)`: the point in `xs` where the central-difference slope (h = 1e-5) is closest to 0.\n\n**Inputs**\n\n- `f`: a function that works on NumPy arrays.\n- `xs`: a 1-D NumPy array `(n,)` of candidate points.\n\n**Returns** a number: the entry of `xs` with the smallest absolute slope.\n\n**Example**\n\n```python\nxs = np.array([-1., 0., 1., 2.])\nflattest(lambda x: (x - 1) ** 2, xs)\n# returns 1.0\n```",
+      "starterCode": "import numpy as np\n\ndef flattest(f, xs):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nxs = np.linspace(-3, 3, 61)\nassert np.isclose(flattest(lambda x: (x - 1) ** 2, xs), 1.0)\nassert np.isclose(flattest(lambda x: (x + 2) ** 2 + 5, xs), -2.0)\n",
+      "hints": [
+        "Slopes at every point first (drill `slopes`).",
+        "Closest to 0 means smallest `np.abs`.",
+        "`xs[np.abs(s).argmin()]`."
+      ],
+      "solution": "```python\ndef flattest(f, xs):\n    h = 1e-5\n    s = (f(xs + h) - f(xs - h)) / (2 * h)\n    return xs[np.abs(s).argmin()]\n```\n\n**Walkthrough:** slopes of $(x-1)^2$ are $2(x-1)$; the absolute value is smallest at $x = 1$.\n\n**Common mistake:** `s.argmin()` without `abs` picks the most negative slope, the steepest downhill point."
+    },
+    {
+      "id": "der-r5",
+      "kind": "explanation",
+      "prompt": "Why is the central difference more accurate than the forward difference?",
+      "rubric": [
+        "Forward difference only looks to one side, so curvature biases it",
+        "Central difference looks equally to both sides",
+        "The curvature errors from each side cancel",
+        "Its error shrinks like h squared rather than h"
+      ],
+      "hints": [
+        "Try both on $x^2$ with $h = 1$."
+      ]
+    }
+  ],
+  "selfExplanation": {
+    "prompt": "Explain to a friend how a derivative tells you whether to raise or lower a weight, using the rent example with weight 20.",
+    "rubric": [
+      "Nudge the weight a little and see how the error changes",
+      "The ratio change-in-error over nudge is the derivative",
+      "At weight 20 it is about -20000 for apartment 0, so raise the weight",
+      "Training repeats this for every weight and steps downhill"
+    ]
+  }
+}

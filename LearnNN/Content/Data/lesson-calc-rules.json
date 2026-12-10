@@ -1,0 +1,351 @@
+{
+  "topicID": "calc-rules",
+  "masteryStreak": 8,
+  "resources": [
+    {
+      "title": "3Blue1Brown, Essence of Calculus ch. 3: Derivative formulas through geometry",
+      "url": "https://www.3blue1brown.com/topics/calculus",
+      "kind": "watch",
+      "note": "Watch first: why the slope of x² is 2x, drawn as a growing square."
+    },
+    {
+      "title": "3Blue1Brown, Essence of Calculus ch. 5: What's so special about Euler's number e?",
+      "url": "https://www.3blue1brown.com/topics/calculus",
+      "kind": "watch",
+      "note": "Optional: why eˣ is its own slope."
+    },
+    {
+      "title": "Andrew Ng, Neural Networks and Deep Learning, week 3: derivatives of activation functions",
+      "url": "https://www.coursera.org/learn/neural-networks-deep-learning",
+      "kind": "watch",
+      "note": "Go deeper: the sigmoid, tanh and ReLU slopes this lesson derives (free to audit)."
+    },
+    {
+      "title": "Dive into Deep Learning, 5.1: Multilayer perceptrons (activation functions and their derivatives)",
+      "url": "https://d2l.ai/chapter_multilayer-perceptrons/mlp.html",
+      "kind": "read"
+    }
+  ],
+  "intro": "### Why you need this\n\nThe nudge test costs two runs of the network per weight. Lesson 0's network has 21 weights; a language model has billions. We need a way to write the slope down **exactly**, from a formula, for every function a network uses: squares (in the error), ReLU, the S-shaped sigmoid. A handful of rules covers all of them.\n\n### The idea, with small numbers\n\nRun the nudge test on $x^2$ at a few points: the slope is 2 at $x=1$, 4 at $x=2$, 6 at $x=3$. Always **twice** $x$. For $x^3$ you get 3, 12, 27: always $3x^2$. The pattern: bring the power down in front and lower it by one.\n\nTwo more rules make most formulas easy. **Constants scale slopes:** $5x^2$ climbs 5 times as fast as $x^2$, so its slope is $10x$. **Sums add slopes:** the slope of $x^2 + 3x$ is $2x + 3$.\n\nReLU is the easiest of all: on the right it is the line $z$ (slope 1), on the left it is flat at 0 (slope 0). So ReLU's slope is 1 where $z > 0$ and 0 where $z < 0$. (At exactly 0 we just pick 0.)\n\n### Naming it\n\n| Symbol | Say it as | Means | In our example |\n|---|---|---|---|\n| $\\frac{d}{dx}x^n = n x^{n-1}$ | \"power rule\" | power comes down, drops by one | $\\frac{d}{dx}x^3 = 3x^2$, which is 12 at $x = 2$ |\n| $e^x$, $\\ln x$ | \"e to the x\", \"log x\" | exponential and natural log | slopes $e^x$ and $1/x$ |\n| $\\sigma(z) = \\frac{1}{1 + e^{-z}}$ | \"sigmoid of z\" | squashes any number into $(0, 1)$ | $\\sigma(0) = 0.5$ |\n| $\\sigma'(z) = \\sigma(z)(1 - \\sigma(z))$ | \"sigmoid prime\" | sigmoid's slope, from its own output | $\\sigma'(0) = 0.25$ |\n| $\\tanh'(z) = 1 - \\tanh(z)^2$ | \"tanh prime\" | the slope of tanh, another S-curve, from $-1$ to $1$ | $\\tanh'(0) = 1$ |\n\n### In NumPy\n\n```python\nz = np.array([-2., 0.5, 3.])\nrelu_slope = (z > 0).astype(float)        # [0., 1., 1.]\ns = 1 / (1 + np.exp(-z)); s * (1 - s)     # sigmoid slopes, all <= 0.25\n```\n\n### Where this shows up in a neural network\n\nWhen a network learns, each activation function passes back its slope. ReLU passes back 1 or 0, which is cheap and never fades. Sigmoid's slope is at most 0.25 and nearly 0 for big $|z|$, which is why deep networks of sigmoids learn slowly.",
+  "workedExample": {
+    "title": "The slope of a squared miss",
+    "problem": "Apartment 0: area 50, rent 1200. The error is $f(w) = (50w - 1200)^2 = 2500w^2 - 120000w + 1440000$. Find $f'(w)$ and evaluate it at $w = 20$.",
+    "steps": [
+      "Power rule on each term: $\\frac{d}{dw}2500w^2 = 5000w$, $\\frac{d}{dw}(-120000w) = -120000$, and the constant has slope 0.",
+      "Sum rule: $f'(w) = 5000w - 120000$.",
+      "At $w = 20$: $100000 - 120000 = -20000$. Exactly what the nudge test from the last lesson estimated.",
+      "Tidier form: $5000w - 120000 = 2 \\cdot 50 \\cdot (50w - 1200)$, that is $2 \\times \\text{area} \\times \\text{miss}$. The next lesson shows why that shape keeps appearing."
+    ]
+  },
+  "fadedExample": {
+    "title": "Sigmoid's slope at 0",
+    "problem": "Find $\\sigma'(0)$ using $\\sigma'(z) = \\sigma(z)(1 - \\sigma(z))$.",
+    "steps": [
+      {
+        "text": "$e^{0} = 1$."
+      },
+      {
+        "text": "$\\sigma(0) = 1/(1 + 1) = $",
+        "blank": {
+          "value": "0.5",
+          "accepted": [
+            "1/2"
+          ]
+        }
+      },
+      {
+        "text": "$1 - \\sigma(0) = $",
+        "blank": {
+          "value": "0.5",
+          "accepted": [
+            "1/2"
+          ]
+        }
+      },
+      {
+        "text": "$\\sigma'(0) = $",
+        "blank": {
+          "value": "0.25",
+          "accepted": [
+            "1/4"
+          ]
+        }
+      },
+      {
+        "text": "0.25 is the steepest sigmoid ever gets; everywhere else its slope is smaller."
+      }
+    ]
+  },
+  "practice": [
+    {
+      "id": "rul-p1",
+      "kind": "math",
+      "prompt": "Slope of $x^3$ at $x = 2$?",
+      "answer": {
+        "value": "12"
+      },
+      "hints": [
+        "Power rule: $3x^2$."
+      ],
+      "solution": "$3 \\cdot 4 = 12$."
+    },
+    {
+      "id": "rul-p2",
+      "kind": "math",
+      "prompt": "Slope of $4x^2 + 3x - 7$ at $x = 1$?",
+      "answer": {
+        "value": "11"
+      },
+      "hints": [
+        "$8x + 3$."
+      ],
+      "solution": "$8 + 3 = 11$."
+    },
+    {
+      "id": "rul-p3",
+      "kind": "math",
+      "prompt": "ReLU's slope at $z = -3$?",
+      "answer": {
+        "value": "0"
+      },
+      "hints": [
+        "On the left, ReLU is flat."
+      ],
+      "solution": "0: nudging a negative input leaves the output at 0."
+    },
+    {
+      "id": "rul-p4",
+      "kind": "math",
+      "prompt": "Slope of $\\ln x$ at $x = 4$?",
+      "answer": {
+        "value": "0.25",
+        "accepted": [
+          "1/4"
+        ]
+      },
+      "hints": [
+        "$\\frac{d}{dx}\\ln x = 1/x$."
+      ],
+      "solution": "$1/4$."
+    },
+    {
+      "id": "rul-d1",
+      "kind": "code",
+      "prompt": "**What it's for:** the power rule as code. Write `power_slope(c, n, x)`: the slope of $c\\,x^n$ at `x`.\n\n**Inputs**\n\n- `c`: a number: the constant in front.\n- `n`: an int: the power.\n- `x`: a number: where to take the slope.\n\n**Returns** a number: $c \\, n \\, x^{n-1}$.\n\n**Example**\n\n```python\npower_slope(1, 3, 2)\n# returns 12\n```\n\n**Tools you may need**\n\n- `x ** k` is $x$ to the power $k$. Demo: `2 ** 3` is `8`.",
+      "starterCode": "def power_slope(c, n, x):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "assert power_slope(1, 3, 2) == 12\nassert power_slope(5, 2, 1) == 10\nassert power_slope(7, 0, 3) == 0\n",
+      "hints": [
+        "Bring the power down, lower it by one.",
+        "Slope of $x^n$ is `n * x ** (n - 1)`.",
+        "Multiply by `c`."
+      ],
+      "solution": "```python\ndef power_slope(c, n, x):\n    return c * n * x ** (n - 1)\n```\n\n**Walkthrough:** for $x^3$ at 2: $1 \\cdot 3 \\cdot 2^2 = 12$.\n\n**Common mistake:** `x ** n - 1` means $x^n - 1$; the brackets in `x ** (n - 1)` matter."
+    },
+    {
+      "id": "rul-d2",
+      "kind": "code",
+      "prompt": "**What it's for:** the power rule on a whole polynomial in one go. A polynomial is stored as coefficients from the constant up: `[a0, a1, a2]` means $a_0 + a_1 x + a_2 x^2$. Write `poly_deriv(coeffs)` returning the derivative's coefficients in the same layout.\n\n**Inputs**\n\n- `coeffs`: a 1-D NumPy array of shape `(k+1,)`: coefficients $a_0, a_1, \\dots, a_k$ of $a_0 + a_1x + \\dots + a_kx^k$.\n\n**Returns** a 1-D NumPy array of shape `(k,)`: coefficients of the derivative, constant first.\n\n**Example**\n\n```python\npoly_deriv(np.array([-7., 3., 4.]))\n# returns np.array([3., 8.])\n```\n\n**Tools you may need**\n\n- `np.arange(1, m)` is `[1, 2, ..., m-1]`. Demo: `np.arange(1, 4)` is `[1, 2, 3]`.",
+      "starterCode": "import numpy as np\n\ndef poly_deriv(coeffs):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.allclose(poly_deriv(np.array([-7., 3., 4.])), [3., 8.])\nassert np.allclose(poly_deriv(np.array([1440000., -120000., 2500.])), [-120000., 5000.])\nassert np.allclose(poly_deriv(np.array([0., 0., 0., 1.])), [0., 0., 3.])\n",
+      "hints": [
+        "The constant term disappears; the term $a_k x^k$ becomes $k a_k x^{k-1}$.",
+        "Drop the first coefficient with `coeffs[1:]`, then multiply by the powers 1, 2, 3, ...",
+        "`np.arange(1, len(coeffs)) * coeffs[1:]`."
+      ],
+      "solution": "```python\ndef poly_deriv(coeffs):\n    n = np.arange(1, len(coeffs))\n    return n * coeffs[1:]\n```\n\n**Walkthrough:** $-7 + 3x + 4x^2$ has slope $3 + 8x$. `coeffs[1:]` is `[3, 4]`, times `[1, 2]` gives `[3, 8]`.\n\n**Common mistake:** `np.arange(len(coeffs))` starts at 0 and gives one entry too many."
+    },
+    {
+      "id": "rul-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** ReLU and its slope, the pair every hidden layer of lesson 0's network uses. Write `relu_and_slope(z)` returning a tuple `(relu(z), slope)` for an array `z`; use slope 0 at exactly 0.\n\n**Inputs**\n\n- `z`: a NumPy array of any shape: pre-activation values.\n\n**Returns** a tuple of two arrays with `z`'s shape: ReLU of `z`, and ReLU's slope at `z`.\n\n**Example**\n\n```python\nrelu_and_slope(np.array([-2., 3.]))\n# returns (np.array([0., 3.]), np.array([0., 1.]))\n```\n\n**Tools you may need**\n\n- `.astype(float)` converts booleans to numbers. Demo: `np.array([True, False]).astype(float)` is `[1., 0.]`.",
+      "starterCode": "import numpy as np\n\ndef relu_and_slope(z):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nout, s = relu_and_slope(np.array([-2., 0., 0.5, 3.]))\nassert np.allclose(out, [0, 0, 0.5, 3]) and np.allclose(s, [0, 0, 1, 1])\nout, s = relu_and_slope(np.array([[1250., -300.]]))\nassert out.shape == (1, 2) and np.allclose(s, [[1, 0]])\n",
+      "hints": [
+        "ReLU from lesson 0: `np.maximum(z, 0)`.",
+        "The slope is 1 exactly where `z > 0`.",
+        "`(z > 0).astype(float)` turns True/False into 1.0/0.0."
+      ],
+      "solution": "```python\ndef relu_and_slope(z):\n    return np.maximum(z, 0), (z > 0).astype(float)\n```\n\n**Walkthrough:** the mask `z > 0` is the slope: where ReLU passes its input through, a nudge passes through too.\n\n**Common mistake:** `np.max(z, 0)` reduces along axis 0 instead of comparing each entry with 0."
+    },
+    {
+      "id": "rul-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** the S-curve used to turn a score into a probability, and its slope. Write `sigmoid_and_slope(z)` returning `(s, s * (1 - s))` where $s = \\sigma(z) = 1/(1 + e^{-z})$.\n\n**Inputs**\n\n- `z`: a NumPy array of any shape.\n\n**Returns** a tuple of two arrays with `z`'s shape: $\\sigma(z)$ and $\\sigma'(z)$.\n\n**Example**\n\n```python\nsigmoid_and_slope(np.array([0.]))\n# returns (np.array([0.5]), np.array([0.25]))\n```\n\n**Tools you may need**\n\n- `np.exp(a)` is $e^a$ for every entry. Demo: `np.exp(np.array([0.]))` is `[1.]`.",
+      "starterCode": "import numpy as np\n\ndef sigmoid_and_slope(z):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\ns, d = sigmoid_and_slope(np.array([0., 2., -2.]))\nassert np.allclose(s, [0.5, 0.880797, 0.119203], atol=1e-6)\nassert np.allclose(d, [0.25, 0.104994, 0.104994], atol=1e-6)\n",
+      "hints": [
+        "Compute `s` once and reuse it.",
+        "`s = 1 / (1 + np.exp(-z))`.",
+        "Return `s, s * (1 - s)`."
+      ],
+      "solution": "```python\ndef sigmoid_and_slope(z):\n    s = 1 / (1 + np.exp(-z))\n    return s, s * (1 - s)\n```\n\n**Walkthrough:** the slope reuses the forward output, so it costs one multiply. At $z = \\pm 2$ the slope is already down to about 0.105.\n\n**Common mistake:** `np.exp(z)` instead of `np.exp(-z)` gives $1/(1 + e^z) = \\sigma(-z)$, the curve flipped."
+    },
+    {
+      "id": "rul-d5",
+      "kind": "code",
+      "prompt": "**What it's for:** the slope of tanh, the S-curve from −1 to 1. Write `tanh_slope(z)`: $1 - \\tanh(z)^2$.\n\n**Inputs**\n\n- `z`: a NumPy array of any shape.\n\n**Returns** an array with `z`'s shape: the slope of tanh at each entry.\n\n**Example**\n\n```python\ntanh_slope(np.array([0.]))\n# returns np.array([1.])\n```\n\n**Tools you may need**\n\n- `np.tanh(a)` applies tanh to every entry. Demo: `np.tanh(0.)` is `0.0`.",
+      "starterCode": "import numpy as np\n\ndef tanh_slope(z):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.allclose(tanh_slope(np.array([0., 1., -1.])), [1, 0.419974, 0.419974], atol=1e-6)\n",
+      "hints": [
+        "NumPy has `np.tanh`.",
+        "Square it.",
+        "`1 - np.tanh(z) ** 2`."
+      ],
+      "solution": "```python\ndef tanh_slope(z):\n    return 1 - np.tanh(z) ** 2\n```\n\n**Walkthrough:** tanh is steepest at 0 (slope 1, four times sigmoid's best) and flattens out on both sides.\n\n**Common mistake:** `np.tanh(z ** 2)` squares the input instead of the output."
+    },
+    {
+      "id": "rul-d6",
+      "kind": "code",
+      "prompt": "**What it's for:** a gradient check: trust a formula only after the nudge test agrees. Write `max_gap(f, df, xs)`: the largest absolute difference between the formula `df(xs)` and the central difference of `f` (h = 1e-5) over the points `xs`.\n\n**Inputs**\n\n- `f`: a function on NumPy arrays.\n- `df`: a function on NumPy arrays: a claimed formula for the slope of `f`.\n- `xs`: a 1-D NumPy array `(n,)` of test points.\n\n**Returns** a number: the worst disagreement between `df` and the nudge test.\n\n**Example**\n\n```python\nxs = np.array([0., 1., 2.])\nmax_gap(lambda x: x ** 3, lambda x: 3 * x ** 2, xs) < 1e-5\n# returns True\n```",
+      "starterCode": "import numpy as np\n\ndef max_gap(f, df, xs):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nxs = np.linspace(-3, 3, 13)\nassert max_gap(lambda x: x ** 3, lambda x: 3 * x ** 2, xs) < 1e-5\nassert max_gap(lambda x: x ** 3, lambda x: 2 * x ** 2, xs) > 5\n",
+      "hints": [
+        "Two arrays of slopes: from the formula and from nudging.",
+        "`numeric = (f(xs + h) - f(xs - h)) / (2 * h)`.",
+        "`np.abs(df(xs) - numeric).max()`."
+      ],
+      "solution": "```python\ndef max_gap(f, df, xs):\n    h = 1e-5\n    numeric = (f(xs + h) - f(xs - h)) / (2 * h)\n    return np.abs(df(xs) - numeric).max()\n```\n\n**Walkthrough:** a correct formula leaves only rounding noise (around 1e-10); a wrong one ($2x^2$) is off by $x^2$, which is 9 at $x = 3$.\n\n**Common mistake:** comparing without `np.abs`: negative gaps hide behind `.max()`."
+    },
+    {
+      "id": "rul-d7",
+      "kind": "code",
+      "prompt": "**What it's for:** the exact slope of the rent error, replacing last lesson's nudge test. For the model rent $= w \\times$ area, the MSE's slope is the mean of $2 \\cdot \\text{area} \\cdot (w \\cdot \\text{area} - \\text{rent})$. Write `mse_slope(w, area, rent)`.\n\n**Inputs**\n\n- `w`: a number.\n- `area`: a 1-D NumPy array `(N,)`.\n- `rent`: a 1-D NumPy array `(N,)`.\n\n**Returns** a number: the exact derivative of the mean squared error with respect to `w`.\n\n**Example**\n\n```python\narea = np.array([50, 80, 35, 120, 65.])\nrent = np.array([1200, 1900, 1100, 2300, 1500.])\nmse_slope(20, area, rent)\n# returns -19600.0\n```",
+      "starterCode": "import numpy as np\n\ndef mse_slope(w, area, rent):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\narea = np.array([50, 80, 35, 120, 65.]); rent = np.array([1200, 1900, 1100, 2300, 1500.])\nassert np.isclose(mse_slope(20, area, rent), -19600)\nassert np.isclose(mse_slope(21.704347826, area, rent), 0, atol=1e-4)\n",
+      "hints": [
+        "Each apartment's squared miss has slope $2 \\cdot \\text{area} \\cdot \\text{miss}$ (worked example).",
+        "`miss = w * area - rent`.",
+        "`(2 * area * miss).mean()`."
+      ],
+      "solution": "```python\ndef mse_slope(w, area, rent):\n    miss = w * area - rent\n    return (2 * area * miss).mean()\n```\n\n**Walkthrough:** misses `[-200, -300, -400, 100, -200]`; times `2 * area` gives `[-20000, -48000, -28000, 24000, -26000]`; mean −19600. Same as the nudge test, at a fraction of the cost.\n\n**Common mistake:** forgetting the factor 2, or dividing by `N` twice."
+    },
+    {
+      "id": "rul-d8",
+      "kind": "code",
+      "prompt": "**What it's for:** a smooth cousin of ReLU, and a neat rule: its slope is the sigmoid. Softplus is $\\ln(1 + e^z)$. Write `softplus_and_slope(z)` returning `(softplus, slope)`, with slope $= \\sigma(z)$.\n\n**Inputs**\n\n- `z`: a NumPy array of any shape (values between about −30 and 30).\n\n**Returns** a tuple of two arrays shaped like `z`: softplus and its slope.\n\n**Example**\n\n```python\nsoftplus_and_slope(np.array([0.]))\n# returns (np.array([0.693147]), np.array([0.5]))\n```\n\n**Tools you may need**\n\n- `np.log(a)` is the natural log of every entry. Demo: `np.log(np.e)` is `1.0`.",
+      "starterCode": "import numpy as np\n\ndef softplus_and_slope(z):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nz = np.linspace(-4, 4, 9)\nsp, d = softplus_and_slope(z)\nassert np.allclose(sp, np.log1p(np.exp(z)))\nh = 1e-5; num = (np.log1p(np.exp(z + h)) - np.log1p(np.exp(z - h))) / (2 * h)\nassert np.allclose(d, num, atol=1e-6)\n",
+      "hints": [
+        "Forward: `np.log(1 + np.exp(z))`.",
+        "Slope of $\\ln u$ is $1/u$, times the slope of $u = 1 + e^z$, which is $e^z$: $e^z/(1 + e^z) = \\sigma(z)$.",
+        "Return the pair."
+      ],
+      "solution": "```python\ndef softplus_and_slope(z):\n    return np.log(1 + np.exp(z)), 1 / (1 + np.exp(-z))\n```\n\n**Walkthrough:** softplus is about 0 far left and about $z$ far right, like ReLU but without the corner, so its slope slides smoothly from 0 to 1: the sigmoid.\n\n**Common mistake:** using `np.log10`; calculus rules here are for the natural log."
+    },
+    {
+      "id": "rul-d9",
+      "kind": "code",
+      "prompt": "**What it's for:** a ReLU variant whose slope is never exactly 0, so no neuron goes completely silent. Leaky ReLU is $z$ for $z > 0$ and $0.01 z$ otherwise. Write `leaky_slope(z, a=0.01)` returning its slope: 1 where $z > 0$, `a` elsewhere.\n\n**Inputs**\n\n- `z`: a NumPy array of any shape.\n- `a`: a small positive number, the slope on the left (default 0.01).\n\n**Returns** an array shaped like `z` of slopes (1 or `a`).\n\n**Example**\n\n```python\nleaky_slope(np.array([-5., 2.]))\n# returns np.array([0.01, 1.])\n```\n\n**Tools you may need**\n\n- `np.where(cond, x, y)` takes `x` where `cond` is True, else `y`. Demo: `np.where(np.array([True, False]), 1, 0)` is `[1, 0]`.",
+      "starterCode": "import numpy as np\n\ndef leaky_slope(z, a=0.01):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.allclose(leaky_slope(np.array([-5., 0., 2.])), [0.01, 0.01, 1])\nassert np.allclose(leaky_slope(np.array([-1., 1.]), a=0.2), [0.2, 1])\n",
+      "hints": [
+        "Pick between two values per entry.",
+        "`np.where(condition, if_true, if_false)`.",
+        "`np.where(z > 0, 1.0, a)`."
+      ],
+      "solution": "```python\ndef leaky_slope(z, a=0.01):\n    return np.where(z > 0, 1.0, a)\n```\n\n**Walkthrough:** one comparison builds the mask; `np.where` fills in 1 or `a`.\n\n**Common mistake:** returning `a * z` (the leaky ReLU's *output*) instead of its slope."
+    },
+    {
+      "id": "rul-p5",
+      "kind": "explanation",
+      "prompt": "A network of sigmoid layers learns very slowly in its early layers. Use sigmoid's slope to explain why, and why ReLU helps.",
+      "rubric": [
+        "Sigmoid's slope is at most 0.25 and near 0 for large |z|",
+        "Each layer multiplies the signal passed back by that slope",
+        "Many small factors multiply to almost nothing for early layers",
+        "ReLU's slope is exactly 1 for positive inputs, so it doesn't shrink the signal"
+      ],
+      "hints": [
+        "What do you get multiplying many numbers below 0.25?"
+      ]
+    }
+  ],
+  "reviewPool": [
+    {
+      "id": "rul-r1",
+      "kind": "math",
+      "prompt": "Slope of $3x^2$ at $x = 5$?",
+      "answer": {
+        "value": "30"
+      },
+      "hints": [
+        "$6x$."
+      ],
+      "solution": "30."
+    },
+    {
+      "id": "rul-r2",
+      "kind": "math",
+      "prompt": "Slope of $e^x$ at $x = 0$?",
+      "answer": {
+        "value": "1"
+      },
+      "hints": [
+        "$e^x$ is its own slope."
+      ],
+      "solution": "$e^0 = 1$."
+    },
+    {
+      "id": "rul-r3",
+      "kind": "math",
+      "prompt": "$\\sigma(z) = 0.9$. What is $\\sigma'(z)$?",
+      "answer": {
+        "value": "0.09",
+        "tolerance": 1e-06
+      },
+      "hints": [
+        "$\\sigma(1 - \\sigma)$."
+      ],
+      "solution": "$0.9 \\times 0.1 = 0.09$."
+    },
+    {
+      "id": "rul-r4",
+      "kind": "math",
+      "prompt": "$\\tanh(z) = 0.6$. What is the slope of tanh there?",
+      "answer": {
+        "value": "0.64",
+        "tolerance": 1e-06
+      },
+      "hints": [
+        "$1 - 0.36$."
+      ],
+      "solution": "0.64."
+    },
+    {
+      "id": "rul-r5",
+      "kind": "code",
+      "prompt": "**What it's for:** applying the power rule to many points. Write `cube_slopes(xs)`: the slope of $x^3$ at each point of `xs`.\n\n**Inputs**\n\n- `xs`: a 1-D NumPy array `(n,)`.\n\n**Returns** a 1-D NumPy array `(n,)`: $3x^2$ for each entry.\n\n**Example**\n\n```python\ncube_slopes(np.array([2.]))\n# returns np.array([12.])\n```",
+      "starterCode": "import numpy as np\n\ndef cube_slopes(xs):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.allclose(cube_slopes(np.array([1., 2., -3.])), [3, 12, 27])\n",
+      "hints": [
+        "Power rule: $3x^2$.",
+        "Works on the whole array.",
+        "`3 * xs ** 2`."
+      ],
+      "solution": "```python\ndef cube_slopes(xs):\n    return 3 * xs ** 2\n```\n\n**Walkthrough:** slope of $x^3$ is $3x^2$, applied entry by entry; note $-3$ gives $+27$.\n\n**Common mistake:** `(3 * xs) ** 2` squares the 3 as well."
+    },
+    {
+      "id": "rul-r6",
+      "kind": "explanation",
+      "prompt": "Why does the derivative of ReLU make it cheap to train with?",
+      "rubric": [
+        "Its slope is just 1 or 0",
+        "Computing it is a single comparison",
+        "It doesn't shrink the signal passed back for active neurons",
+        "Inactive neurons pass back 0"
+      ],
+      "hints": [
+        "Compare with sigmoid's slope."
+      ]
+    }
+  ],
+  "selfExplanation": {
+    "prompt": "Explain the power rule, the sum rule and ReLU's slope, and use them to find the slope of apartment 0's squared error at weight 20.",
+    "rubric": [
+      "Power rule: bring the power down, lower it by one",
+      "Sum rule: slopes of added terms add; constants have slope 0",
+      "ReLU's slope is 1 for positive inputs and 0 for negative",
+      "Expanding (50w - 1200)^2 gives slope 5000w - 120000, which is -20000 at w = 20"
+    ]
+  }
+}

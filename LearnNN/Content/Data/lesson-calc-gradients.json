@@ -1,0 +1,336 @@
+{
+  "topicID": "calc-gradients",
+  "masteryStreak": 8,
+  "resources": [
+    {
+      "title": "Khan Academy, Multivariable calculus: partial derivatives and the gradient",
+      "url": "https://www.khanacademy.org/math/multivariable-calculus/multivariable-derivatives",
+      "kind": "watch",
+      "note": "Watch first: short visual videos by Grant Sanderson (3Blue1Brown)."
+    },
+    {
+      "title": "Andrew Ng, Machine Learning Specialization course 1, week 2: gradient descent for multiple linear regression",
+      "url": "https://www.coursera.org/learn/supervised-machine-learning-regression-and-classification",
+      "kind": "watch",
+      "note": "Go deeper: the same vectorised gradient on house prices (free to audit)."
+    },
+    {
+      "title": "Parr & Howard, The Matrix Calculus You Need for Deep Learning, sections on partial derivatives and gradients",
+      "url": "https://explained.ai/matrix-calculus/",
+      "kind": "read",
+      "note": "Go deeper: written for exactly this step from one variable to many."
+    },
+    {
+      "title": "Mathematics for Machine Learning, ch. 5.2: Partial differentiation and gradients",
+      "url": "https://mml-book.github.io/book/mml-book.pdf",
+      "kind": "read",
+      "note": "Optional, more formal."
+    }
+  ],
+  "intro": "### Why you need this\n\nSo far the error depended on one weight. Lesson 0's first neuron has three weights (area, rooms, km) and a bias, and all four need adjusting at once. Which way should each one move, and by how much? Ask the one-weight question four times, each time nudging one weight and freezing the rest. The four answers, side by side, are the **gradient**.\n\n### The idea, with small numbers\n\nApartment 0 is $x = (50, 2, 3)$, rent 1200. The neuron with weights $(20, 100, -50)$ and bias 200 guesses 1250: miss $+50$, squared error 2500.\n\nNudge only the area weight: the guess moves by $50$ per unit (the area), so the error's slope is $2 \\times 50 \\times 50 = 5000$. Nudge only the rooms weight: the guess moves by 2 per unit, slope $2 \\times 50 \\times 2 = 200$. The km weight: $2 \\times 50 \\times 3 = 300$. The bias: $2 \\times 50 \\times 1 = 100$.\n\nSo the gradient for the weights is $(5000, 200, 300)$, which is just $2 \\times \\text{miss} \\times x$. All positive: the guess is too high, so every weight should drop, the area weight fastest because area is the biggest input.\n\n### Naming it\n\n| Symbol | Say it as | Means | In our example |\n|---|---|---|---|\n| $\\frac{\\partial L}{\\partial w_1}$ | \"partial L, partial w one\" | slope of $L$ when only $w_1$ moves | $5000$ |\n| $\\nabla_w L$ | \"grad L with respect to w\" | all the partials in a vector, shape of $w$ | $(5000, 200, 300)$ |\n| $X^\\top$ | \"X transpose\" | from stage 2: rows become columns | shape $(d, N)$ |\n| $\\nabla_w \\text{MSE} = \\frac{2}{N} X^\\top (Xw + b - y)$ | | the gradient over all $N$ apartments | shape $(d,)$ = $(3,)$ |\n\nThe gradient points in the direction that **raises** $L$ fastest. Training steps the other way: $w \\leftarrow w - \\text{lr} \\cdot \\nabla_w L$.\n\n### In NumPy\n\n```python\nm = X @ w + b - y                 # (5,) misses: [50, 125, -125, 400, 100]\ngrad_w = 2 * X.T @ m / len(y)     # (3,)  [25050, 860, 1150]\ngrad_b = (2 * m).mean()           # 220\n```\n\n### Where this shows up in a neural network\n\nEvery parameter tensor in a network gets a gradient of exactly its own shape: a `(4, 3)` weight matrix gets a `(4, 3)` gradient. An optimiser is just a rule for using those gradients.",
+  "workedExample": {
+    "title": "The gradient over all five apartments",
+    "problem": "Same neuron, $w = (20, 100, -50)$, $b = 200$, all five apartments. Find $\\nabla_w$ of the mean squared error.",
+    "steps": [
+      "Forward: guesses $Xw + b = (1250, 2025, 975, 2700, 1600)$, misses $m = (50, 125, -125, 400, 100)$. Shapes: $(5, 3)(3,) \\to (5,)$.",
+      "Each apartment $i$ contributes $2 m_i x_i$. Adding them up is $2 X^\\top m$: shapes $(3, 5)(5,) \\to (3,)$.",
+      "$X^\\top m$: area column $50 \\cdot 50 + 80 \\cdot 125 + 35 \\cdot(-125) + 120 \\cdot 400 + 65 \\cdot 100 = 62625$; the other columns give 2150 and 2875.",
+      "Times $2/N = 2/5$: $\\nabla_w = (25050, 860, 1150)$. All positive: the neuron guesses too high overall (mean miss 110), so all three weights should come down."
+    ]
+  },
+  "fadedExample": {
+    "title": "Partials of a two-variable function",
+    "problem": "$f(x, y) = x^2 y$. Find the gradient at $(1, 3)$.",
+    "steps": [
+      {
+        "text": "For $\\partial f/\\partial x$, treat $y$ as a constant: $f = y \\cdot x^2$."
+      },
+      {
+        "text": "$\\partial f / \\partial x = 2xy = $",
+        "blank": {
+          "value": "6"
+        }
+      },
+      {
+        "text": "For $\\partial f/\\partial y$, treat $x$ as a constant: $f = x^2 \\cdot y$."
+      },
+      {
+        "text": "$\\partial f / \\partial y = x^2 = $",
+        "blank": {
+          "value": "1"
+        }
+      },
+      {
+        "text": "So $\\nabla f(1, 3) = (6, 1)$: moving in $x$ raises $f$ six times faster than moving in $y$."
+      }
+    ]
+  },
+  "practice": [
+    {
+      "id": "grd-p1",
+      "kind": "math",
+      "prompt": "$f(x, y) = 3x + 4y$. What is $\\partial f/\\partial y$?",
+      "answer": {
+        "value": "4"
+      },
+      "hints": [
+        "Freeze $x$."
+      ],
+      "solution": "4."
+    },
+    {
+      "id": "grd-p2",
+      "kind": "math",
+      "prompt": "The gradient of $3x + 4y$ is $(3, 4)$. What is its length?",
+      "answer": {
+        "value": "5"
+      },
+      "hints": [
+        "$\\sqrt{9 + 16}$."
+      ],
+      "solution": "5."
+    },
+    {
+      "id": "grd-p3",
+      "kind": "math",
+      "prompt": "One apartment $x = (80, 3, 1.5)$ has miss $+125$. What is $\\partial L / \\partial w_{\\text{rooms}}$ for $L = $ miss²?",
+      "answer": {
+        "value": "750"
+      },
+      "hints": [
+        "$2 \\times \\text{miss} \\times x_{\\text{rooms}}$."
+      ],
+      "solution": "$2 \\times 125 \\times 3 = 750$."
+    },
+    {
+      "id": "grd-p4",
+      "kind": "math",
+      "prompt": "A layer's weight matrix $W$ has shape $(4, 3)$. How many numbers are in $\\nabla_W L$?",
+      "answer": {
+        "value": "12"
+      },
+      "hints": [
+        "A gradient has the shape of what it's taken with respect to."
+      ],
+      "solution": "12: one partial per weight."
+    },
+    {
+      "id": "grd-d1",
+      "kind": "code",
+      "prompt": "**What it's for:** a partial derivative is a nudge test on one input with the others frozen. Write `partial(f, v, j, h=1e-5)`: the central-difference slope of `f` at the point `v` when only entry `j` is nudged.\n\n**Inputs**\n\n- `f`: a function taking a 1-D NumPy array and returning a number.\n- `v`: a 1-D float NumPy array `(n,)`: the point.\n- `j`: an int: which entry to nudge (counting from 0).\n- `h`: the nudge size.\n\n**Returns** a number: approximately $\\partial f / \\partial v_j$ at `v`.\n\n**Example**\n\n```python\nf = lambda v: v[0] ** 2 * v[1]\nround(partial(f, np.array([1., 3.]), 0), 4)\n# returns 6.0\n```\n\n**Tools you may need**\n\n- `np.zeros_like(v)` is an array of zeros with `v`'s shape and type. Demo: `np.zeros_like(np.array([1., 3.]))` is `[0., 0.]`.",
+      "starterCode": "import numpy as np\n\ndef partial(f, v, j, h=1e-5):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nf = lambda v: v[0] ** 2 * v[1]\nv = np.array([1., 3.])\nassert np.isclose(partial(f, v, 0), 6) and np.isclose(partial(f, v, 1), 1)\nassert np.allclose(v, [1, 3]), 'do not change v itself'\n",
+      "hints": [
+        "Build a nudge vector that is 0 everywhere except entry `j`.",
+        "`e = np.zeros_like(v); e[j] = h`.",
+        "`(f(v + e) - f(v - e)) / (2 * h)`."
+      ],
+      "solution": "```python\ndef partial(f, v, j, h=1e-5):\n    e = np.zeros_like(v)\n    e[j] = h\n    return (f(v + e) - f(v - e)) / (2 * h)\n```\n\n**Walkthrough:** `v + e` moves only coordinate `j`; the rest stay frozen, which is exactly what \"partial\" means.\n\n**Common mistake:** `v[j] += h` changes the caller's array and every later call sees the shifted point."
+    },
+    {
+      "id": "grd-d2",
+      "kind": "code",
+      "prompt": "**What it's for:** the full numerical gradient, used to check any formula. Write `num_grad(f, v, h=1e-5)`: an array of the partials of `f` at `v`, one per entry.\n\n**Inputs**\n\n- `f`: a function from a 1-D NumPy array to a number.\n- `v`: a 1-D float NumPy array `(n,)`.\n- `h`: the nudge size.\n\n**Returns** a 1-D NumPy array `(n,)`: the numerical gradient.\n\n**Example**\n\n```python\nnum_grad(lambda v: v[0] ** 2 * v[1], np.array([1., 3.]))\n# returns np.array([6., 1.])\n```",
+      "starterCode": "import numpy as np\n\ndef num_grad(f, v, h=1e-5):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\ng = num_grad(lambda v: v[0] ** 2 * v[1], np.array([1., 3.]))\nassert g.shape == (2,) and np.allclose(g, [6, 1])\na = np.array([2., -1., 4.])\nassert np.allclose(num_grad(lambda v: a @ v, np.zeros(3)), a)\n",
+      "hints": [
+        "One partial per entry: loop over `j`.",
+        "Reuse the nudge-vector idea from `partial`.",
+        "Fill `g[j]` and return `g`."
+      ],
+      "solution": "```python\ndef num_grad(f, v, h=1e-5):\n    g = np.zeros_like(v)\n    for j in range(len(v)):\n        e = np.zeros_like(v); e[j] = h\n        g[j] = (f(v + e) - f(v - e)) / (2 * h)\n    return g\n```\n\n**Walkthrough:** a loop over coordinates is fine here: it's a checking tool, and each coordinate needs its own two evaluations. Note $a \\cdot v$ has gradient $a$: each weight's partial is its input.\n\n**Common mistake:** returning a Python list; tests compare shapes, so return an array."
+    },
+    {
+      "id": "grd-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** the exact gradient for one apartment, the intro's calculation. For guess $= x \\cdot w + b$ and $L = $ miss², write `grad_one(w, b, x, y)` returning `(grad_w, grad_b)`.\n\n**Inputs**\n\n- `w`: a 1-D NumPy array `(d,)`: weights, `d` features.\n- `b`: a number: bias.\n- `x`: a 1-D NumPy array `(d,)`: one apartment.\n- `y`: a number: its rent.\n\n**Returns** a tuple: `grad_w` of shape `(d,)` and `grad_b`, a number.\n\n**Example**\n\n```python\ngrad_one(np.array([20., 100., -50.]), 200., np.array([50., 2., 3.]), 1200.)\n# returns (np.array([5000., 200., 300.]), 100.0)\n```",
+      "starterCode": "import numpy as np\n\ndef grad_one(w, b, x, y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\ngw, gb = grad_one(np.array([20., 100., -50.]), 200., np.array([50., 2., 3.]), 1200.)\nassert np.allclose(gw, [5000, 200, 300]) and np.isclose(gb, 100)\n",
+      "hints": [
+        "Miss: `x @ w + b - y`, one number.",
+        "Each weight's partial is `2 * m` times its input.",
+        "Return `2 * m * x, 2 * m`."
+      ],
+      "solution": "```python\ndef grad_one(w, b, x, y):\n    m = x @ w + b - y\n    return 2 * m * x, 2 * m\n```\n\n**Walkthrough:** miss 50, so $2m = 100$; times $x = (50, 2, 3)$ gives $(5000, 200, 300)$.\n\n**Common mistake:** `2 * m * w`: the weight's own value isn't its slope; its input is."
+    },
+    {
+      "id": "grd-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** the vectorised gradient for the whole table, the line inside every linear-regression trainer. Write `mse_grad(X, y, w, b)` returning `(grad_w, grad_b)` for the mean squared error of guesses `X @ w + b`.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array `(N, d)`: `N` apartments, `d` features.\n- `y`: a 1-D NumPy array `(N,)`: rents.\n- `w`: a 1-D NumPy array `(d,)`.\n- `b`: a number.\n\n**Returns** a tuple: `grad_w` shape `(d,)`, `grad_b` a number.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5],\n              [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\nmse_grad(X, y, np.array([20., 100., -50.]), 200.)\n# returns (np.array([25050., 860., 1150.]), 220.0)\n```\n\n**Tools you may need**\n\n- `X.T @ m` with `X` `(N, d)` and `m` `(N,)` gives `(d,)`: entry `j` is $\\sum_i X_{ij} m_i$.",
+      "starterCode": "import numpy as np\n\ndef mse_grad(X, y, w, b):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\ngw, gb = mse_grad(X, y, np.array([20., 100., -50.]), 200.)\nassert gw.shape == (3,) and np.allclose(gw, [25050, 860, 1150]) and np.isclose(gb, 220)\n",
+      "hints": [
+        "Misses for all apartments: `m = X @ w + b - y`, shape `(N,)`.",
+        "Summing `2 * m[i] * X[i]` over rows is `2 * X.T @ m`.",
+        "Divide by `N` (`len(y)`); the bias gets `(2 * m).mean()`."
+      ],
+      "solution": "```python\ndef mse_grad(X, y, w, b):\n    m = X @ w + b - y                 # (N,)\n    return 2 * X.T @ m / len(y), (2 * m).mean()\n```\n\n**Walkthrough:** `X.T @ m` adds up every apartment's miss times its features, all columns at once. Shapes: `(3, 5) @ (5,) -> (3,)`, matching `w`.\n\n**Common mistake:** `X @ m` fails (shapes `(5, 3)` and `(5,)` don't line up); the transpose is what makes the shapes work."
+    },
+    {
+      "id": "grd-d5",
+      "kind": "code",
+      "prompt": "**What it's for:** a gradient check, the standard test before trusting a gradient formula. Write `grad_check(X, y, w, b)`: compare `grad_w` from the formula with the numerical gradient of the MSE over `w` (h = 1e-5) and return the largest absolute difference.\n\n**Inputs**\n\n- `X`: `(N, d)` NumPy array.\n- `y`: `(N,)` NumPy array.\n- `w`: `(d,)` float NumPy array.\n- `b`: a number.\n\n**Returns** a number: the worst disagreement (tiny if the formula is right).\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5],\n              [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\ngrad_check(X, y, np.array([20., 100., -50.]), 200.) < 1e-2\n# returns True\n```",
+      "starterCode": "import numpy as np\n\ndef grad_check(X, y, w, b):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\nassert grad_check(X, y, np.array([20., 100., -50.]), 200.) < 1e-2\nassert grad_check(X, y, np.array([0., 0., 0.]), 0.) < 1e-2\n",
+      "hints": [
+        "Two gradients: the formula (`mse_grad`) and nudges (`num_grad`).",
+        "For the nudges, define `L = lambda v: ((X @ v + b - y) ** 2).mean()`.",
+        "`np.abs(exact - num).max()`."
+      ],
+      "solution": "```python\ndef grad_check(X, y, w, b):\n    m = X @ w + b - y\n    exact = 2 * X.T @ m / len(y)\n    L = lambda v: ((X @ v + b - y) ** 2).mean()\n    h, num = 1e-5, np.zeros_like(w)\n    for j in range(len(w)):\n        e = np.zeros_like(w); e[j] = h\n        num[j] = (L(w + e) - L(w - e)) / (2 * h)\n    return np.abs(exact - num).max()\n```\n\n**Walkthrough:** both methods should agree to about 6 digits. The gap isn't exactly 0 because the nudge test has rounding error.\n\n**Common mistake:** a nudge `h` like 1e-10 makes rounding error *worse*, not better; 1e-5 is a good default."
+    },
+    {
+      "id": "grd-d6",
+      "kind": "code",
+      "prompt": "**What it's for:** the gradient's direction is the steepest way uphill. Write `steepest(g)`: the unit-length vector pointing the same way as `g`.\n\n**Inputs**\n\n- `g`: a 1-D NumPy array `(n,)`, not all zeros: a gradient.\n\n**Returns** a 1-D NumPy array `(n,)` of length 1.\n\n**Example**\n\n```python\nsteepest(np.array([3., 4.]))\n# returns np.array([0.6, 0.8])\n```",
+      "starterCode": "import numpy as np\n\ndef steepest(g):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.allclose(steepest(np.array([3., 4.])), [0.6, 0.8])\nu = steepest(np.array([5000., 200., 300.]))\nassert np.isclose(np.linalg.norm(u), 1)\n",
+      "hints": [
+        "Divide by the length.",
+        "Length from stage 2: `np.linalg.norm(g)`.",
+        "`g / np.linalg.norm(g)`."
+      ],
+      "solution": "```python\ndef steepest(g):\n    return g / np.linalg.norm(g)\n```\n\n**Walkthrough:** $(3, 4)$ has length 5, so the unit vector is $(0.6, 0.8)$. For apartment 0 the direction is almost pure 'area weight': the gradient is dominated by the biggest input.\n\n**Common mistake:** dividing by `g.sum()` doesn't give length 1."
+    },
+    {
+      "id": "grd-d7",
+      "kind": "code",
+      "prompt": "**What it's for:** how fast $L$ changes if you walk in any direction `u`: the dot product of the gradient with `u`. Write `directional(g, u)` returning $\\nabla L \\cdot u$ for a unit vector `u`.\n\n**Inputs**\n\n- `g`: a 1-D NumPy array `(n,)`: the gradient.\n- `u`: a 1-D NumPy array `(n,)` of length 1: a direction.\n\n**Returns** a number: the slope of $L$ when walking along `u`.\n\n**Example**\n\n```python\ndirectional(np.array([3., 4.]), np.array([0.6, 0.8]))\n# returns 5.0\n```",
+      "starterCode": "import numpy as np\n\ndef directional(g, u):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\ng = np.array([3., 4.])\nassert np.isclose(directional(g, np.array([1., 0.])), 3)\nassert np.isclose(directional(g, np.array([0.6, 0.8])), 5)\nassert np.isclose(directional(g, np.array([-0.8, 0.6])), 0)\n",
+      "hints": [
+        "It's a dot product.",
+        "`g @ u`.",
+        "Return it."
+      ],
+      "solution": "```python\ndef directional(g, u):\n    return g @ u\n```\n\n**Walkthrough:** along the gradient the slope is its length (5): the steepest possible. At right angles it's 0: a contour line. Opposite, it's −5: steepest downhill, the direction training takes.\n\n**Common mistake:** forgetting `u` must have length 1; otherwise the answer is scaled."
+    },
+    {
+      "id": "grd-d8",
+      "kind": "code",
+      "prompt": "**What it's for:** one gradient-descent step on every parameter at once. Write `gd_step(X, y, w, b, lr)` returning the new `(w, b)` after one step against the MSE gradient.\n\n**Inputs**\n\n- `X`: `(N, d)` NumPy array.\n- `y`: `(N,)` NumPy array.\n- `w`: `(d,)` NumPy array.\n- `b`: a number.\n- `lr`: the learning rate, a small positive number.\n\n**Returns** a tuple: new `w` `(d,)` and new `b`.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5],\n              [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\ngd_step(X, y, np.array([20., 100., -50.]), 200., 1e-5)[1]\n# returns 199.9978\n```",
+      "starterCode": "import numpy as np\n\ndef gd_step(X, y, w, b, lr):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\nw, b = gd_step(X, y, np.array([20., 100., -50.]), 200., 1e-5)\nassert np.allclose(w, [19.7495, 99.9914, -50.0115]) and np.isclose(b, 199.9978)\nL = lambda w, b: ((X @ w + b - y) ** 2).mean()\nassert L(w, b) < L(np.array([20., 100., -50.]), 200.)\n",
+      "hints": [
+        "Compute both gradients (`mse_grad`).",
+        "Then subtract `lr` times each.",
+        "Return `w - lr * gw, b - lr * gb`."
+      ],
+      "solution": "```python\ndef gd_step(X, y, w, b, lr):\n    m = X @ w + b - y\n    gw, gb = 2 * X.T @ m / len(y), (2 * m).mean()\n    return w - lr * gw, b - lr * gb\n```\n\n**Walkthrough:** with lr 1e-5 the area weight drops by 0.25, the rest barely move; the loss goes down from 40750.\n\n**Common mistake:** updating `w` first and then computing the bias gradient from the *new* `w`; compute both gradients before changing anything."
+    },
+    {
+      "id": "grd-d9",
+      "kind": "code",
+      "prompt": "**What it's for:** why features get rescaled before training. Write `standardize(X)` returning `(X - mean) / std` per column (each feature then has mean 0 and spread 1).\n\n**Inputs**\n\n- `X`: a 2-D NumPy array `(N, d)` with no constant column.\n\n**Returns** a 2-D NumPy array `(N, d)`: each column with mean 0 and standard deviation 1.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5],\n              [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\nstandardize(X)[:, 1].round(3)\n# returns np.array([-0.392, 0.588, -1.373, 1.569, -0.392])\n```\n\n**Tools you may need**\n\n- `X.std(axis=0)` is each column's spread (standard deviation). Demo: `np.array([[1.], [3.]]).std(axis=0)` is `[1.]`.",
+      "starterCode": "import numpy as np\n\ndef standardize(X):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\nZ = standardize(X)\nassert Z.shape == (5, 3)\nassert np.allclose(Z.mean(axis=0), 0) and np.allclose(Z.std(axis=0), 1)\nassert np.isclose(Z[3, 0], 50 / 29.154759, atol=1e-5)\n",
+      "hints": [
+        "One mean and one std per column: `axis=0`.",
+        "Broadcasting subtracts `(3,)` from `(5, 3)`.",
+        "`(X - X.mean(axis=0)) / X.std(axis=0)`."
+      ],
+      "solution": "```python\ndef standardize(X):\n    return (X - X.mean(axis=0)) / X.std(axis=0)\n```\n\n**Walkthrough:** areas are in the tens, rooms in single digits, so the raw gradient is dominated by the area weight (25050 vs 860). After standardising, every feature is on the same scale and one learning rate suits all weights.\n\n**Common mistake:** `axis=1` standardises each apartment across its mixed features, which is meaningless."
+    },
+    {
+      "id": "grd-d10",
+      "kind": "code",
+      "prompt": "**What it's for:** a full linear-regression trainer, gradient descent only. Write `train_linear(X, y, lr, steps)`: standardise `X` (previous drill), start from zero weights and bias, take `steps` gradient-descent steps on the MSE, return `(w, b)` for the standardised features.\n\n**Inputs**\n\n- `X`: `(N, d)` NumPy array of raw features.\n- `y`: `(N,)` NumPy array.\n- `lr`: learning rate, e.g. `0.1`.\n- `steps`: int.\n\n**Returns** a tuple: `w` `(d,)` and `b`, the trained weights for the standardised features.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5],\n              [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\ntrain_linear(X, y, 0.1, 5000)[1].round(2)\n# returns 1600.0\n```",
+      "starterCode": "import numpy as np\n\ndef train_linear(X, y, lr, steps):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500.])\nw, b = train_linear(X, y, 0.1, 5000)\nassert np.allclose(w, [483.782, 78.377, -146.109], atol=0.01) and np.isclose(b, 1600, atol=0.01)\n",
+      "hints": [
+        "Standardise first, then the `gd_step` loop.",
+        "Start with `w = np.zeros(d)`, `b = 0.0`.",
+        "Loop `steps` times; return `(w, b)`."
+      ],
+      "solution": "```python\ndef train_linear(X, y, lr, steps):\n    Z = (X - X.mean(axis=0)) / X.std(axis=0)\n    w, b = np.zeros(Z.shape[1]), 0.0\n    for _ in range(steps):\n        m = Z @ w + b - y\n        w, b = w - lr * 2 * Z.T @ m / len(y), b - lr * (2 * m).mean()\n    return w, b\n```\n\n**Walkthrough:** on standardised data the bias converges to the mean rent (1600) and the weights to the least-squares answer from stage 2: +484 rent per standard deviation of area, +78 per s.d. of rooms, −146 per s.d. of distance. Same answer, found by walking downhill.\n\n**Common mistake:** skipping standardisation with lr 0.1: the area weight's huge gradient makes the steps explode to `inf`."
+    },
+    {
+      "id": "grd-p5",
+      "kind": "explanation",
+      "prompt": "Why does the gradient point in the direction of steepest increase, and what does training do with it?",
+      "rubric": [
+        "The slope in a direction u is the gradient dotted with u",
+        "A dot product with a unit vector is largest when u points along the gradient",
+        "So the gradient direction is steepest uphill and its length is that slope",
+        "Training steps the opposite way, scaled by the learning rate"
+      ],
+      "hints": [
+        "Use the directional-slope drill."
+      ]
+    }
+  ],
+  "reviewPool": [
+    {
+      "id": "grd-r1",
+      "kind": "math",
+      "prompt": "$f(x, y) = xy + y^2$. What is $\\partial f / \\partial y$ at $(2, 1)$?",
+      "answer": {
+        "value": "4"
+      },
+      "hints": [
+        "$x + 2y$."
+      ],
+      "solution": "$2 + 2 = 4$."
+    },
+    {
+      "id": "grd-r2",
+      "kind": "math",
+      "prompt": "$f(w) = a \\cdot w$ with $a = (2, -1, 4)$. What is $\\partial f/\\partial w_3$ (counting from 1)?",
+      "answer": {
+        "value": "4"
+      },
+      "hints": [
+        "The gradient of $a \\cdot w$ is $a$."
+      ],
+      "solution": "4."
+    },
+    {
+      "id": "grd-r3",
+      "kind": "math",
+      "prompt": "Gradient $(3, 4)$. Slope when walking in the direction $(0, 1)$?",
+      "answer": {
+        "value": "4"
+      },
+      "hints": [
+        "Dot product."
+      ],
+      "solution": "4."
+    },
+    {
+      "id": "grd-r4",
+      "kind": "code",
+      "prompt": "**What it's for:** the squared length $w \\cdot w$ (used to keep weights small) and its gradient $2w$. Write `sq_norm_and_grad(w)` returning `(w @ w, 2 * w)`.\n\n**Inputs**\n\n- `w`: a 1-D NumPy array `(d,)`.\n\n**Returns** a tuple: a number and an array `(d,)`.\n\n**Example**\n\n```python\nsq_norm_and_grad(np.array([3., 4.]))\n# returns (25.0, np.array([6., 8.]))\n```",
+      "starterCode": "import numpy as np\n\ndef sq_norm_and_grad(w):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nv, g = sq_norm_and_grad(np.array([3., 4.]))\nassert np.isclose(v, 25) and np.allclose(g, [6, 8])\n",
+      "hints": [
+        "$\\sum_j w_j^2$ is `w @ w`.",
+        "Each partial is $2 w_j$.",
+        "Return both."
+      ],
+      "solution": "```python\ndef sq_norm_and_grad(w):\n    return w @ w, 2 * w\n```\n\n**Walkthrough:** freezing all but $w_j$, the sum is $w_j^2 + $ constant, slope $2w_j$.\n\n**Common mistake:** returning `2 * w @ w`, a number, for the gradient."
+    },
+    {
+      "id": "grd-r5",
+      "kind": "explanation",
+      "prompt": "Why do raw features on very different scales make gradient descent awkward?",
+      "rubric": [
+        "Each weight's gradient is scaled by its feature's size",
+        "Big features get huge gradients, small ones tiny",
+        "One learning rate is then too big for some weights and too small for others",
+        "Standardising puts all features on the same scale"
+      ],
+      "hints": [
+        "Compare the area and rooms gradients."
+      ]
+    }
+  ],
+  "selfExplanation": {
+    "prompt": "Explain the gradient of the mean squared error for the rent model: what each entry means, why it's 2/N X^T (Xw + b - y), and how training uses it.",
+    "rubric": [
+      "Each entry is a partial derivative: one weight moves, the others are frozen",
+      "One apartment contributes 2 × miss × its features",
+      "Summing over apartments is X^T times the misses, divided by N",
+      "Training moves w against the gradient by the learning rate"
+    ]
+  }
+}
