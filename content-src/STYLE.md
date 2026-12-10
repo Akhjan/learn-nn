@@ -59,3 +59,11 @@ drills phase and Code gym).
 ## Content
 
 Original text only. Link the courses as "Go deeper" resources; never copy their slides, transcripts or exercises.
+
+## Feed cards
+
+Feed cards (`LearnNN/Content/Feed/feed-*.json`) follow the same rules: the rent table, lesson 0's network
+and price bands as examples, tiny numbers, no undefined later-stage terms (a "Preview of stage N:" lead-in
+plus a plain definition when a card must mention one). Mix intuition cards with code-reading quizzes
+("what does this print?"). `feed_story.py` builds `feed-story.json` and runs every quiz's code to check
+its answer; add new running-example cards there.
