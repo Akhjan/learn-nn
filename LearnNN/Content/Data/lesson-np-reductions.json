@@ -1,6 +1,6 @@
 {
   "topicID": "py-np-reductions",
-  "masteryStreak": 3,
+  "masteryStreak": 8,
   "resources": [
     {
       "title": "Python for Data Analysis, ch. 4.4: Mathematical and statistical methods",
@@ -13,60 +13,66 @@
       "kind": "read"
     },
     {
+      "title": "Andrew Ng, Machine Learning Specialization, course 1 week 1: cost function",
+      "url": "https://www.coursera.org/learn/supervised-machine-learning-regression-and-classification",
+      "kind": "watch",
+      "note": "Go deeper: an average error over all examples, as Ng introduces it (free to audit)."
+    },
+    {
       "title": "100 NumPy exercises (MIT licence)",
       "url": "https://github.com/rougier/numpy-100",
       "kind": "practice",
       "note": "Try the ones that use sum, mean, argmax."
     }
   ],
-  "intro": "A **reduction** collapses an axis: `sum`, `mean`, `max`, `min`, `argmax`, `std`, `any`, `all`.\n\nThe one rule: **`axis=k` is the axis that disappears.** For `X` of shape `(N, D)`:\n\n- `X.sum(axis=0)` adds down the rows, leaving one value per column: shape `(D,)`.\n- `X.sum(axis=1)` adds across each row: shape `(N,)`.\n- `X.sum()` adds everything: a scalar.\n\nFor a 3-D batch of shape `(B, T, C)`, `axis=1` removes `T`, leaving `(B, C)`. Negative axes count from the end, so `axis=-1` is always the last one. A tuple removes several axes at once: `axis=(0, 2)` on `(B, T, C)` leaves `(T,)`.\n\n**`keepdims=True`** leaves the reduced axis in place with length 1, so `X.sum(axis=1, keepdims=True)` has shape `(N, 1)`. That's what you want when you'll broadcast the result back against `X`, for example to normalise each row:\n\n$$P_{ij} = \\frac{X_{ij}}{\\sum_k X_{ik}}$$\n\n`std` is the standard deviation (how spread out the values are). `any` / `all` ask whether any / every entry is `True`.\n\n`argmax` returns the **index** of the largest value, not the value. `X.argmax(axis=1)` is how you turn a batch of class scores into predicted labels.",
+  "intro": "### Why you need this\n\nMost questions about a dataset boil many numbers down to one: what's the average rent? Which apartment is cheapest? What's the average area, rooms and distance (the numbers you subtracted when centring)? How far off is a model, on average? Each of these is a **reduction**: it collapses a whole axis of an array into a single value per remaining position.\n\n### The idea, with small numbers\n\nTake the first two apartments only:\n\n| | area | rooms | km |\n|---|---|---|---|\n| apartment 0 | 50 | 2 | 3.0 |\n| apartment 1 | 80 | 3 | 1.5 |\n\nYou can add this table up in two directions:\n\n- **Down the rows**, one total per column: `[130, 5, 4.5]`. The apartment axis (axis 0) has disappeared; 3 numbers are left.\n- **Across each row**, one total per apartment: `[55, 84.5]`. The feature axis (axis 1) has disappeared; 2 numbers are left. (Adding areas to rooms makes no sense here, but for images or scores it often does.)\n\nSo the one rule is: **`axis=k` names the axis that disappears.**\n\n### Naming it\n\n| Term | Say it as | Means | In our example (2 apartments) |\n|---|---|---|---|\n| reduction | \"reduction\" | collapses an axis: `sum`, `mean`, `max`, `min`, `std`, `argmax`, `any`, `all` | `X.sum(axis=0)` |\n| `axis=k` | \"along axis k\" | the axis that disappears | `axis=0` removes apartments |\n| `argmax`, `argmin` | \"arg max\" | the **position** of the largest / smallest value, not the value | `y.argmin()` is the cheapest apartment's row |\n| `keepdims=True` | \"keep dims\" | the reduced axis stays, with length 1 | `X.sum(axis=1, keepdims=True)` is `(2, 1)` |\n| `std` | \"standard deviation\" | how spread out the values are | |\n\n### In NumPy\n\n```python\nX.sum(axis=0)     # (5, 3) -> (3,): totals per feature\nX.mean(axis=0)    # (3,): average area, rooms, km = [70, 2.4, 2.6]\nX.max(axis=1)     # (5,): the largest number in each row\ny.mean()          # no axis: everything -> one number, 1600.0\ny.argmin()        # 2: apartment 2 is the cheapest (1100)\n(X[:, 2] > 5).any()   # True: at least one apartment is over 5 km out\n```\n\nOn a 3-D batch of digit images, shape `(B, H, W)`, `axis=0` removes the batch and gives the average image, shape `(H, W)`. A tuple removes several axes: `axis=(1, 2)` gives one number per image. `axis=-1` always means the last axis.\n\n### Where this shows up in a neural network\n\nA model's error over a batch is a mean (a reduction). Picking the network's answer among several options is an `argmax`. Normalising scores so each row adds up to 1 is a sum with `keepdims=True`, broadcast back.",
   "workedExample": {
-    "title": "Accuracy from logits",
-    "problem": "`logits` has shape `(64, 10)` (64 images, 10 classes) and `y` has shape `(64,)`. Compute classification accuracy in one line.",
+    "title": "Accuracy from scores",
+    "problem": "A model sorts apartments into price bands (0 = cheap, 1 = mid, 2 = pricey). For 64 apartments it outputs `scores`, shape `(64, 3)`: a score per band, higher means more likely. The true bands are `y`, shape `(64,)`. Compute the fraction of apartments it gets right, in one line.",
     "steps": [
-      "The predicted class of each image is the column with the largest score, so reduce over the class axis: `pred = logits.argmax(axis=1)`, shape `(64,)`.",
-      "Compare with the labels elementwise: `pred == y` is a boolean array of shape `(64,)`.",
+      "The model's pick for each apartment is the band with the highest score, so reduce over the band axis: `pred = scores.argmax(axis=1)`, shape `(64,)`.",
+      "Compare with the truth entry by entry: `pred == y` is an array of 64 booleans.",
       "The mean of booleans is the fraction of `True`s, because `True` counts as 1.",
-      "So `acc = (logits.argmax(axis=1) == y).mean()`. Two reductions, no loop."
+      "So `acc = (scores.argmax(axis=1) == y).mean()`. If it is `0.75`, the model got 48 of the 64 right."
     ]
   },
   "fadedExample": {
-    "title": "Row-normalising counts into probabilities",
-    "problem": "`C` has shape `(27, 27)`: `C[i, j]` counts how often character `j` follows character `i`. Turn each row into a probability distribution.",
+    "title": "Turning counts into proportions",
+    "problem": "`C` has shape `(3, 3)`: `C[i, j]` counts the apartments in district `i` that fall in price band `j`. Turn each row into proportions that add up to 1 (the share of each band within a district).",
     "steps": [
       {
-        "text": "Each row needs its own total, so we sum across the columns, which is axis 1."
+        "text": "Each district needs its own total, so we sum across the columns, which is axis 1."
       },
       {
         "text": "`C.sum(axis=1)` has shape:",
         "blank": {
-          "value": "(27,)",
+          "value": "(3,)",
           "accepted": [
-            "(27)",
-            "27"
+            "(3)",
+            "3"
           ]
         }
       },
       {
         "text": "`C.sum(axis=1, keepdims=True)` has shape:",
         "blank": {
-          "value": "(27,1)",
+          "value": "(3,1)",
           "accepted": [
-            "(27, 1)"
+            "(3, 1)"
           ]
         }
       },
       {
-        "text": "`(27, 27) / (27, 1)` broadcasts the right way: each row is divided by its own total."
+        "text": "`(3, 3) / (3, 1)` broadcasts the right way: each row is divided by its own total."
       },
       {
-        "text": "Without `keepdims`, `C / C.sum(axis=1)` runs without error but divides column `j` by which row's total? Answer with the letter: `i` or `j`.",
+        "text": "Without `keepdims`, `C / C.sum(axis=1)` runs without error, but it divides column `j` by which row's total? Answer with the letter: `i` or `j`.",
         "blank": {
           "value": "j"
         }
       },
       {
-        "text": "That silent bug (a square matrix hides it) is why you reach for `keepdims=True` by default. You'll build exactly this matrix in Karpathy's makemore."
+        "text": "A square table hides this bug, which is why you reach for `keepdims=True` by default. In stage 7 you'll build the same kind of table for which letter follows which."
       }
     ]
   },
@@ -130,9 +136,100 @@
       "solution": "Row 0's max (9) is at index 1, row 1's max (8) at index 2. $1 + 2 = 3$."
     },
     {
+      "id": "rd-d1",
+      "kind": "code",
+      "prompt": "**What it's for:** the per-feature averages you need for centring. Write `column_means(X)`.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)`.\n\n**Returns** a 1-D NumPy array of shape `(d,)`: the average of each column.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0],\n              [80, 3, 1.5]])\ncolumn_means(X)\n# returns np.array([65., 2.5, 2.25])\n```\n\n**Tools you may need**\n\n- `X.mean(axis=0)` averages down the rows. Demo: `np.array([[1, 2], [3, 4]]).mean(axis=0)` is `array([2., 3.])`.",
+      "starterCode": "import numpy as np\n\ndef column_means(X):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\nr = column_means(X)\nassert r.shape == (3,), f'got shape {r.shape}'\nassert np.allclose(r, [70, 2.4, 2.6])\n",
+      "hints": [
+        "Which axis should disappear: apartments or features?",
+        "Apartments run along axis 0.",
+        "`X.mean(axis=0)`."
+      ],
+      "solution": "```python\ndef column_means(X):\n    return X.mean(axis=0)\n```\n\n**Walkthrough:** `axis=0` is the apartment axis; it disappears, leaving one average per feature.\n\n**Common mistake:** `axis=1` averages each apartment's area, rooms and km together, which mixes units."
+    },
+    {
+      "id": "rd-d2",
+      "kind": "code",
+      "prompt": "**What it's for:** one total per example, e.g. the total ink in each digit image row, or the total monthly cost of each apartment's bills. Write `row_totals(A)`.\n\n**Inputs**\n\n- `A`: a 2-D NumPy array of shape `(N, k)`, e.g. rent, heating and water for each of `N` apartments.\n\n**Returns** a 1-D NumPy array of shape `(N,)`: the sum of each row.\n\n**Example**\n\n```python\nA = np.array([[1200, 80, 40],\n              [1900, 95, 60]])   # rent, heating, water\nrow_totals(A)\n# returns np.array([1320, 2055])\n```\n\n**Tools you may need**\n\n- `A.sum(axis=1)` adds across each row.",
+      "starterCode": "import numpy as np\n\ndef row_totals(A):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nA = np.array([[1200, 80, 40], [1900, 95, 60]])\nr = row_totals(A)\nassert r.shape == (2,), f'got shape {r.shape}'\nassert np.allclose(r, [1320, 2055])\n",
+      "hints": [
+        "This time the columns should disappear.",
+        "Columns run along axis 1.",
+        "`A.sum(axis=1)`."
+      ],
+      "solution": "```python\ndef row_totals(A):\n    return A.sum(axis=1)\n```\n\n**Walkthrough:** `axis=1` collapses the columns, so each row becomes one total.\n\n**Common mistake:** `A.sum()` with no axis adds everything into a single number."
+    },
+    {
+      "id": "rd-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** finding *which* example is extreme, not just the extreme value. Write `cheapest(y)` that returns the **row number** of the cheapest apartment.\n\n**Inputs**\n\n- `y`: a 1-D NumPy array of rents, shape `(N,)`.\n\n**Returns** a whole number: the position of the smallest entry of `y` (the first one, if there is a tie).\n\n**Example**\n\n```python\ncheapest(np.array([1200, 1900, 1100]))\n# returns 2\n```\n\n**Tools you may need**\n\n- `a.argmin()` is the position of the smallest entry. Demo: `np.array([7, 3, 9]).argmin()` is `1`.",
+      "starterCode": "import numpy as np\n\ndef cheapest(y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert cheapest(np.array([1200, 1900, 1100, 2300, 1500])) == 2\nassert cheapest(np.array([5.0, 1.0])) == 1\n",
+      "hints": [
+        "`y.min()` gives the lowest rent, but you want its position.",
+        "There's an `arg` version of `min`.",
+        "`y.argmin()`."
+      ],
+      "solution": "```python\ndef cheapest(y):\n    return y.argmin()\n```\n\n**Walkthrough:** `argmin` answers \"where?\", `min` answers \"how much?\".\n\n**Common mistake:** returning `y.min()`, which is `1100`, a rent, not a row number."
+    },
+    {
+      "id": "rd-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** a quick data check: is anything out of range? Write `any_far(X, max_km)` that says whether **any** apartment is more than `max_km` from the centre.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, 3)`: area, rooms, km for each apartment.\n- `max_km`: a number.\n\n**Returns** `True` if at least one apartment has `X[i, 2] > max_km`, else `False`.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0],\n              [120, 4, 6.0]])\nany_far(X, 5)\n# returns True\n```\n\n**Tools you may need**\n\n- `mask.any()` is `True` if any entry is `True`; `mask.all()` if every entry is. Demo: `np.array([False, True]).any()` is `True`.",
+      "starterCode": "import numpy as np\n\ndef any_far(X, max_km):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\nassert any_far(X, 5) == True\nassert any_far(X, 6) == False\n",
+      "hints": [
+        "Build a mask over the distance column (column 2).",
+        "Reduce the mask to one answer.",
+        "`(X[:, 2] > max_km).any()`."
+      ],
+      "solution": "```python\ndef any_far(X, max_km):\n    return (X[:, 2] > max_km).any()\n```\n\n**Walkthrough:** the comparison gives one boolean per apartment; `.any()` reduces them to one.\n\n**Common mistake:** `X[:, 2].max() > max_km` also works, but `any` states the question directly and works for any condition."
+    },
+    {
+      "id": "rd-d5",
+      "kind": "code",
+      "prompt": "**What it's for:** how big the spread of each feature is, the quick check before scaling. Write `feature_ranges(X)`: for each column, largest minus smallest.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)`.\n\n**Returns** a 1-D NumPy array of shape `(d,)`: entry `j` is the largest minus the smallest value in column `j`.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0],\n              [80, 3, 1.5]])\nfeature_ranges(X)\n# returns np.array([30., 1., 1.5])\n```\n\n**Tools you may need**\n\n- `X.max(axis=0)` and `X.min(axis=0)` give the per-column largest and smallest values.",
+      "starterCode": "import numpy as np\n\ndef feature_ranges(X):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\nr = feature_ranges(X)\nassert r.shape == (3,), f'got shape {r.shape}'\nassert np.allclose(r, [85, 3, 5.5])\n",
+      "hints": [
+        "Two reductions down the rows, then subtract.",
+        "Both `X.max(axis=0)` and `X.min(axis=0)` have shape `(d,)`.",
+        "`X.max(axis=0) - X.min(axis=0)`."
+      ],
+      "solution": "```python\ndef feature_ranges(X):\n    return X.max(axis=0) - X.min(axis=0)\n```\n\n**Walkthrough:** two reductions with the same shape `(d,)`, subtracted entry by entry. Areas span 85 but rooms only 3: that's why scaling matters.\n\n**Common mistake:** `X.max() - X.min()` (no axis) mixes all features into one number."
+    },
+    {
+      "id": "rd-d6",
+      "kind": "code",
+      "prompt": "**What it's for:** a model's average error, in rent units. Write `mean_abs_error(y_hat, y)`: the average of how far each guess is from the truth, ignoring the sign.\n\n**Inputs**\n\n- `y_hat`: a 1-D NumPy array of shape `(N,)`: the model's guesses.\n- `y`: a 1-D NumPy array of shape `(N,)`: the true values.\n\n**Returns** a number: $\\frac{1}{N} \\sum_i |\\hat y_i - y_i|$, the average distance between guess and truth.\n\n**Example**\n\n```python\ny_hat = np.array([1250, 975])\ny = np.array([1200, 1100])\nmean_abs_error(y_hat, y)\n# returns 87.5\n```\n\n**Tools you may need**\n\n- `np.abs(a)` makes every entry positive. Demo: `np.abs(np.array([50, -125]))` is `array([50, 125])`.\n- $|z|$ means the absolute value of $z$: $z$ without its sign.",
+      "starterCode": "import numpy as np\n\ndef mean_abs_error(y_hat, y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\ny_hat = np.array([1250, 2025, 975, 2700, 1600]); y = np.array([1200, 1900, 1100, 2300, 1500])\nassert np.isclose(mean_abs_error(y_hat, y), 160)\nassert np.isclose(mean_abs_error(np.array([1.0, 3.0]), np.array([2.0, 2.0])), 1)\n",
+      "hints": [
+        "Errors first: `y_hat - y`, one per apartment.",
+        "Drop the sign with `np.abs`, so +50 and -50 don't cancel.",
+        "Then average: `np.abs(y_hat - y).mean()`."
+      ],
+      "solution": "```python\ndef mean_abs_error(y_hat, y):\n    return np.abs(y_hat - y).mean()\n```\n\n**Walkthrough:** for lesson 0's neuron the errors are `[50, 125, -125, 400, 100]`; their sizes average to 160: the neuron is off by 160 on average.\n\n**Common mistake:** `(y_hat - y).mean()` lets positive and negative errors cancel (here it gives 90, which hides how wrong the model is)."
+    },
+    {
+      "id": "rd-d7",
+      "kind": "code",
+      "prompt": "**What it's for:** the worked example as a function: how often a model picks the right option. Write `accuracy(scores, y)`.\n\n**Inputs**\n\n- `scores`: a 2-D NumPy array of shape `(N, K)`: a score for each of `K` options (e.g. price bands) for each of `N` examples; higher means more likely.\n- `y`: a 1-D NumPy array of shape `(N,)`: the true option for each example, a whole number from `0` to `K - 1`.\n\n**Returns** a number from 0 to 1: the fraction of rows whose highest-scoring column equals `y`.\n\n**Example**\n\n```python\nscores = np.array([[0.1, 2.0, 0.3],\n                   [3.0, 0.0, 1.0]])\naccuracy(scores, np.array([1, 2]))\n# returns 0.5\n```\n\n**Tools you may need**\n\n- `a.argmax(axis=1)` gives the position of the largest entry in each row.",
+      "starterCode": "import numpy as np\n\ndef accuracy(scores, y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\ns = np.array([[0.1, 2.0, 0.3], [3.0, 0.0, 1.0], [0.0, 0.5, 0.4], [1.0, 1.5, 2.0]])\nassert np.isclose(accuracy(s, np.array([1, 0, 2, 2])), 0.75)\nassert np.isclose(accuracy(s, np.array([1, 0, 1, 2])), 1.0)\n",
+      "hints": [
+        "The model's pick for each row is the column with the highest score.",
+        "`scores.argmax(axis=1)` gives one pick per row; compare it with `y`.",
+        "The mean of the booleans is the fraction right."
+      ],
+      "solution": "```python\ndef accuracy(scores, y):\n    return (scores.argmax(axis=1) == y).mean()\n```\n\n**Walkthrough:** `argmax(axis=1)` turns each row of scores into a pick; `==` gives booleans; `.mean()` counts the fraction of `True`.\n\n**Common mistake:** `scores.max(axis=1)` gives the highest *score*, not *which* option it belongs to."
+    },
+    {
       "id": "rd-p5",
       "kind": "code",
-      "prompt": "Write `standardize(X)` that rescales each **column** of `X` to have mean 0 and standard deviation 1.\n\n**Inputs**\n\n- `X`: a NumPy array of floats, shape `(N, D)`: `N` samples (rows) and `D` features (columns). No column is constant.\n\n**Returns** a NumPy array of shape `(N, D)`: every column has had its own mean subtracted and has then been divided by its own standard deviation.\n\n**Example**\n\n```python\nX = np.array([[1., 10.],\n              [3., 30.]])\nstandardize(X)\n# returns np.array([[-1., -1.], [1., 1.]])\n```\n\n**Tools you may need**\n\n- `X.std(axis=0)` gives each column's standard deviation, shape `(D,)`, the same way `X.mean(axis=0)` gives each column's mean.",
+      "prompt": "**What it's for:** the feature scaling from the Broadcasting lesson again, now that you know reductions (repetition makes it stick). Write `standardize(X)` that rescales each **column** of `X` to have mean 0 and standard deviation 1.\n\n**Inputs**\n\n- `X`: a NumPy array of floats, shape `(N, D)`: `N` samples (rows) and `D` features (columns). No column is constant.\n\n**Returns** a NumPy array of shape `(N, D)`: every column has had its own mean subtracted and has then been divided by its own standard deviation.\n\n**Example**\n\n```python\nX = np.array([[1., 10.],\n              [3., 30.]])\nstandardize(X)\n# returns np.array([[-1., -1.], [1., 1.]])\n```\n\n**Tools you may need**\n\n- `X.std(axis=0)` gives each column's standard deviation, shape `(D,)`, the same way `X.mean(axis=0)` gives each column's mean.",
       "starterCode": "import numpy as np\n\ndef standardize(X):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nrng = np.random.default_rng(3)\nX = rng.normal(5, 3, size=(200, 4)) * np.array([1, 10, 0.1, 2])\nZ = standardize(X)\nassert Z.shape == X.shape\nassert np.allclose(Z.mean(axis=0), 0, atol=1e-9)\nassert np.allclose(Z.std(axis=0), 1)\n",
       "hints": [
@@ -144,7 +241,7 @@
     {
       "id": "rd-p6",
       "kind": "code",
-      "prompt": "Write `row_normalize(C)` that divides each row of a 2-D array by its row sum, so every row sums to 1. It must work for non-square arrays too.\n\n**Inputs**\n\n- `C`: a 2-D NumPy array of non-negative numbers, shape `(R, K)`. It need not be square, and no row sums to 0.\n\n**Returns** a NumPy array of shape `(R, K)`: each row of `C` divided by that row's sum, so every row sums to 1.\n\n**Example**\n\n```python\nC = np.array([[1., 3.],\n              [2., 2.],\n              [5., 5.]])\nrow_normalize(C)\n# returns np.array([[0.25, 0.75], [0.5, 0.5], [0.5, 0.5]])\n```",
+      "prompt": "**What it's for:** the faded example as a function: counts into proportions. Write `row_normalize(C)` that divides each row of a 2-D array by its row sum, so every row sums to 1. It must work for non-square arrays too.\n\n**Inputs**\n\n- `C`: a 2-D NumPy array of non-negative numbers, shape `(R, K)`. It need not be square, and no row sums to 0.\n\n**Returns** a NumPy array of shape `(R, K)`: each row of `C` divided by that row's sum, so every row sums to 1.\n\n**Example**\n\n```python\nC = np.array([[1., 3.],\n              [2., 2.],\n              [5., 5.]])\nrow_normalize(C)\n# returns np.array([[0.25, 0.75], [0.5, 0.5], [0.5, 0.5]])\n```",
       "starterCode": "import numpy as np\n\ndef row_normalize(C):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nC = np.array([[1., 3.], [2., 2.], [5., 5.]])\nP = row_normalize(C)\nassert P.shape == (3, 2)\nassert np.allclose(P, [[0.25, 0.75], [0.5, 0.5], [0.5, 0.5]])\nQ = np.arange(1., 10.).reshape(3, 3)\nassert np.allclose(row_normalize(Q).sum(axis=1), 1)\nassert np.allclose(row_normalize(Q)[0], [1/6, 2/6, 3/6])\n",
       "hints": [
@@ -155,15 +252,15 @@
     {
       "id": "rd-p7",
       "kind": "explanation",
-      "prompt": "For a batch of token embeddings `H` with shape `(B, T, C)`, explain what `H.mean(axis=1)` computes and what shape it has. When would you want this in a model?",
+      "prompt": "A batch of digit images `D` has shape `(B, H, W)`: `B` images, each `H` by `W` pixels. Explain what `D.mean(axis=0)` computes, what shape it has, and one thing you could use it for.",
       "rubric": [
-        "axis=1 is the time/sequence axis, which disappears",
-        "Result has shape (B, C)",
-        "It averages the T token vectors in each sequence into one vector per sequence",
-        "Use case, e.g. mean-pooling a sequence into a single representation for classification"
+        "axis=0 is the batch axis, which disappears",
+        "The result has shape (H, W): one image",
+        "Each pixel is the average of that pixel over all B images: the average digit",
+        "Use, e.g. to see what a typical digit looks like, or to centre images by subtracting it"
       ],
       "hints": [
-        "Name each axis first: batch, time, channel."
+        "Name each axis first: batch, height, width."
       ]
     }
   ],
@@ -229,14 +326,14 @@
     {
       "id": "rd-r5",
       "kind": "code",
-      "prompt": "Write `top_class_counts(logits, k)` that counts how many samples are predicted as each class. A sample's predicted class is the column holding its highest score.\n\n**Inputs**\n\n- `logits`: a NumPy array of shape `(N, k)`: one row of `k` class scores for each of `N` samples.\n- `k`: a Python `int`, the number of classes.\n\n**Returns** an int NumPy array of shape `(k,)`. Entry `c` is how many rows have their highest score in column `c`.\n\n**Example**\n\n```python\nlogits = np.array([[0, 5, 1],\n                   [9, 0, 0],\n                   [1, 2, 3],\n                   [0, 7, 1]])\ntop_class_counts(logits, 3)\n# returns np.array([1, 2, 1])\n```\n\n**Tools you may need**\n\n- `np.bincount(a, minlength=k)` counts how many times each integer `0, 1, ..., k-1` appears in an int array `a`.",
-      "starterCode": "import numpy as np\n\ndef top_class_counts(logits, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "prompt": "Write `top_class_counts(scores, k)` that counts how many samples are predicted as each class. A sample's predicted class is the column holding its highest score.\n\n**Inputs**\n\n- `scores`: a NumPy array of shape `(N, k)`: one row of `k` class scores for each of `N` samples.\n- `k`: a Python `int`, the number of classes.\n\n**Returns** an int NumPy array of shape `(k,)`. Entry `c` is how many rows have their highest score in column `c`.\n\n**Example**\n\n```python\nscores = np.array([[0, 5, 1],\n                   [9, 0, 0],\n                   [1, 2, 3],\n                   [0, 7, 1]])\ntop_class_counts(scores, 3)\n# returns np.array([1, 2, 1])\n```\n\n**Tools you may need**\n\n- `np.bincount(a, minlength=k)` counts how many times each integer `0, 1, ..., k-1` appears in an int array `a`. Demo: `np.bincount(np.array([1, 0, 1]), minlength=3)` is `array([1, 2, 0])`.",
+      "starterCode": "import numpy as np\n\ndef top_class_counts(scores, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nL = np.array([[0, 5, 1], [9, 0, 0], [1, 2, 3], [0, 7, 1]])\nout = top_class_counts(L, 3)\nassert list(out) == [1, 2, 1], out\n",
       "hints": [
         "First get predictions with argmax over the class axis.",
         "`np.bincount` counts integers; or compare with `np.arange(k)[:, None]` and sum."
       ],
-      "solution": "```python\ndef top_class_counts(logits, k):\n    pred = logits.argmax(axis=1)\n    return np.bincount(pred, minlength=k)\n```"
+      "solution": "```python\ndef top_class_counts(scores, k):\n    pred = scores.argmax(axis=1)\n    return np.bincount(pred, minlength=k)\n```\n\n**Walkthrough:** `argmax(axis=1)` turns each row into a pick; `bincount` tallies the picks per option.\n\n**Common mistake:** without `minlength=k`, an option nobody picked at the end is missing from the result."
     },
     {
       "id": "rd-r6",

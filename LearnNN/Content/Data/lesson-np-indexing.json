@@ -1,6 +1,6 @@
 {
   "topicID": "py-np-indexing",
-  "masteryStreak": 3,
+  "masteryStreak": 8,
   "resources": [
     {
       "title": "Python for Data Analysis, ch. 4.1: Basic indexing and slicing, Boolean indexing, Fancy indexing",
@@ -14,28 +14,34 @@
       "note": "The reference for views vs copies."
     },
     {
+      "title": "Andrew Ng, Neural Networks and Deep Learning, week 2: vectorization and Python/NumPy",
+      "url": "https://www.coursera.org/learn/neural-networks-deep-learning",
+      "kind": "watch",
+      "note": "Go deeper (free to audit)."
+    },
+    {
       "title": "100 NumPy exercises (MIT licence), #1 to #30",
       "url": "https://github.com/rougier/numpy-100",
       "kind": "practice"
     }
   ],
-  "intro": "NumPy gives you four ways to pick elements out of an array, and they behave differently:\n\n| You write | Name | Result |\n|---|---|---|\n| `a[2, 1]` | integer index | one element, removes that axis |\n| `a[1:3, :]` | slice | a **view** (shares memory) |\n| `a[a > 0]` | boolean mask | a **copy**, always 1-D |\n| `a[[0, 2]]` | fancy (integer array) index | a **copy** |\n\nTwo rules to keep in your head:\n\n1. **Each integer index removes an axis; each slice keeps it.** For `X` of shape `(4, 5)`, `X[0]` has shape `(5,)` but `X[0:1]` has shape `(1, 5)`.\n2. **Slices are views.** Writing into `X[:2]` changes `X`. Masks and fancy indices return copies, but *assigning* through them (`X[X < 0] = 0`) writes into the original.\n\nIn ML you use masks to filter data (`X[y == 1]`), fancy indexing to gather rows (embedding lookup is `E[token_ids]`), and slicing to batch (`X[i:i+32]`).",
+  "intro": "### Why you need this\n\nReal questions about data are questions about *which rows*: show me only the apartments within 2 km of the centre; give me apartments 0 and 3; take the next 32 examples for training. Indexing is how you ask them, without writing a loop.\n\n### The idea, with small numbers\n\nSame apartment table `X`, shape `(5, 3)` (area, rooms, km), and rents `y = [1200, 1900, 1100, 2300, 1500]`. There are four ways to pick things out:\n\n- **By position:** `X[1, 2]` is apartment 1's distance, `1.5`.\n- **By range (a slice):** `X[1:3]` is apartments 1 and 2.\n- **By a condition (a mask):** the distances are `[3.0, 1.5, 0.5, 6.0, 2.0]`. Asking \"is it under 2 km?\" gives `[False, True, True, False, False]`. Using that as an index keeps only the `True` positions: `y[X[:, 2] < 2]` is `[1900, 1100]`.\n- **By a list of positions:** `X[[0, 3]]` is apartments 0 and 3, in that order. Positions can repeat: `y[[0, 0]]` is `[1200, 1200]`.\n\n### Naming it\n\n| Term | Say it as | Means | In our example |\n|---|---|---|---|\n| boolean | \"boolean\" | a `True`/`False` value; in sums `True` counts as 1 | `(X[:, 2] < 2).sum()` is `2` |\n| mask | \"mask\" | an array of booleans used as an index | `X[:, 2] < 2` |\n| fancy index | \"fancy index\" | an array of positions used as an index | `[0, 3]` in `X[[0, 3]]` |\n| view | \"view\" | a window onto the same memory: changing it changes the original | `X[1:3]` |\n| copy | \"copy\" | separate memory: changing it leaves the original alone | `X[[0, 3]]`, `X[mask]` |\n\n### In NumPy\n\n```python\nnear = X[:, 2] < 2      # mask, shape (5,): [False, True, True, False, False]\nX[near]                 # the near apartments, shape (2, 3), a copy\ny[near].mean()          # their average rent: 1500.0\nX[[0, 3]]               # rows 0 and 3, shape (2, 3), a copy\nbatch = X[0:2]          # first 2 rows, shape (2, 3), a VIEW\nbatch[0, 0] = 999       # ...so this changes X[0, 0] too!\n```\n\nTwo rules: **an integer index removes its axis, a slice keeps it** (`X[0]` is `(3,)`, `X[0:1]` is `(1, 3)`); and **slices are views, masks and lists are copies**. One exception: *assigning* through a mask, `X[X < 0] = 0`, writes into the original.\n\n### Where this shows up in a neural network\n\nTraining takes the data in batches with slices (`X[i:i+32]`). Masks filter and clip (ReLU in place is `h[h < 0] = 0`). And when a network picks one answer out of several, its loss reads off each example's score for the true answer with a pair of index lists, which you'll build in the drills.\n\n### Cheat sheet\n\n| You write | Name | Result |\n|---|---|---|\n| `a[2, 1]` | integer index | one element, removes that axis |\n| `a[1:3, :]` | slice | a **view** (shares memory) |\n| `a[::2]`, `a[-3:]` | step, from the end | every 2nd element; the last 3 |\n| `a[a > 0]` | boolean mask | a **copy**, always 1-D for a 1-D mask on all axes |\n| `a[[0, 2]]` | fancy index | a **copy**, can repeat |\n| `a[rows, cols]` | two fancy indices | pairs them up: `a[rows[0], cols[0]], ...` |",
   "workedExample": {
-    "title": "Picking the correct-class scores",
-    "problem": "`scores` has shape `(4, 3)`: 4 samples, 3 classes. `y = np.array([2, 0, 1, 2])` holds each sample's true class. Get the vector $s$ with $s_i = \\text{scores}_{i, y_i}$.",
+    "title": "Average rent near the centre",
+    "problem": "With the apartment table `X` (shape `(5, 3)`, column 2 = km to centre) and rents `y` (shape `(5,)`), find the average rent of apartments under 2 km from the centre, without a loop.",
     "steps": [
-      "We want one element per row, a different column in each row. A single slice can't do that, so we need fancy indexing on **both** axes.",
-      "Build the row indices: `rows = np.arange(4)`, which is `[0, 1, 2, 3]`.",
-      "Index with two integer arrays of the same shape: `scores[rows, y]`. NumPy pairs them up elementwise: `(0, 2), (1, 0), (2, 1), (3, 2)`.",
-      "The result has the shape of the index arrays, `(4,)`. This exact line appears in every cross-entropy loss: `-np.log(probs[np.arange(N), y])`."
+      "Take the distance column: `X[:, 2]` is `[3.0, 1.5, 0.5, 6.0, 2.0]`, shape `(5,)`.",
+      "Compare with 2: `near = X[:, 2] < 2` is `[False, True, True, False, False]`, shape `(5,)`. Apartment 4 is exactly 2 km, and $2 < 2$ is false.",
+      "Index the rents with the mask: `y[near]` keeps positions 1 and 2, giving `[1900, 1100]`, shape `(2,)`.",
+      "Average: `y[near].mean()` is $(1900 + 1100)/2 = 1500$. And `near.sum()` is `2`, the number of near apartments, because `True` counts as 1."
     ]
   },
   "fadedExample": {
-    "title": "Clipping negatives in place",
-    "problem": "`X` has shape `(100, 3)`. Set every negative entry to 0 without a loop, then count how many rows had at least one negative.",
+    "title": "ReLU in place, and counting",
+    "problem": "`H` has shape `(100, 3)`: a layer's outputs for 100 examples. Set every negative entry to 0 without a loop (ReLU, as in lesson 0), and count how many rows had at least one negative.",
     "steps": [
       {
-        "text": "`mask = X < 0` compares elementwise. Its dtype is `bool` and its shape is:",
+        "text": "`mask = H < 0` compares every entry. Its shape is:",
         "blank": {
           "value": "(100,3)",
           "accepted": [
@@ -44,10 +50,10 @@
         }
       },
       {
-        "text": "Assigning through a mask writes into the original array: `X[mask] = 0`."
+        "text": "Assigning through a mask writes into the original array: `H[mask] = 0`."
       },
       {
-        "text": "Before the assignment, `mask.any(axis=1)` gives one boolean per row. What is its shape?",
+        "text": "Before that assignment, `mask.any(axis=1)` gives one `True`/`False` per row. What is its shape?",
         "blank": {
           "value": "(100,)",
           "accepted": [
@@ -57,7 +63,7 @@
         }
       },
       {
-        "text": "Booleans sum as 0/1, so the count is `mask.any(axis=1).sum()` (compute it before you overwrite `X`)."
+        "text": "Booleans sum as 0/1, so the count is `mask.any(axis=1).sum()`. Compute it before you overwrite `H`."
       }
     ]
   },
@@ -115,33 +121,87 @@
       "solution": "Yes. A basic slice is a view, so `b` and `X` share memory."
     },
     {
-      "id": "ix-p5",
+      "id": "ix-d1",
       "kind": "code",
-      "prompt": "Write `gather_correct(probs, y)` that returns the probability each sample gave to its **true** class. No loops.\n\n**Inputs**\n\n- `probs`: a NumPy array of shape `(N, K)`. Row `i` holds sample `i`'s probabilities for the `K` classes. `N` is the number of samples and `K` the number of classes.\n- `y`: a NumPy array of `N` integers, shape `(N,)`. `y[i]` is the true class of sample `i`, a number from `0` to `K - 1`.\n\n**Returns** a NumPy array of shape `(N,)` whose entry `i` is `probs[i, y[i]]`.\n\n**Example**\n\n```python\nprobs = np.array([[0.1, 0.7, 0.2],\n                  [0.5, 0.3, 0.2]])\ny = np.array([1, 0])\ngather_correct(probs, y)\n# returns np.array([0.7, 0.5])\n```\n\n**Tools you may need**\n\n- `N` isn't passed in, so get it from an input: `len(y)` or `probs.shape[0]`.\n- `np.arange(N)` gives the array `[0, 1, ..., N-1]`.",
-      "starterCode": "import numpy as np\n\ndef gather_correct(probs, y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
-      "tests": "import numpy as np\np = np.array([[0.1, 0.7, 0.2], [0.5, 0.3, 0.2], [0.25, 0.25, 0.5]])\ny = np.array([1, 0, 2])\nout = gather_correct(p, y)\nassert out.shape == (3,), out.shape\nassert np.allclose(out, [0.7, 0.5, 0.5])\nrng = np.random.default_rng(1)\nP = rng.random((50, 7)); Y = rng.integers(0, 7, 50)\nassert np.allclose(gather_correct(P, Y), [P[i, Y[i]] for i in range(50)])\n",
+      "prompt": "**What it's for:** training goes through the data a few rows at a time. Write `get_batch(X, i, size)` that returns `size` rows of `X` starting at row `i`.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)`.\n- `i`: a whole number: the first row of the batch.\n- `size`: a whole number: how many rows to take. `i + size` is at most `N`.\n\n**Returns** a 2-D NumPy array of shape `(size, d)`: rows `i` to `i + size - 1`.\n\n**Example**\n\n```python\nX = np.arange(10).reshape(5, 2)\nget_batch(X, 1, 2)\n# returns np.array([[2, 3], [4, 5]])\n```\n\n**Tools you may need**\n\n- `X[a:b]` is rows `a` to `b - 1`. Demo: `np.arange(6)[2:4]` is `array([2, 3])`.",
+      "starterCode": "import numpy as np\n\ndef get_batch(X, i, size):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.arange(20).reshape(10, 2)\nb = get_batch(X, 2, 3)\nassert b.shape == (3, 2), f'got shape {b.shape}'\nassert np.array_equal(b, [[4, 5], [6, 7], [8, 9]])\nassert get_batch(X, 9, 1).shape == (1, 2)\n",
       "hints": [
-        "You need a row index array and a column index array of the same length.",
-        "`np.arange(N)` gives the row indices."
+        "A slice `start:stop` stops *before* `stop`.",
+        "Which row is one past the last one you want?",
+        "`X[i:i + size]`."
       ],
-      "solution": "```python\ndef gather_correct(probs, y):\n    return probs[np.arange(len(y)), y]\n```"
+      "solution": "```python\ndef get_batch(X, i, size):\n    return X[i:i + size]\n```\n\n**Walkthrough:** the batch starts at `i` and the stop, `i + size`, is not included, so you get exactly `size` rows.\n\n**Common mistake:** `X[i:size]` treats `size` as the stop position; it only works when `i = 0`."
     },
     {
-      "id": "ix-p6",
+      "id": "ix-d2",
       "kind": "code",
-      "prompt": "Write `class_means(X, y, k)` that returns the average data point of each class. You may loop over the `k` classes, but not over the samples.\n\n**Inputs**\n\n- `X`: a NumPy array of shape `(N, d)`: `N` data points (rows), each with `d` features (columns).\n- `y`: a NumPy array of shape `(N,)` of integer labels. `y[i]` is the class of row `i` of `X`, a number from `0` to `k - 1`.\n- `k`: a Python `int`, the number of classes. Every class has at least one row.\n\n**Returns** a NumPy array of shape `(k, d)`. Row `c` is the mean of all the rows of `X` whose label is `c`.\n\n**Example**\n\n```python\nX = np.array([[1., 2.],\n              [3., 4.],\n              [10., 20.]])\ny = np.array([0, 0, 1])\nclass_means(X, y, 2)\n# returns np.array([[2., 3.], [10., 20.]])\n```\n\n**Tools you may need**\n\n- `A.mean(axis=0)` averages the rows of a 2-D array `A` together, giving one mean per column (shape `(d,)`). The reductions lesson covers this in depth.\n- `np.array(list_of_rows)` turns a Python list of equal-length 1-D arrays into a 2-D array.",
-      "starterCode": "import numpy as np\n\ndef class_means(X, y, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
-      "tests": "import numpy as np\nrng = np.random.default_rng(2)\nX = rng.normal(size=(60, 4)); y = np.repeat(np.arange(3), 20); rng.shuffle(y)\nM_ = class_means(X, y, 3)\nassert M_.shape == (3, 4), M_.shape\nfor c in range(3):\n    assert np.allclose(M_[c], X[y == c].mean(axis=0))\n",
+      "prompt": "**What it's for:** looking up a chosen set of examples, e.g. ones you want to inspect. Write `pick_rows(X, idx)` that returns the rows of `X` listed in `idx`, in that order.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)`.\n- `idx`: a 1-D NumPy array of `m` row positions (whole numbers from `0` to `N - 1`, repeats allowed).\n\n**Returns** a 2-D NumPy array of shape `(m, d)`: row `j` is `X[idx[j]]`.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0],\n              [80, 3, 1.5],\n              [35, 1, 0.5]])\npick_rows(X, np.array([2, 0]))\n# returns np.array([[35., 1., 0.5], [50., 2., 3.]])\n```\n\n**Tools you may need**\n\n- Indexing with a list or array of positions returns those rows. Demo: `np.array([10, 20, 30])[[2, 0]]` is `array([30, 10])`.",
+      "starterCode": "import numpy as np\n\ndef pick_rows(X, idx):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.arange(15).reshape(5, 3)\nr = pick_rows(X, np.array([4, 0]))\nassert r.shape == (2, 3), f'got shape {r.shape}'\nassert np.array_equal(r, [[12, 13, 14], [0, 1, 2]])\nassert pick_rows(X, np.array([1, 1, 1])).shape == (3, 3)\n",
       "hints": [
-        "`X[y == c]` selects the rows with label `c`.",
-        "Average those rows over axis 0, then stack the k results."
+        "An array of positions can be used as an index.",
+        "It works on the first axis, the rows.",
+        "`X[idx]`."
       ],
-      "solution": "```python\ndef class_means(X, y, k):\n    return np.stack([X[y == c].mean(axis=0) for c in range(k)])\n```"
+      "solution": "```python\ndef pick_rows(X, idx):\n    return X[idx]\n```\n\n**Walkthrough:** a fancy index replaces the row axis with the shape of `idx`, so `m` positions give `m` rows.\n\n**Common mistake:** `X[idx[0], idx[1]]` reads one *element* (row `idx[0]`, column `idx[1]`), not two rows."
+    },
+    {
+      "id": "ix-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** filtering, the most common data question. Write `rows_below(X, col, limit)` that returns the rows whose value in column `col` is below `limit`.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)`.\n- `col`: a whole number from `0` to `d - 1`: which column to test.\n- `limit`: a number.\n\n**Returns** a 2-D NumPy array of shape `(m, d)`, where `m` is how many rows pass: the rows with `X[i, col] < limit`, in their original order.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0],\n              [80, 3, 1.5],\n              [35, 1, 0.5]])\nrows_below(X, 2, 2)   # under 2 km\n# returns np.array([[80., 3., 1.5], [35., 1., 0.5]])\n```\n\n**Tools you may need**\n\n- `X[:, col] < limit` gives a boolean array of shape `(N,)`. Demo: `np.array([3.0, 1.5]) < 2` is `array([False, True])`.\n- A boolean array of shape `(N,)` used as `X[mask]` keeps the rows where it is `True`.",
+      "starterCode": "import numpy as np\n\ndef rows_below(X, col, limit):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\nr = rows_below(X, 2, 2)\nassert r.shape == (2, 3), f'got shape {r.shape}'\nassert np.allclose(r, [[80, 3, 1.5], [35, 1, 0.5]])\nassert rows_below(X, 0, 60).shape == (2, 3)\n",
+      "hints": [
+        "First build a mask with one `True`/`False` per row.",
+        "The column is `X[:, col]`; compare it with `limit`.",
+        "Index the rows with the mask: `X[mask]`."
+      ],
+      "solution": "```python\ndef rows_below(X, col, limit):\n    return X[X[:, col] < limit]\n```\n\n**Walkthrough:** `X[:, col] < limit` is one boolean per row; `X[...]` with it keeps whole rows, so the result is still 2-D.\n\n**Common mistake:** `X[X < limit]` tests *every* entry and returns a flat 1-D list of numbers, not rows."
+    },
+    {
+      "id": "ix-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** counting how many examples meet a condition, e.g. how many predictions were too high. Write `count_above(y, limit)`.\n\n**Inputs**\n\n- `y`: a 1-D NumPy array of numbers, shape `(N,)`.\n- `limit`: a number.\n\n**Returns** a whole number: how many entries of `y` are strictly greater than `limit`.\n\n**Example**\n\n```python\ny = np.array([1200, 1900, 1100, 2300, 1500])\ncount_above(y, 1500)\n# returns 2\n```\n\n**Tools you may need**\n\n- `.sum()` on a boolean array counts the `True`s. Demo: `np.array([True, False, True]).sum()` is `2`.",
+      "starterCode": "import numpy as np\n\ndef count_above(y, limit):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\ny = np.array([1200, 1900, 1100, 2300, 1500])\nassert count_above(y, 1500) == 2\nassert count_above(y, 5000) == 0\nassert count_above(np.array([-1.0, 2.0]), 0) == 1\n",
+      "hints": [
+        "Make a mask first.",
+        "`True` counts as 1 when you add booleans.",
+        "`(y > limit).sum()`."
+      ],
+      "solution": "```python\ndef count_above(y, limit):\n    return (y > limit).sum()\n```\n\n**Walkthrough:** `y > limit` is `[False, True, False, True, False]`, and summing booleans counts the `True`s.\n\n**Common mistake:** `len(y > limit)` is the length of the mask (always `N`), not the count."
+    },
+    {
+      "id": "ix-d5",
+      "kind": "code",
+      "prompt": "**What it's for:** comparing groups, the worked example as a function. Write `mean_rent_near(X, y, max_km)` that returns the average rent of apartments strictly closer than `max_km` to the centre.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, 3)`: area, rooms, km to centre for each apartment.\n- `y`: a 1-D NumPy array of shape `(N,)`: the rents, in the same order.\n- `max_km`: a number. At least one apartment is closer than this.\n\n**Returns** a number: the mean of `y[i]` over the apartments with `X[i, 2] < max_km`.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0],\n              [80, 3, 1.5],\n              [35, 1, 0.5]])\ny = np.array([1200, 1900, 1100])\nmean_rent_near(X, y, 2)\n# returns 1500.0\n```\n\n**Tools you may need**\n\n- `a.mean()` averages every entry of `a`. Demo: `np.array([1900, 1100]).mean()` is `1500.0`.",
+      "starterCode": "import numpy as np\n\ndef mean_rent_near(X, y, max_km):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500])\nassert np.isclose(mean_rent_near(X, y, 2), 1500)\nassert np.isclose(mean_rent_near(X, y, 3), (1900 + 1100 + 1500) / 3)\nassert np.isclose(mean_rent_near(X, y, 100), y.mean())\n",
+      "hints": [
+        "Build the mask from `X`, then use it on `y`: both have one entry per apartment.",
+        "Distance is column 2.",
+        "`y[X[:, 2] < max_km].mean()`."
+      ],
+      "solution": "```python\ndef mean_rent_near(X, y, max_km):\n    near = X[:, 2] < max_km\n    return y[near].mean()\n```\n\n**Walkthrough:** a mask made from one array can index another array of the same length; row `i` of `X` and entry `i` of `y` are the same apartment.\n\n**Common mistake:** `X[near].mean()` averages the *features* of the near apartments, not their rents."
+    },
+    {
+      "id": "ix-d6",
+      "kind": "code",
+      "prompt": "**What it's for:** cleaning data without wrecking the original. Write `capped(y, top)` that returns a **new** array where every value above `top` becomes `top`. The input must not change.\n\n**Inputs**\n\n- `y`: a 1-D NumPy array of numbers, shape `(N,)`.\n- `top`: a number.\n\n**Returns** a new NumPy array of shape `(N,)`: entry `i` is `min(y[i], top)`. `y` itself is unchanged.\n\n**Example**\n\n```python\ny = np.array([1200, 2300])\ncapped(y, 2000)\n# returns np.array([1200, 2000])\n```\n\n**Tools you may need**\n\n- `y.copy()` makes an independent copy. Demo: `b = a.copy(); b[0] = 9` leaves `a` alone.",
+      "starterCode": "import numpy as np\n\ndef capped(y, top):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\ny = np.array([1200, 1900, 1100, 2300, 1500])\nr = capped(y, 2000)\nassert np.array_equal(r, [1200, 1900, 1100, 2000, 1500]), r\nassert np.array_equal(y, [1200, 1900, 1100, 2300, 1500]), 'the input was modified'\n",
+      "hints": [
+        "Assigning through a mask writes into whatever array you index.",
+        "So make a separate copy first.",
+        "`out = y.copy()`, then `out[out > top] = top`."
+      ],
+      "solution": "```python\ndef capped(y, top):\n    out = y.copy()\n    out[out > top] = top\n    return out\n```\n\n**Walkthrough:** `y.copy()` gives separate memory, so the masked assignment changes only `out`.\n\n**Common mistake:** `out = y` makes a second *name* for the same array, not a copy, so `y` changes too. The tests check for exactly this."
     },
     {
       "id": "ix-p7",
       "kind": "math",
-      "prompt": "`E` is an embedding table of shape `(1000, 64)` and `ids` has shape `(8, 16)` (8 sequences of 16 token ids). What is the shape of `E[ids]`?",
+      "prompt": "Language models store each word as a row of numbers. `E` has shape `(1000, 64)`: row `t` holds the 64 numbers for word number `t` (this is called an embedding table). `ids` has shape `(8, 16)`: 8 sentences of 16 word numbers each. What is the shape of `E[ids]`?",
       "answer": {
         "value": "(8,16,64)",
         "accepted": [
@@ -151,7 +211,31 @@
       "hints": [
         "Fancy indexing on the first axis replaces that axis with the shape of the index array."
       ],
-      "solution": "The axis of length 1000 is replaced by `(8, 16)`, giving `(8, 16, 64)`. This is exactly an embedding lookup."
+      "solution": "The axis of length 1000 is replaced by the shape of `ids`, `(8, 16)`, giving `(8, 16, 64)`: 64 numbers for every word of every sentence. This lookup is the first step of every language model."
+    },
+    {
+      "id": "ix-p5",
+      "kind": "code",
+      "prompt": "**What it's for:** say a model sorts apartments into price bands (0 = cheap, 1 = mid, 2 = pricey). For each apartment it outputs a probability for each band: how likely it thinks that band is (each row adds up to 1). Training needs, for every apartment, the probability given to its **true** band. Write `gather_correct(probs, y)`. No loops.\n\n**Inputs**\n\n- `probs`: a NumPy array of shape `(N, K)`. Row `i` holds sample `i`'s probabilities for the `K` classes (categories; `K = 3` price bands above). `N` is the number of samples.\n- `y`: a NumPy array of `N` integers, shape `(N,)`. `y[i]` is the true class of sample `i`, a number from `0` to `K - 1`.\n\n**Returns** a NumPy array of shape `(N,)` whose entry `i` is `probs[i, y[i]]`.\n\n**Example**\n\n```python\nprobs = np.array([[0.1, 0.7, 0.2],\n                  [0.5, 0.3, 0.2]])\ny = np.array([1, 0])\ngather_correct(probs, y)\n# returns np.array([0.7, 0.5])\n```\n\n**Tools you may need**\n\n- `N` isn't passed in, so get it from an input: `len(y)` or `probs.shape[0]`.\n- `np.arange(N)` gives the array `[0, 1, ..., N-1]`.\n- Two index arrays of the same length are paired up: `a[[0, 1], [2, 0]]` is `[a[0, 2], a[1, 0]]`.",
+      "starterCode": "import numpy as np\n\ndef gather_correct(probs, y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\np = np.array([[0.1, 0.7, 0.2], [0.5, 0.3, 0.2], [0.25, 0.25, 0.5]])\ny = np.array([1, 0, 2])\nout = gather_correct(p, y)\nassert out.shape == (3,), out.shape\nassert np.allclose(out, [0.7, 0.5, 0.5])\nrng = np.random.default_rng(1)\nP = rng.random((50, 7)); Y = rng.integers(0, 7, 50)\nassert np.allclose(gather_correct(P, Y), [P[i, Y[i]] for i in range(50)])\n",
+      "hints": [
+        "You need a row index array and a column index array of the same length.",
+        "`np.arange(N)` gives the row indices."
+      ],
+      "solution": "```python\ndef gather_correct(probs, y):\n    return probs[np.arange(len(y)), y]\n```\n\n**Walkthrough:** `np.arange(len(y))` is the row of each sample, `y` is the column of its true class, and indexing with both pairs them: `probs[0, y[0]], probs[1, y[1]], ...`.\n\n**Common mistake:** `probs[:, y]` takes *every* row for every column in `y`, giving an `(N, N)` array instead of `N` numbers."
+    },
+    {
+      "id": "ix-p6",
+      "kind": "code",
+      "prompt": "**What it's for:** the average apartment in each price band (or the average digit image of each digit) is a quick summary of a dataset and the simplest possible classifier. Write `class_means(X, y, k)` that returns the average data point of each class. You may loop over the `k` classes, but not over the samples.\n\n**Inputs**\n\n- `X`: a NumPy array of shape `(N, d)`: `N` data points (rows), each with `d` features (columns).\n- `y`: a NumPy array of shape `(N,)` of integer labels. `y[i]` is the class of row `i` of `X`, a number from `0` to `k - 1`.\n- `k`: a Python `int`, the number of classes. Every class has at least one row.\n\n**Returns** a NumPy array of shape `(k, d)`. Row `c` is the mean of all the rows of `X` whose label is `c`.\n\n**Example**\n\n```python\nX = np.array([[1., 2.],\n              [3., 4.],\n              [10., 20.]])\ny = np.array([0, 0, 1])\nclass_means(X, y, 2)\n# returns np.array([[2., 3.], [10., 20.]])\n```\n\n**Tools you may need**\n\n- `A.mean(axis=0)` averages the rows of a 2-D array `A` together, giving one mean per column (shape `(d,)`). The reductions lesson covers this in depth.\n- `np.stack(list_of_rows)` (or `np.array(...)`) turns a Python list of equal-length 1-D arrays into a 2-D array, one per row.",
+      "starterCode": "import numpy as np\n\ndef class_means(X, y, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nrng = np.random.default_rng(2)\nX = rng.normal(size=(60, 4)); y = np.repeat(np.arange(3), 20); rng.shuffle(y)\nM_ = class_means(X, y, 3)\nassert M_.shape == (3, 4), M_.shape\nfor c in range(3):\n    assert np.allclose(M_[c], X[y == c].mean(axis=0))\n",
+      "hints": [
+        "`X[y == c]` selects the rows with label `c`.",
+        "Average those rows over axis 0, then stack the k results."
+      ],
+      "solution": "```python\ndef class_means(X, y, k):\n    return np.stack([X[y == c].mean(axis=0) for c in range(k)])\n```\n\n**Walkthrough:** for each class `c`, the mask `y == c` picks that class's rows of `X`; `.mean(axis=0)` averages them into one row; stacking the `k` rows gives `(k, d)`.\n\n**Common mistake:** `X[y == c].mean()` with no axis averages *every number* into one scalar."
     }
   ],
   "reviewPool": [
@@ -197,13 +281,13 @@
     {
       "id": "ix-r4",
       "kind": "code",
-      "prompt": "Write `relu_inplace(x)` that sets every negative entry of the array `x` to 0 **in place** (it should modify `x`; returning it is optional).\n\n**Inputs**\n\n- `x`: a NumPy array of floats, any shape (the tests use a `(2, 2)` matrix).\n\n**Returns** nothing is required. The job is to change `x` itself; returning `x` as well is fine.\n\n**Example**\n\n```python\nx = np.array([[1.0, -2.0],\n              [-0.5, 3.0]])\nrelu_inplace(x)\nx\n# x is now np.array([[1.0, 0.0], [0.0, 3.0]])\n```",
+      "prompt": "**What it's for:** ReLU from lesson 0, done without making a new array. Write `relu_inplace(x)` that sets every negative entry of the array `x` to 0 **in place** (it should modify `x`; returning it is optional).\n\n**Inputs**\n\n- `x`: a NumPy array of floats, any shape (the tests use a `(2, 2)` matrix).\n\n**Returns** nothing is required. The job is to change `x` itself; returning `x` as well is fine.\n\n**Example**\n\n```python\nx = np.array([[1.0, -2.0],\n              [-0.5, 3.0]])\nrelu_inplace(x)\nx\n# x is now np.array([[1.0, 0.0], [0.0, 3.0]])\n```",
       "starterCode": "import numpy as np\n\ndef relu_inplace(x):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nx = np.array([[1.0, -2.0], [-0.5, 3.0]])\nrelu_inplace(x)\nassert np.array_equal(x, [[1.0, 0.0], [0.0, 3.0]]), x\n",
       "hints": [
         "Assigning through a boolean mask writes into the original array."
       ],
-      "solution": "```python\ndef relu_inplace(x):\n    x[x < 0] = 0\n    return x\n```"
+      "solution": "```python\ndef relu_inplace(x):\n    x[x < 0] = 0\n    return x\n```\n\n**Walkthrough:** `x < 0` is a mask of the negative entries, and assigning `0` through it writes straight into `x`.\n\n**Common mistake:** `x = np.maximum(x, 0)` builds a *new* array and only rebinds the local name, so the caller's array is unchanged."
     },
     {
       "id": "ix-r5",
@@ -222,7 +306,7 @@
     {
       "id": "ix-r6",
       "kind": "math",
-      "prompt": "`scores` has shape `(5, 10)` and `y` has shape `(5,)`. What is the shape of `scores[np.arange(5), y]`?",
+      "prompt": "`scores` has shape `(5, 10)`: 5 examples, a score for each of 10 classes. `y` has shape `(5,)`: each example's true class. What is the shape of `scores[np.arange(5), y]`?",
       "answer": {
         "value": "(5,)",
         "accepted": [

@@ -1,6 +1,6 @@
 {
   "topicID": "py-np-vectorize",
-  "masteryStreak": 3,
+  "masteryStreak": 8,
   "resources": [
     {
       "title": "Python for Data Analysis, ch. 4.3: Array-oriented programming with arrays",
@@ -14,29 +14,35 @@
       "kind": "read"
     },
     {
+      "title": "Andrew Ng, Neural Networks and Deep Learning, week 2: vectorization",
+      "url": "https://www.coursera.org/learn/neural-networks-deep-learning",
+      "kind": "watch",
+      "note": "Go deeper: Ng times a loop against the vectorised version (free to audit)."
+    },
+    {
       "title": "Tensor Puzzles (Sasha Rush)",
       "url": "https://github.com/srush/Tensor-Puzzles",
       "kind": "practice",
       "note": "Rebuild NumPy functions in one line with broadcasting. Do the first 6 after this lesson."
     }
   ],
-  "intro": "A Python loop over array elements runs at Python speed, roughly a million simple operations per second. The same work as one array expression runs in compiled C, often **50 to 500 times faster**. Deep learning code is written almost entirely without loops over data.\n\nThe recipe for vectorising a loop:\n\n1. **Write the loop's maths as a formula with indices**, e.g. $y_i = \\max(0, x_i)$ or $D_{ij} = \\lVert a_i - b_j \\rVert$.\n2. **Give every index its own axis.** $i$ and $j$ become two axes, so use broadcasting: `a[:, None]` and `b[None, :]`.\n3. **Replace sums over an index with a reduction** over that axis.\n4. **Replace `if` with `np.where(cond, a, b)`** or a mask.\n\nUseful whole-array tools: elementwise ufuncs (`np.exp`, `np.maximum`), `np.where`, `np.cumsum`, comparisons that produce boolean arrays, and `@` for sums of products.",
+  "intro": "### Why you need this\n\nIn lesson 0, `predict_all` ran one neuron on each apartment with a Python loop. That's fine for 5 apartments. For a million it is painfully slow: a Python loop does roughly a million simple steps per second, while the same work written as one array expression runs in compiled code, often **50 to 500 times faster**. That's why deep learning code almost never loops over examples. This lesson is the skill of turning a loop into array operations: **vectorising**.\n\n### The idea, with small numbers\n\nThe loop computed, for each apartment $i$, $\\hat y_i = w_1 x_{i1} + w_2 x_{i2} + w_3 x_{i3} + b$. Look at what changes between passes: only the row $i$. So instead of visiting rows one by one, do every row at once:\n\n1. `X * w`: shape `(5, 3) * (3,)` broadcasts, multiplying every apartment's features by the weights. Row 0 becomes `[1000, 200, -150]`.\n2. `.sum(axis=1)`: add across each row, one total per apartment: `[1050, 1825, 775, 2500, 1400]`.\n3. `+ b`: `[1250, 2025, 975, 2700, 1600]`. Same numbers as the loop, no loop.\n\n### Naming it: the recipe\n\n| Step | Do this | In our example |\n|---|---|---|\n| 1. Write the formula with indices | name what each loop variable runs over | $\\hat y_i = \\sum_j w_j X_{ij} + b$: $i$ = apartment, $j$ = feature |\n| 2. Give each index an axis | broadcasting lines them up; add axes with `None` if needed | $i$ is axis 0, $j$ is axis 1 of `X * w` |\n| 3. Sums become reductions | $\\sum_j$ = `.sum(axis=` the axis of $j$ `)` | `.sum(axis=1)` |\n| 4. `if` becomes `np.where` or a mask | `np.where(cond, a, b)` picks `a` where `cond` is true, else `b` | ReLU: `np.where(z > 0, z, 0)` |\n\nHere $\\sum_j$ (\"sum over $j$\") means add up the expression for every value of $j$.\n\n### In NumPy\n\n```python\ny_hat = (X * w).sum(axis=1) + b             # (5,): every prediction at once\nerr = y_hat - y                             # (5,): every error at once\ntoo_high = np.where(err > 0, err, 0)        # keep positive errors, others become 0\nnp.exp(x), np.abs(x), np.maximum(x, 0)      # elementwise functions: one result per entry\n```\n\n### Where this shows up in a neural network\n\nEvery line of the rent network in lesson 0 was vectorised: one layer for all apartments is a single expression. In the drills you'll write that layer yourself, loop-free, from broadcasting and a sum. (The Matmul lesson then shows the one-symbol shortcut, `@`.)",
   "workedExample": {
-    "title": "Vectorising mean squared error",
-    "problem": "Turn this loop into one line:\n\n```python\ntotal = 0.0\nfor i in range(len(y)):\n    total += (y_hat[i] - y[i]) ** 2\nmse = total / len(y)\n```",
+    "title": "Vectorising the rent predictions",
+    "problem": "Turn lesson 0's loop into one line:\n\n```python\nguesses = []\nfor x in X:                      # X has shape (N, 3)\n    guesses.append((w * x).sum() + b)\ny_hat = np.array(guesses)\n```",
     "steps": [
-      "Write the formula: $\\text{MSE} = \\frac{1}{N} \\sum_i (\\hat y_i - y_i)^2$.",
-      "The only index is $i$, and both arrays already have it as their one axis. So `y_hat - y` computes every difference at once.",
-      "Squaring is elementwise: `(y_hat - y) ** 2`.",
-      "$\\frac{1}{N}\\sum_i$ is a mean over that axis: `mse = ((y_hat - y) ** 2).mean()`."
+      "Formula: $\\hat y_i = \\sum_j w_j X_{ij} + b$. Two indices: $i$ (apartment) and $j$ (feature).",
+      "Give each its axis: `X` already has $i$ on axis 0 and $j$ on axis 1. `w` has shape `(3,)`, which broadcasts along $j$: `X * w` has shape `(N, 3)`, entry `[i, j]` is $w_j X_{ij}$.",
+      "The sum over $j$ is a reduction over axis 1: `(X * w).sum(axis=1)`, shape `(N,)`.",
+      "Add the bias (broadcast to every apartment): `y_hat = (X * w).sum(axis=1) + b`. For our 5 apartments: `[1250, 2025, 975, 2700, 1600]`."
     ]
   },
   "fadedExample": {
-    "title": "One-hot encoding",
-    "problem": "Labels `y` have shape `(N,)` with values in `0..K-1`. Build `Y` of shape `(N, K)` with `Y[i, c] = 1` if `y[i] == c`, else 0. The loop version sets one entry per row.",
+    "title": "One-hot price bands",
+    "problem": "Price bands `y` (0 = cheap, 1 = mid, 2 = pricey) have shape `(N,)`. Many models want each band as a row of 0s with a single 1 (called **one-hot**): band 2 out of `K = 3` becomes `[0, 0, 1]`. Build `Y` of shape `(N, K)` with `Y[i, c] = 1` if `y[i] == c`, else 0, without a loop.",
     "steps": [
       {
-        "text": "Formula: $Y_{ic} = [y_i = c]$. Two indices, $i$ and $c$, so we need two axes."
+        "text": "Formula: $Y_{ic} = 1$ if $y_i = c$, else $0$. Two indices, $i$ and $c$, so we need two axes."
       },
       {
         "text": "Put $i$ on axis 0: `y[:, None]` has shape (for `N = 5`):",
@@ -57,36 +63,14 @@
         }
       },
       {
-        "text": "`y[:, None] == np.arange(K)` broadcasts to `(N, K)` booleans, true exactly where $y_i = c$."
+        "text": "`y[:, None] == np.arange(K)` broadcasts to `(N, K)` booleans, `True` exactly where $y_i = c$."
       },
       {
-        "text": "Convert to numbers with `.astype(float)`. Two lines, no loop. (Fancy-index assignment `Y[np.arange(N), y] = 1` also works.)"
+        "text": "Convert to numbers with `.astype(float)`. Two lines, no loop."
       }
     ]
   },
   "practice": [
-    {
-      "id": "vz-p1",
-      "kind": "code",
-      "prompt": "Vectorise this function. `x` is a 1-D array.\n\n```python\ndef leaky_relu(x, a=0.01):\n    out = np.empty_like(x)\n    for i in range(len(x)):\n        out[i] = x[i] if x[i] > 0 else a * x[i]\n    return out\n```\n\n**Inputs**\n\n- `x`: a NumPy array of floats. The loop assumes 1-D, but your version should work for any shape (the tests also pass a 2-D array).\n- `a`: a float, the slope used for negative inputs (default `0.01`).\n\n**Returns** an array shaped like `x`: each entry stays the same if it is positive, and is multiplied by `a` otherwise.\n\n**Example**\n\n```python\nleaky_relu(np.array([-2.0, 0.0, 3.0]))\n# returns np.array([-0.02, 0.0, 3.0])\n```",
-      "starterCode": "import numpy as np\n\ndef leaky_relu(x, a=0.01):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
-      "tests": "import numpy as np\nx = np.array([-2.0, -0.5, 0.0, 1.5, 3.0])\nassert np.allclose(leaky_relu(x), [-0.02, -0.005, 0.0, 1.5, 3.0])\nassert np.allclose(leaky_relu(x, a=0.1), [-0.2, -0.05, 0.0, 1.5, 3.0])\nX = np.array([[-1.0, 2.0], [3.0, -4.0]])\nassert np.allclose(leaky_relu(X), [[-0.01, 2.0], [3.0, -0.04]])\n",
-      "hints": [
-        "Replace the `if` with `np.where(condition, value_if_true, value_if_false)`."
-      ],
-      "solution": "```python\ndef leaky_relu(x, a=0.01):\n    return np.where(x > 0, x, a * x)\n```"
-    },
-    {
-      "id": "vz-p2",
-      "kind": "code",
-      "prompt": "Write `one_hot(y, K)` that turns integer labels into one-hot rows, as in the faded example. No loops.\n\n**Inputs**\n\n- `y`: a NumPy array of `N` integer labels, shape `(N,)`, each from `0` to `K - 1`.\n- `K`: a Python `int`, the number of classes.\n\n**Returns** a float NumPy array of shape `(N, K)`. Row `i` is all zeros except for a `1.0` in column `y[i]`.\n\n**Example**\n\n```python\ny = np.array([2, 0, 1])\none_hot(y, 3)\n# returns np.array([[0., 0., 1.], [1., 0., 0.], [0., 1., 0.]])\n```\n\n**Tools you may need**\n\n- `.astype(float)` turns a boolean array into `0.0`s and `1.0`s.",
-      "starterCode": "import numpy as np\n\ndef one_hot(y, K):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
-      "tests": "import numpy as np\nY = one_hot(np.array([2, 0, 1, 2]), 3)\nassert Y.shape == (4, 3)\nassert np.array_equal(Y, [[0,0,1],[1,0,0],[0,1,0],[0,0,1]])\nassert Y.dtype.kind == 'f'\n",
-      "hints": [
-        "Compare a column of labels with a row of class ids."
-      ],
-      "solution": "```python\ndef one_hot(y, K):\n    return (y[:, None] == np.arange(K)).astype(float)\n```"
-    },
     {
       "id": "vz-p3",
       "kind": "math",
@@ -103,18 +87,6 @@
       "solution": "`(4, 1)` against `(1, 6)` broadcasts to `(4, 6)`."
     },
     {
-      "id": "vz-p4",
-      "kind": "code",
-      "prompt": "Write `moving_average(x, w)` that returns the mean of every window of `w` consecutive values in `x`. No Python loops: use `np.cumsum`.\n\n**Inputs**\n\n- `x`: a 1-D NumPy array of floats with length `n`.\n- `w`: a Python `int`, the window length, with `1 <= w <= n`.\n\n**Returns** a 1-D NumPy array of length `n - w + 1`. Entry `i` is the mean of `x[i], x[i+1], ..., x[i+w-1]`.\n\n**Example**\n\n```python\nx = np.array([1., 2., 3., 4., 5., 6.])\nmoving_average(x, 3)\n# returns np.array([2., 3., 4., 5.])\n```\n\n**Tools you may need**\n\n- `np.cumsum(x)` gives running totals: `np.cumsum([1, 2, 3])` is `[1, 3, 6]`.\n- `np.concatenate([[0.0], x])` puts a `0.0` in front of `x`.",
-      "starterCode": "import numpy as np\n\ndef moving_average(x, w):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
-      "tests": "import numpy as np\nx = np.array([1., 2., 3., 4., 5., 6.])\nassert np.allclose(moving_average(x, 3), [2., 3., 4., 5.])\nassert np.allclose(moving_average(x, 1), x)\nrng = np.random.default_rng(4); z = rng.normal(size=50)\nassert np.allclose(moving_average(z, 7), [z[i:i+7].mean() for i in range(44)])\n",
-      "hints": [
-        "With `c` the cumulative sum and a leading 0, the sum of `x[i:i+w]` is `c[i+w] - c[i]`.",
-        "Prepend a 0 with `np.concatenate([[0.0], x])` before the cumsum."
-      ],
-      "solution": "```python\ndef moving_average(x, w):\n    c = np.cumsum(np.concatenate([[0.0], x]))\n    return (c[w:] - c[:-w]) / w\n```"
-    },
-    {
       "id": "vz-p5",
       "kind": "math",
       "prompt": "The loop `for i in range(N): for j in range(N): S[i, j] = x[i] * x[j]` builds `S`. For `x = np.array([1, 2, 3, 4])`, what is `S[2, 3]`?",
@@ -127,6 +99,93 @@
       "solution": "$x_2 x_3 = 3 \\cdot 4 = 12$. The whole matrix is `x[:, None] * x[None, :]` or `np.outer(x, x)`."
     },
     {
+      "id": "vz-d1",
+      "kind": "code",
+      "prompt": "**What it's for:** the worked example, from memory. Write `predict_all_fast(X, w, b)`: one neuron's prediction for every apartment, no loops.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)`: one example per row.\n- `w`: a 1-D NumPy array of shape `(d,)`: the weights.\n- `b`: a number: the bias.\n\n**Returns** a 1-D NumPy array of shape `(N,)`: entry `i` is `(w * X[i]).sum() + b`.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0],\n              [80, 3, 1.5]])\npredict_all_fast(X, np.array([20, 100, -50]), 200)\n# returns np.array([1250., 2025.])\n```\n\n**Tools you may need**\n\n- `(N, d) * (d,)` broadcasts; `.sum(axis=1)` adds across each row.",
+      "starterCode": "import numpy as np\n\ndef predict_all_fast(X, w, b):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\nr = predict_all_fast(X, np.array([20, 100, -50]), 200)\nassert r.shape == (5,), f'got shape {r.shape}'\nassert np.allclose(r, [1250, 2025, 975, 2700, 1600])\n_src = predict_all_fast.__code__.co_names\nassert 'range' not in _src, 'no loops'\n",
+      "hints": [
+        "Multiply every row by `w` at once with broadcasting.",
+        "Then add across each row.",
+        "`(X * w).sum(axis=1) + b`."
+      ],
+      "solution": "```python\ndef predict_all_fast(X, w, b):\n    return (X * w).sum(axis=1) + b\n```\n\n**Walkthrough:** `X * w` is `(N, d)`; summing axis 1 (the features) leaves one number per apartment; `+ b` broadcasts.\n\n**Common mistake:** `.sum()` with no axis adds every apartment together into one number."
+    },
+    {
+      "id": "vz-d2",
+      "kind": "code",
+      "prompt": "**What it's for:** the standard error measure for predicting numbers, **mean squared error**: square each error, then average. Write `mse(y_hat, y)` without a loop.\n\n**Inputs**\n\n- `y_hat`: a 1-D NumPy array of shape `(N,)`: guesses.\n- `y`: a 1-D NumPy array of shape `(N,)`: true values.\n\n**Returns** a number: $\\frac{1}{N}\\sum_i (\\hat y_i - y_i)^2$.\n\n**Example**\n\n```python\nmse(np.array([1250, 975]), np.array([1200, 1100]))\n# returns 9062.5\n```\n\n**Tools you may need**\n\n- `a ** 2` squares every entry. Demo: `np.array([50, -125]) ** 2` is `array([2500, 15625])`.",
+      "starterCode": "import numpy as np\n\ndef mse(y_hat, y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.isclose(mse(np.array([1250, 975]), np.array([1200, 1100])), (50**2 + 125**2) / 2)\nassert np.isclose(mse(np.array([1.0, 2.0, 3.0]), np.array([1.0, 2.0, 3.0])), 0)\n",
+      "hints": [
+        "All errors at once: `y_hat - y`.",
+        "`** 2` squares every entry.",
+        "`((y_hat - y) ** 2).mean()`."
+      ],
+      "solution": "```python\ndef mse(y_hat, y):\n    return ((y_hat - y) ** 2).mean()\n```\n\n**Walkthrough:** errors `[50, -125]`, squared `[2500, 15625]`, averaged `9062.5`. Squaring removes the sign and punishes big misses much more than small ones.\n\n**Common mistake:** `(y_hat - y).mean() ** 2` squares the average error, which lets errors cancel first."
+    },
+    {
+      "id": "vz-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** a derived feature, computed for all rows at once. Write `rent_per_m2(X, y)`: each apartment's rent divided by its area (column 0).\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, 3)`: area, rooms, km.\n- `y`: a 1-D NumPy array of shape `(N,)`: rents.\n\n**Returns** a 1-D NumPy array of shape `(N,)`: entry `i` is `y[i] / X[i, 0]`.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0],\n              [80, 3, 1.5]])\nrent_per_m2(X, np.array([1200, 1900]))\n# returns np.array([24., 23.75])\n```\n\n**Tools you may need**\n\n- `/` divides entry by entry, like `+` and `*`.",
+      "starterCode": "import numpy as np\n\ndef rent_per_m2(X, y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5]])\nr = rent_per_m2(X, np.array([1200, 1900, 1100]))\nassert r.shape == (3,), f'got shape {r.shape}'\nassert np.allclose(r, [24, 23.75, 31.428571])\n",
+      "hints": [
+        "Get all the areas as one array.",
+        "Areas are column 0: `X[:, 0]`.",
+        "Divide entry by entry: `y / X[:, 0]`."
+      ],
+      "solution": "```python\ndef rent_per_m2(X, y):\n    return y / X[:, 0]\n```\n\n**Walkthrough:** both `y` and `X[:, 0]` have shape `(N,)`, so `/` pairs them up apartment by apartment. The small central apartment 2 is the priciest per m².\n\n**Common mistake:** `y / X` broadcasts `(N,)` against `(N, 3)` and fails (or, if `N` were 3, silently divides by the wrong things)."
+    },
+    {
+      "id": "vz-p1",
+      "kind": "code",
+      "prompt": "Vectorise this function. `x` is a 1-D array.\n\n```python\ndef leaky_relu(x, a=0.01):\n    out = np.empty_like(x)\n    for i in range(len(x)):\n        out[i] = x[i] if x[i] > 0 else a * x[i]\n    return out\n```\n\n**Inputs**\n\n- `x`: a NumPy array of floats. The loop assumes 1-D, but your version should work for any shape (the tests also pass a 2-D array).\n- `a`: a float, the slope used for negative inputs (default `0.01`).\n\n**Returns** an array shaped like `x`: each entry stays the same if it is positive, and is multiplied by `a` otherwise.\n\n**Example**\n\n```python\nleaky_relu(np.array([-2.0, 0.0, 3.0]))\n# returns np.array([-0.02, 0.0, 3.0])\n```",
+      "starterCode": "import numpy as np\n\ndef leaky_relu(x, a=0.01):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nx = np.array([-2.0, -0.5, 0.0, 1.5, 3.0])\nassert np.allclose(leaky_relu(x), [-0.02, -0.005, 0.0, 1.5, 3.0])\nassert np.allclose(leaky_relu(x, a=0.1), [-0.2, -0.05, 0.0, 1.5, 3.0])\nX = np.array([[-1.0, 2.0], [3.0, -4.0]])\nassert np.allclose(leaky_relu(X), [[-0.01, 2.0], [3.0, -0.04]])\n",
+      "hints": [
+        "Replace the `if` with `np.where(condition, value_if_true, value_if_false)`."
+      ],
+      "solution": "```python\ndef leaky_relu(x, a=0.01):\n    return np.where(x > 0, x, a * x)\n```"
+    },
+    {
+      "id": "vz-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** an `if` inside a loop becomes `np.where`. Apartments over 5 km from the centre get 10% off. Write `discounted(X, y)` returning every apartment's new rent, no loops.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, 3)`: area, rooms, km.\n- `y`: a 1-D NumPy array of shape `(N,)`: rents.\n\n**Returns** a new 1-D NumPy array of shape `(N,)`: `0.9 * y[i]` where `X[i, 2] > 5`, otherwise `y[i]`.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0],\n              [120, 4, 6.0]])\ndiscounted(X, np.array([1200, 2300]))\n# returns np.array([1200., 2070.])\n```\n\n**Tools you may need**\n\n- `np.where(cond, a, b)` picks from `a` where `cond` is `True`, else from `b`. Demo: `np.where(np.array([True, False]), 1, 0)` is `array([1, 0])`.",
+      "starterCode": "import numpy as np\n\ndef discounted(X, y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\ny = np.array([1200, 1900, 1100, 2300, 1500])\nassert np.allclose(discounted(X, y), [1200, 1900, 1100, 2070, 1500])\nassert np.array_equal(y, [1200, 1900, 1100, 2300, 1500]), 'do not modify y'\n",
+      "hints": [
+        "The loop would be: if km > 5, rent * 0.9, else rent.",
+        "`np.where(condition, value_if_true, value_if_false)` does that for every entry.",
+        "`np.where(X[:, 2] > 5, y * 0.9, y)`."
+      ],
+      "solution": "```python\ndef discounted(X, y):\n    return np.where(X[:, 2] > 5, y * 0.9, y)\n```\n\n**Walkthrough:** the condition is one boolean per apartment; `np.where` builds a new array choosing the discounted or the original rent per entry.\n\n**Common mistake:** `y[X[:, 2] > 5] *= 0.9` changes `y` itself (and fails on whole-number arrays)."
+    },
+    {
+      "id": "vz-d5",
+      "kind": "code",
+      "prompt": "**What it's for:** turning rents into price bands, a common labelling step: below 1300 is band 0, 1300 up to (not including) 2000 is band 1, 2000 and up is band 2. Write `price_band(y)`, no loops.\n\n**Inputs**\n\n- `y`: a 1-D NumPy array of rents, shape `(N,)`.\n\n**Returns** an int NumPy array of shape `(N,)`: `0`, `1` or `2` per rent as described.\n\n**Example**\n\n```python\nprice_band(np.array([1200, 1900, 2300]))\n# returns np.array([0, 1, 2])\n```\n\n**Tools you may need**\n\n- `mask.astype(int)` turns `True`/`False` into `1`/`0`.",
+      "starterCode": "import numpy as np\n\ndef price_band(y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nr = price_band(np.array([1200, 1900, 1100, 2300, 1500, 1300, 2000]))\nassert np.array_equal(r, [0, 1, 0, 2, 1, 1, 2]), r\n",
+      "hints": [
+        "Count how many thresholds each rent passes.",
+        "A rent of 2300 passes both 1300 and 2000, so its band is 2.",
+        "`(y >= 1300).astype(int) + (y >= 2000).astype(int)` (or nested `np.where`)."
+      ],
+      "solution": "```python\ndef price_band(y):\n    return (y >= 1300).astype(int) + (y >= 2000).astype(int)\n```\n\n**Walkthrough:** each comparison is 1 for rents at or above that threshold; adding them counts thresholds passed, which is exactly the band.\n\n**Common mistake:** `>` instead of `>=` puts a rent of exactly 1300 in band 0."
+    },
+    {
+      "id": "vz-p2",
+      "kind": "code",
+      "prompt": "Write `one_hot(y, K)` that turns integer labels into one-hot rows, as in the faded example. No loops.\n\n**Inputs**\n\n- `y`: a NumPy array of `N` integer labels, shape `(N,)`, each from `0` to `K - 1`.\n- `K`: a Python `int`, the number of classes.\n\n**Returns** a float NumPy array of shape `(N, K)`. Row `i` is all zeros except for a `1.0` in column `y[i]`.\n\n**Example**\n\n```python\ny = np.array([2, 0, 1])\none_hot(y, 3)\n# returns np.array([[0., 0., 1.], [1., 0., 0.], [0., 1., 0.]])\n```\n\n**Tools you may need**\n\n- `.astype(float)` turns a boolean array into `0.0`s and `1.0`s.",
+      "starterCode": "import numpy as np\n\ndef one_hot(y, K):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nY = one_hot(np.array([2, 0, 1, 2]), 3)\nassert Y.shape == (4, 3)\nassert np.array_equal(Y, [[0,0,1],[1,0,0],[0,1,0],[0,0,1]])\nassert Y.dtype.kind == 'f'\n",
+      "hints": [
+        "Compare a column of labels with a row of class ids."
+      ],
+      "solution": "```python\ndef one_hot(y, K):\n    return (y[:, None] == np.arange(K)).astype(float)\n```"
+    },
+    {
       "id": "vz-p6",
       "kind": "code",
       "prompt": "Write `count_within(points, center, r)` that counts how many points lie within distance `r` of `center` (a point exactly `r` away counts). No loops.\n\n**Inputs**\n\n- `points`: a NumPy array of shape `(N, 2)`: `N` points in the plane, one `(x, y)` pair per row.\n- `center`: a NumPy array of shape `(2,)`, the point to measure from.\n- `r`: a float, the radius.\n\n**Returns** a Python `int`. The distance between $(x_1, y_1)$ and $(x_2, y_2)$ is $\\sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2}$.\n\n**Example**\n\n```python\npoints = np.array([[0., 0.],\n                   [1., 0.],\n                   [3., 4.]])\ncenter = np.array([0., 0.])\ncount_within(points, center, 1.0)\n# returns 2\n```\n\n**Tools you may need**\n\n- `A.sum(axis=1)` adds across each row of a 2-D array, giving shape `(N,)`.\n- `int(n)` turns a NumPy number into a plain Python `int`.",
@@ -137,6 +196,31 @@
         "Count `True`s by summing the boolean array."
       ],
       "solution": "```python\ndef count_within(points, center, r):\n    d2 = ((points - center) ** 2).sum(axis=1)\n    return int((d2 <= r * r).sum())\n```"
+    },
+    {
+      "id": "vz-d6",
+      "kind": "code",
+      "prompt": "**What it's for:** a whole hidden layer for all apartments, loop-free: the core of lesson 0's network. Write `hidden_layer(X, W, b)` that computes ReLU(each neuron's weighted sum + bias) for every apartment. Use broadcasting and a sum; don't use `@`, `dot` or loops.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)`: one apartment per row.\n- `W`: a 2-D NumPy array of shape `(k, d)`: row `k` holds neuron `k`'s weights.\n- `b`: a 1-D NumPy array of shape `(k,)`: one bias per neuron.\n\n**Returns** a 2-D NumPy array of shape `(N, k)`: entry `[i, k]` is ReLU of `(W[k] * X[i]).sum() + b[k]`.\n\n**Example**\n\n```python\nX = np.array([[50, 2, 3.0]])\nW = np.array([[20, 100, -50],\n              [10, 0, 0]])\nb = np.array([200, -600])\nhidden_layer(X, W, b)\n# returns np.array([[1250., 0.]])\n```\n\n**Tools you may need**\n\n- `None` in an index inserts a length-1 axis: `X[:, None, :]` turns `(N, d)` into `(N, 1, d)`.\n- `np.maximum(Z, 0)` is ReLU on every entry.",
+      "starterCode": "import numpy as np\n\ndef hidden_layer(X, W, b):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[50, 2, 3.0], [80, 3, 1.5], [35, 1, 0.5], [120, 4, 6.0], [65, 2, 2.0]])\nW1 = np.array([[20, 100, -50], [0, 0, -100], [10, 0, 0], [0, 50, 0]], float)\nb1 = np.array([200, 300, -600, -100.])\nH = hidden_layer(X, W1, b1)\nassert H.shape == (5, 4), f'got shape {H.shape}'\nassert np.allclose(H[1], [2025, 150, 200, 50])\nassert np.allclose(H[3], [2700, 0, 600, 100])\n_src = hidden_layer.__code__.co_names\nassert not {'dot', 'matmul', 'einsum', 'range'} & set(_src), 'broadcasting only'\n",
+      "hints": [
+        "Three indices: apartment $i$, neuron $k$, feature $j$. Put them on axes 0, 1, 2.",
+        "`X[:, None, :]` is `(N, 1, d)` and `W[None, :, :]` is `(1, k, d)`; their product is `(N, k, d)`.",
+        "Sum over the feature axis (2), add `b`, then `np.maximum(..., 0)`."
+      ],
+      "solution": "```python\ndef hidden_layer(X, W, b):\n    Z = (X[:, None, :] * W[None, :, :]).sum(axis=2) + b   # (N, k)\n    return np.maximum(Z, 0)\n```\n\n**Walkthrough:** the 3-D product holds every weight times every feature for every apartment-neuron pair; summing the feature axis gives every neuron's weighted sum, `(N, k)`; then bias and ReLU.\n\n**Common mistake:** summing the wrong axis. Write the shape `(N, k, d)` down and sum the axis named `d`. The Matmul lesson shows this whole thing is `X @ W.T + b`."
+    },
+    {
+      "id": "vz-p4",
+      "kind": "code",
+      "prompt": "Write `moving_average(x, w)` that returns the mean of every window of `w` consecutive values in `x`. No Python loops: use `np.cumsum`.\n\n**Inputs**\n\n- `x`: a 1-D NumPy array of floats with length `n`.\n- `w`: a Python `int`, the window length, with `1 <= w <= n`.\n\n**Returns** a 1-D NumPy array of length `n - w + 1`. Entry `i` is the mean of `x[i], x[i+1], ..., x[i+w-1]`.\n\n**Example**\n\n```python\nx = np.array([1., 2., 3., 4., 5., 6.])\nmoving_average(x, 3)\n# returns np.array([2., 3., 4., 5.])\n```\n\n**Tools you may need**\n\n- `np.cumsum(x)` gives running totals: `np.cumsum([1, 2, 3])` is `[1, 3, 6]`.\n- `np.concatenate([[0.0], x])` puts a `0.0` in front of `x`.",
+      "starterCode": "import numpy as np\n\ndef moving_average(x, w):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nx = np.array([1., 2., 3., 4., 5., 6.])\nassert np.allclose(moving_average(x, 3), [2., 3., 4., 5.])\nassert np.allclose(moving_average(x, 1), x)\nrng = np.random.default_rng(4); z = rng.normal(size=50)\nassert np.allclose(moving_average(z, 7), [z[i:i+7].mean() for i in range(44)])\n",
+      "hints": [
+        "With `c` the cumulative sum and a leading 0, the sum of `x[i:i+w]` is `c[i+w] - c[i]`.",
+        "Prepend a 0 with `np.concatenate([[0.0], x])` before the cumsum."
+      ],
+      "solution": "```python\ndef moving_average(x, w):\n    c = np.cumsum(np.concatenate([[0.0], x]))\n    return (c[w:] - c[:-w]) / w\n```"
     }
   ],
   "reviewPool": [
@@ -154,7 +238,7 @@
     {
       "id": "vz-r2",
       "kind": "code",
-      "prompt": "Write `binary_cross_entropy(p, y)` returning $-\\frac{1}{N}\\sum_i \\big[y_i \\log p_i + (1-y_i)\\log(1-p_i)\\big]$ for 1-D arrays. No loops.\n\n**Inputs**\n\n- `p`: a 1-D NumPy array of `N` predicted probabilities, each strictly between 0 and 1.\n- `y`: a 1-D NumPy array of `N` true labels, each `0` or `1`.\n\n**Returns** a single float: the formula above, where $\\log$ is the natural log.\n\n**Example**\n\n```python\np = np.array([0.9, 0.2])\ny = np.array([1, 0])\nbinary_cross_entropy(p, y)\n# returns 0.1643\n```\n\n**Tools you may need**\n\n- `np.log` is the natural log and works elementwise.\n- `np.mean(a)` averages all entries of `a`.",
+      "prompt": "**What it's for:** a yes/no model (say, \"is this apartment over 2000?\") outputs a probability `p` for yes; `y` is 1 for yes and 0 for no. This formula, called **binary cross-entropy**, is the error such models minimise: it is small when `p` is near the truth and huge when the model is confidently wrong. You don't need to know why yet; just vectorise it. Write `binary_cross_entropy(p, y)` returning $-\\frac{1}{N}\\sum_i \\big[y_i \\log p_i + (1-y_i)\\log(1-p_i)\\big]$ for 1-D arrays. No loops.\n\n**Inputs**\n\n- `p`: a 1-D NumPy array of `N` predicted probabilities, each strictly between 0 and 1.\n- `y`: a 1-D NumPy array of `N` true labels, each `0` or `1`.\n\n**Returns** a single float: the formula above, where $\\log$ is the natural log.\n\n**Example**\n\n```python\np = np.array([0.9, 0.2])\ny = np.array([1, 0])\nbinary_cross_entropy(p, y)\n# returns 0.1643\n```\n\n**Tools you may need**\n\n- `np.log` is the natural log and works elementwise.\n- `np.mean(a)` averages all entries of `a`.",
       "starterCode": "import numpy as np\n\ndef binary_cross_entropy(p, y):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\np = np.array([0.9, 0.2, 0.6]); y = np.array([1, 0, 1])\nref = -np.mean([np.log(0.9), np.log(0.8), np.log(0.6)])\nassert np.isclose(binary_cross_entropy(p, y), ref)\n",
       "hints": [
