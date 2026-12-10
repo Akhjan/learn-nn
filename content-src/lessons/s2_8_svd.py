@@ -1,7 +1,7 @@
 FILE = "lesson-la-svd"
 LESSON = {
   "topicID": "la-svd",
-  "masteryStreak": 3,
+  "masteryStreak": 8,
   "resources": [
     R("MIT 18.06 lecture 29: Singular value decomposition",
       "https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/resources/lecture-29-singular-value-decomposition/", "watch", "Watch first."),
@@ -10,22 +10,48 @@ LESSON = {
     R("Mathematics for Machine Learning, ch. 4.5–4.6: SVD and matrix approximation", "https://mml-book.github.io/book/mml-book.pdf", "read"),
     R("NumPy reference: numpy.linalg.svd", "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html", "read"),
   ],
-  "intro": r"""Eigendecomposition needs a square matrix and doesn't always exist. The **singular value decomposition** works for **every** matrix $A$ ($m\times n$):
+  "intro": r"""### Why you need this
 
-$$A = U \Sigma V^\top$$
+Eigenvectors only work for square matrices, and not even all of those. Data tables are rarely square (5 apartments × 3 features; 1000 images × 784 pixels). The **singular value decomposition (SVD)** works for *every* matrix, and it splits it into simple pieces ordered by importance. Keep the important pieces and drop the rest and you've compressed the matrix, found its rank, or (next lesson) found the main directions in your data.
 
-- $V$ ($n\times n$) and $U$ ($m \times m$) are orthogonal: their columns are orthonormal.
-- $\Sigma$ is diagonal with **singular values** $\sigma_1 \ge \sigma_2 \ge \dots \ge 0$.
+### The idea, with small numbers
 
-Geometrically: **every linear map is a rotation, then an axis-aligned stretch, then another rotation.** It sends the right-singular vector $v_i$ to $\sigma_i u_i$.
+Here's a tiny 3×3 "image", brightness values:
 
-Connection to eigenvalues: $A^\top A = V\Sigma^2 V^\top$. So the $v_i$ are eigenvectors of $A^\top A$ and $\sigma_i = \sqrt{\lambda_i(A^\top A)}$. The number of nonzero $\sigma_i$ is the **rank**.
+$$A = \begin{pmatrix} 1 & 2 & 1 \\ 2 & 4 & 2 \\ 1 & 2 & 1 \end{pmatrix}$$
 
-As a sum of rank-1 pieces, $A = \sum_i \sigma_i u_i v_i^\top$. Keeping only the first $k$ terms gives $A_k$, the **best rank-$k$ approximation** of $A$ (Eckart–Young), with error measured in the **Frobenius norm** $\lVert M \rVert_F^2 = \sum_{ij} M_{ij}^2$ (the sum of every squared entry):
+Every row is a multiple of $(1, 2, 1)$, so the whole image is one column times one row: $A = (1, 2, 1)^\top (1, 2, 1)$. Instead of 9 numbers you can store 6. That's a **rank-1 piece**. The SVD writes *any* matrix as a sum of such pieces, each with a weight called a **singular value**, biggest first:
 
-$$\lVert A - A_k \rVert_F^2 = \sigma_{k+1}^2 + \dots + \sigma_r^2$$
+$$A = \sigma_1 u_1 v_1^\top + \sigma_2 u_2 v_2^\top + \dots$$
 
-That's image compression, PCA, LoRA intuition and the pseudoinverse all in one tool.""",
+For this image only $\sigma_1 = 6$ is nonzero. For a real photo the singular values fall off quickly, so the first few pieces already look like the photo.
+
+Geometrically, every matrix does three things in a row: **rotate, stretch along the axes, rotate again**. The stretch factors are the singular values.
+
+### Naming it
+
+| Symbol | Say it as | Means | In our example |
+|---|---|---|---|
+| $A = U \Sigma V^\top$ | "U sigma V transpose" | the SVD of an $m \times n$ matrix | |
+| $U$, $V$ | "U", "V" | orthogonal: columns of length 1 at right angles ($U^\top U = I$); they rotate | $u_1 = v_1 = (1, 2, 1)/\sqrt6$ |
+| $\sigma_1 \ge \sigma_2 \ge \dots \ge 0$ | "sigma one, sigma two" | singular values, on the diagonal of $\Sigma$; the stretch factors | $\sigma_1 = 6$, others 0 |
+| rank | "rank" | the number of nonzero singular values | 1 |
+| $A_k$ | "A k" | keep only the first $k$ pieces: the **best** rank-$k$ approximation | $A_1 = A$ |
+| $\lVert M \rVert_F^2 = \sum_{ij} M_{ij}^2$ | "Frobenius norm squared" | sum of every squared entry; the error $\lVert A - A_k \rVert_F^2 = \sigma_{k+1}^2 + \dots$ | |
+
+The link to eigenvalues: $A^\top A = V \Sigma^2 V^\top$, so the $v_i$ are eigenvectors of $A^\top A$ and $\sigma_i = \sqrt{\lambda_i}$.
+
+### In NumPy
+
+```python
+A = np.array([[1., 2., 1.], [2., 4., 2.], [1., 2., 1.]])
+U, s, Vt = np.linalg.svd(A, full_matrices=False)   # s = [6., 0., 0.] (up to rounding)
+A1 = s[0] * np.outer(U[:, 0], Vt[0])               # the first piece: equals A here
+```
+
+### Where this shows up in a neural network
+
+Compressing big weight matrices (and LoRA's low-rank updates) relies on the SVD. PCA, the next lesson, is the SVD of a centred data table. Singular values of a layer also tell you how much it can stretch its inputs, which matters for stable training.""",
   "workedExample": {
     "title": "SVD of a simple 2×2",
     "problem": "Find the singular values of $A = \\begin{pmatrix} 3 & 0 \\\\ 4 & 5\\end{pmatrix}$.",
@@ -53,10 +79,109 @@ That's image compression, PCA, LoRA intuition and the pseudoinverse all in one t
       hints=["Count nonzero singular values."], solution="2."),
     M("sv-p3", "$A^\\top A$ has eigenvalues 16 and 9. What is the largest singular value of $A$?", "4",
       hints=["$\\sigma = \\sqrt\\lambda$."], solution="$\\sqrt{16} = 4$."),
+    C("sv-d1",
+      "**What it's for:** the importance weights of a matrix's pieces. Write `singular_values(A)`.",
+      """
+      import numpy as np
+
+      def singular_values(A):
+          pass
+      """,
+      """
+      import numpy as np
+      A = np.array([[1., 2., 1.], [2., 4., 2.], [1., 2., 1.]])
+      assert np.allclose(singular_values(A), [6, 0, 0], atol=1e-9)
+      assert np.allclose(singular_values(np.array([[-3., 0.], [0., 2.]])), [3, 2])
+      """,
+      """
+      def singular_values(A):
+          return np.linalg.svd(A, compute_uv=False)
+      """,
+      hints=["`np.linalg.svd` computes the SVD.", "You only need `s`, not `U` and `V`.", "`np.linalg.svd(A, compute_uv=False)`."],
+      inputs=[("A", "a 2-D NumPy array of shape `(m, n)`.")],
+      returns="a 1-D NumPy array of the `min(m, n)` singular values, largest first.",
+      example=("", "singular_values(np.array([[-3., 0.], [0., 2.]]))", "np.array([3., 2.])"),
+      tools=["`np.linalg.svd(A, compute_uv=False)` returns only the singular values."],
+      note="**Walkthrough:** singular values are never negative; the -3's sign is absorbed into `U`.\n\n**Common mistake:** `np.linalg.eigvals(A)` gives eigenvalues (here -3 and 2), which can be negative and don't exist for non-square matrices."),
+    C("sv-d2",
+      "**What it's for:** rank, the robust way. Write `rank_sv(A, tol)`: how many singular values are bigger than `tol`.",
+      """
+      import numpy as np
+
+      def rank_sv(A, tol):
+          pass
+      """,
+      """
+      import numpy as np
+      assert rank_sv(np.array([[1., 2., 1.], [2., 4., 2.], [1., 2., 1.]]), 1e-9) == 1
+      assert rank_sv(np.array([[50, 538.2, 2], [80, 861.12, 3]]), 1e-9) == 2
+      assert rank_sv(np.eye(3), 1e-9) == 3
+      """,
+      """
+      def rank_sv(A, tol):
+          s = np.linalg.svd(A, compute_uv=False)
+          return int((s > tol).sum())
+      """,
+      hints=["Get the singular values first.", "Rounding turns exact zeros into tiny numbers like `1e-16`, hence the threshold.", "Count: `(s > tol).sum()`."],
+      inputs=[("A", "a 2-D NumPy array."), ("tol", "a small positive number: anything at or below it counts as zero.")],
+      returns="a whole number: the count of singular values greater than `tol`.",
+      example=("", "rank_sv(np.array([[1., 2.], [2., 4.]]), 1e-9)", "1"),
+      tools=["`(s > tol).sum()` counts the `True`s."],
+      note="**Walkthrough:** this is what `np.linalg.matrix_rank` does inside: count the singular values that aren't (nearly) zero.\n\n**Common mistake:** `(s != 0).sum()` counts rounding noise as rank."),
+    C("sv-d3",
+      "**What it's for:** checking you can put the pieces back together. Write `rebuild(U, s, Vt)` returning $U \\Sigma V^\\top$.",
+      """
+      import numpy as np
+
+      def rebuild(U, s, Vt):
+          pass
+      """,
+      """
+      import numpy as np
+      A = np.array([[3., 1.], [1., 3.], [0., 2.]])
+      U, s, Vt = np.linalg.svd(A, full_matrices=False)
+      assert np.allclose(rebuild(U, s, Vt), A)
+      """,
+      """
+      def rebuild(U, s, Vt):
+          return U @ np.diag(s) @ Vt
+      """,
+      hints=["`s` is a 1-D array; $\\Sigma$ is the diagonal matrix built from it.", "`np.diag(s)`.", "`U @ np.diag(s) @ Vt`."],
+      inputs=[("U", "a 2-D NumPy array of shape `(m, r)`."), ("s", "a 1-D NumPy array of shape `(r,)`: singular values."), ("Vt", "a 2-D NumPy array of shape `(r, n)`: $V^\\top$.")],
+      returns="a 2-D NumPy array of shape `(m, n)`: $U \\Sigma V^\\top$.",
+      example=("U = np.eye(2); s = np.array([3., 2.]); Vt = np.eye(2)", "rebuild(U, s, Vt)", "np.array([[3., 0.], [0., 2.]])"),
+      tools=["`np.diag(s)` builds a diagonal matrix from a 1-D array."],
+      note="**Walkthrough:** rotate (`Vt`), stretch (`diag(s)`), rotate (`U`), read right to left.\n\n**Common mistake:** `U @ s @ Vt` treats `s` as a vector and collapses a dimension. (`(U * s) @ Vt` is a neat broadcasting shortcut that does work.)"),
     M("sv-p4", "Singular values $(5, 4, 2, 1)$. Squared Frobenius error of the best rank-2 approximation?", "5",
       hints=["Sum the squares of the dropped singular values."], solution="$2^2 + 1^2 = 5$."),
+    C("sv-d4",
+      "**What it's for:** the single most important piece of a matrix. Write `first_piece(A)` returning $\\sigma_1 u_1 v_1^\\top$.",
+      """
+      import numpy as np
+
+      def first_piece(A):
+          pass
+      """,
+      """
+      import numpy as np
+      A = np.array([[1., 2., 1.], [2., 4., 2.], [1., 2., 1.]])
+      assert np.allclose(first_piece(A), A)
+      B = np.array([[3., 0.], [0., 1.]])
+      assert np.allclose(first_piece(B), [[3, 0], [0, 0]])
+      """,
+      """
+      def first_piece(A):
+          U, s, Vt = np.linalg.svd(A, full_matrices=False)
+          return s[0] * np.outer(U[:, 0], Vt[0])
+      """,
+      hints=["Compute the SVD.", "$u_1$ is the first **column** of `U`, $v_1^\\top$ is the first **row** of `Vt`.", "`s[0] * np.outer(U[:, 0], Vt[0])`."],
+      inputs=[("A", "a 2-D NumPy array of shape `(m, n)`.")],
+      returns="a 2-D NumPy array of shape `(m, n)`: the rank-1 matrix $\\sigma_1 u_1 v_1^\\top$.",
+      example=("", "first_piece(np.array([[3., 0.], [0., 1.]]))", "np.array([[3., 0.], [0., 0.]])"),
+      tools=["`np.outer(u, v)` is the matrix with entry `[i, j] = u[i] * v[j]`."],
+      note="**Walkthrough:** the tiny image *is* its first piece, since its rank is 1.\n\n**Common mistake:** `U[0]` (a row) instead of `U[:, 0]` (a column)."),
     C("sv-p5",
-      "Write `low_rank(A, k)` returning the best rank-`k` approximation of `A` using `np.linalg.svd(A, full_matrices=False)`.",
+      "**What it's for:** compression: keep the `k` most important pieces. Write `low_rank(A, k)` returning the best rank-`k` approximation of `A` using `np.linalg.svd(A, full_matrices=False)`.",
       """
       import numpy as np
 
@@ -85,8 +210,35 @@ That's image compression, PCA, LoRA intuition and the pseudoinverse all in one t
       returns=r"a NumPy array of shape `(m, n)`: $A_k = \sum_{i=1}^{k} \sigma_i u_i v_i^\top$, the best rank-`k` approximation of `A`.",
       example=('A = np.array([[3., 0.],\n              [0., 1.]])', 'low_rank(A, 1)', 'np.array([[3., 0.], [0., 0.]])'),
       tools=[r"`U, S, Vt = np.linalg.svd(A, full_matrices=False)` gives the $u_i$ as the columns of `U`, the singular values `S` (1-D, largest first) and the $v_i^\top$ as the rows of `Vt`."]),
+    C("sv-d5",
+      "**What it's for:** knowing how much you lose before you compress. Write `drop_error(A, k)`: the squared Frobenius error $\\lVert A - A_k\\rVert_F^2$ of keeping `k` pieces, computed from the singular values alone.",
+      """
+      import numpy as np
+
+      def drop_error(A, k):
+          pass
+      """,
+      """
+      import numpy as np
+      rng = np.random.default_rng(5); A = rng.normal(size=(6, 4))
+      U, s, Vt = np.linalg.svd(A, full_matrices=False)
+      Ak = (U[:, :2] * s[:2]) @ Vt[:2]
+      assert np.isclose(drop_error(A, 2), ((A - Ak) ** 2).sum())
+      assert np.isclose(drop_error(A, 4), 0)
+      """,
+      """
+      def drop_error(A, k):
+          s = np.linalg.svd(A, compute_uv=False)
+          return (s[k:] ** 2).sum()
+      """,
+      hints=["The error is the sum of the squared singular values you dropped.", "Dropped ones are `s[k:]`.", "`(s[k:] ** 2).sum()`."],
+      inputs=[("A", "a 2-D NumPy array."), ("k", "a whole number from 0 to `min(A.shape)`.")],
+      returns="a number: $\\sigma_{k+1}^2 + \\dots + \\sigma_r^2$.",
+      example=("", "drop_error(np.diag([5., 4., 2., 1.]), 2)", "5.0"),
+      tools=["`s[k:]` is everything from position `k` on."],
+      note="**Walkthrough:** dropping `2` and `1` costs `4 + 1 = 5`. No need to build $A_k$ to know the cost.\n\n**Common mistake:** `s[k+1:]`: Python counts from 0, so `s[k]` is the first piece you drop."),
     C("sv-p6",
-      "Write `compression_ratio(m, n, k)` returning (numbers stored for a rank-`k` SVD approximation) / (numbers in the full `m × n` matrix). Store `k` columns of `U`, `k` singular values and `k` rows of `Vt`.",
+      "**What it's for:** is the compression worth it? Write `compression_ratio(m, n, k)` returning (numbers stored for a rank-`k` SVD approximation) / (numbers in the full `m × n` matrix). Store `k` columns of `U`, `k` singular values and `k` rows of `Vt`.",
       """
       def compression_ratio(m, n, k):
           pass
@@ -120,7 +272,7 @@ That's image compression, PCA, LoRA intuition and the pseudoinverse all in one t
     M("sv-r3", "$\\lVert A\\rVert_F^2 = 30$ and $\\sigma_1 = 5$ for a rank-2 matrix. What is $\\sigma_2$? Give 3 decimals.", "2.236", tol=0.001,
       hints=["$\\sigma_1^2 + \\sigma_2^2 = 30$."], solution="$\\sqrt5 \\approx 2.236$."),
     C("sv-r4",
-      "Write `energy_rank(A, frac)` returning the smallest `k` such that the first `k` singular values hold at least `frac` of $\\sum \\sigma_i^2$.",
+      "**What it's for:** choosing `k` automatically. Write `energy_rank(A, frac)` returning the smallest `k` such that the first `k` singular values hold at least `frac` of $\\sum \\sigma_i^2$.",
       """
       import numpy as np
 

@@ -1,6 +1,6 @@
 {
   "topicID": "la-eigen",
-  "masteryStreak": 3,
+  "masteryStreak": 8,
   "resources": [
     {
       "title": "3Blue1Brown ch. 14: Eigenvectors and eigenvalues",
@@ -36,7 +36,7 @@
       "kind": "read"
     }
   ],
-  "intro": "Most vectors change direction when a matrix acts on them. An **eigenvector** doesn't: $A$ only stretches it.\n\n$$A v = \\lambda v, \\qquad v \\ne 0$$\n\nThe stretch factor $\\lambda$ is the **eigenvalue**. To find them, rewrite as $(A - \\lambda I)v = 0$. A nonzero solution needs $A - \\lambda I$ to be singular:\n\n$$\\det(A - \\lambda I) = 0$$\n\nFor $2 \\times 2$ this is $\\lambda^2 - (\\text{tr} A)\\lambda + \\det A = 0$, where the **trace** $\\text{tr} A$ is the sum of the diagonal entries. In general, **the eigenvalues sum to the trace and multiply to the determinant.**\n\nIf $A$ has $n$ independent eigenvectors (columns of $V$, eigenvalues on the diagonal of $\\Lambda$; $\\text{diag}(a, b)$ means the diagonal matrix with $a, b$ on its diagonal), it **diagonalises**:\n\n$$A = V \\Lambda V^{-1}, \\qquad A^k = V \\Lambda^k V^{-1}$$\n\nSo repeated multiplication is dominated by the largest $|\\lambda|$. That's why gradients explode or vanish through many layers when weight matrices have eigenvalues far from 1.\n\n**Symmetric** matrices ($A = A^\\top$, like covariance matrices) are the best case: real eigenvalues and **orthogonal** eigenvectors, so $A = Q\\Lambda Q^\\top$. This is the spectral theorem, and it's the engine of PCA.",
+  "intro": "### Why you need this\n\nPush an arrow through the same matrix again and again, as happens in a very deep stack of similar layers or a network that loops over a sequence. Most arrows swing round towards one particular direction, and their length either explodes or shrinks to nothing. Which direction, and how fast? The matrix's **eigenvectors** and **eigenvalues** answer that. They also explain why training very deep networks used to fail (exploding and vanishing gradients) and power PCA at the end of this stage.\n\n### The idea, with small numbers\n\nTake $A = \\begin{pmatrix} 2 & 1 \\\\ 1 & 2 \\end{pmatrix}$ and feed it a few arrows:\n\n- $(1, 0) \\to (2, 1)$: it turned.\n- $(1, 1) \\to (3, 3)$: **same direction**, 3 times longer.\n- $(1, -1) \\to (1, -1)$: same direction, unchanged (stretch factor 1).\n\nThe special arrows that keep their direction are **eigenvectors**, and their stretch factors (3 and 1) are **eigenvalues**. Any other arrow is a recipe of these two: $(1, 0) = \\tfrac12(1, 1) + \\tfrac12(1, -1)$. Apply $A$ ten times and the $(1, 1)$ part grows by $3^{10} = 59049$ while the $(1, -1)$ part stays the same size, so the result points almost exactly along $(1, 1)$.\n\n### Naming it\n\n| Symbol | Say it as | Means | In our example |\n|---|---|---|---|\n| $Av = \\lambda v$, $v \\ne 0$ | \"A v equals lambda v\" | $v$ is an eigenvector, $\\lambda$ its eigenvalue | $v = (1, 1)$, $\\lambda = 3$ |\n| $\\det(A - \\lambda I) = 0$ | \"det of A minus lambda I\" | the equation the eigenvalues solve ($A - \\lambda I$ must squash some $v$ to 0) | $(2-\\lambda)^2 - 1 = 0$ |\n| $\\text{tr} A$ | \"trace of A\" | sum of the diagonal; equals the sum of the eigenvalues | $4 = 3 + 1$ |\n| $\\det A$ | \"det A\" | equals the product of the eigenvalues | $3 = 3 \\cdot 1$ |\n| $A = V \\Lambda V^{-1}$ | \"V lambda V inverse\" | eigenvectors as columns of $V$, eigenvalues on the diagonal of $\\Lambda$ (\"capital lambda\") | |\n| symmetric | \"symmetric\" | $A = A^\\top$; eigenvalues are real and eigenvectors at right angles: $A = Q \\Lambda Q^\\top$ | $A$ is symmetric |\n\nFor 2×2 the eigenvalues solve $\\lambda^2 - (\\text{tr} A)\\lambda + \\det A = 0$. Powers are easy once diagonalised: $A^k = V \\Lambda^k V^{-1}$, so the largest $|\\lambda|$ dominates.\n\n### In NumPy\n\n```python\nA = np.array([[2., 1.], [1., 2.]])\nA @ np.array([1., 1.])         # array([3., 3.])\nvals, vecs = np.linalg.eigh(A) # symmetric matrices: vals [1., 3.], vecs as columns\n```\n\n### Where this shows up in a neural network\n\nIf a layer's weight matrix has eigenvalues bigger than 1, signals and gradients passed through many copies of it explode; smaller than 1, they vanish. Careful initialisation (stage 8) keeps them near 1. PCA, next-but-one, is the eigenvectors of a symmetric matrix.",
   "workedExample": {
     "title": "Eigen-decomposing a symmetric 2×2",
     "problem": "Find the eigenvalues and eigenvectors of $A = \\begin{pmatrix} 2 & 1 \\\\ 1 & 2\\end{pmatrix}$.",
@@ -91,6 +91,44 @@
       "solution": "3 and −2."
     },
     {
+      "id": "eg-p4",
+      "kind": "math",
+      "prompt": "$Av = 3v$. What is $A^2 v$ in terms of $v$? Give the coefficient.",
+      "answer": {
+        "value": "9"
+      },
+      "hints": [
+        "Apply $A$ twice."
+      ],
+      "solution": "$A^2 v = A(3v) = 9v$."
+    },
+    {
+      "id": "eg-d1",
+      "kind": "code",
+      "prompt": "**What it's for:** watching repeated application. Write `apply_n(A, x, n)` that applies `A` to `x` `n` times.\n\n**Inputs**\n\n- `A`: a 2-D NumPy array of shape `(d, d)`.\n- `x`: a 1-D NumPy array of shape `(d,)`.\n- `n`: a whole number, 0 or more.\n\n**Returns** a 1-D NumPy array of shape `(d,)`: $A^n x$.\n\n**Example**\n\n```python\nA = np.array([[2., 1.],\n              [1., 2.]])\napply_n(A, np.array([1., 0.]), 2)\n# returns np.array([5., 4.])\n```\n\n**Tools you may need**\n\n- `for _ in range(n):` runs the body `n` times (`_` means the counter isn't used).",
+      "starterCode": "import numpy as np\n\ndef apply_n(A, x, n):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nA = np.array([[2., 1.], [1., 2.]])\nassert np.allclose(apply_n(A, np.array([1., 0.]), 1), [2, 1])\nr = apply_n(A, np.array([1., 0.]), 10)\nassert np.allclose(r, [29525, 29524])\nassert np.allclose(apply_n(A, np.array([1., -1.]), 7), [1, -1])\n",
+      "hints": [
+        "A loop that replaces `x` with `A @ x`.",
+        "`for _ in range(n):` repeats `n` times.",
+        "Return `x` after the loop."
+      ],
+      "solution": "```python\ndef apply_n(A, x, n):\n    for _ in range(n):\n        x = A @ x\n    return x\n```\n\n**Walkthrough:** after 10 steps `(1, 0)` has become `(29525, 29524)`: huge, and pointing almost exactly along the eigenvector `(1, 1)`. Meanwhile `(1, -1)` never changes.\n\n**Common mistake:** `x @ A` multiplies on the wrong side; it happens to match here because `A` is symmetric, but not in general."
+    },
+    {
+      "id": "eg-d2",
+      "kind": "code",
+      "prompt": "**What it's for:** testing a candidate. Write `is_eigenvector(A, v)`: does `A` only stretch `v` (same or exactly opposite direction)?\n\n**Inputs**\n\n- `A`: a 2-D NumPy array of shape `(d, d)`.\n- `v`: a 1-D NumPy array of shape `(d,)`, not all zeros.\n\n**Returns** `True` if `A @ v` is a multiple of `v`, else `False`.\n\n**Example**\n\n```python\nA = np.array([[2., 1.],\n              [1., 2.]])\nis_eigenvector(A, np.array([1., 1.]))\n# returns True\n```\n\n**Tools you may need**\n\n- `np.allclose(a, b)` compares arrays up to rounding.",
+      "starterCode": "import numpy as np\n\ndef is_eigenvector(A, v):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nA = np.array([[2., 1.], [1., 2.]])\nassert is_eigenvector(A, np.array([1., 1.])) == True\nassert is_eigenvector(A, np.array([1., -1.])) == True\nassert is_eigenvector(A, np.array([1., 0.])) == False\nassert is_eigenvector(np.array([[0., -1.], [1., 0.]]), np.array([1., 0.])) == False\n",
+      "hints": [
+        "If `v` is an eigenvector, `A @ v` equals `lam * v` for some number `lam`.",
+        "The best candidate is `lam = (v @ (A @ v)) / (v @ v)` (the projection coefficient from the Vectors lesson).",
+        "Check `np.allclose(A @ v, lam * v)`."
+      ],
+      "solution": "```python\ndef is_eigenvector(A, v):\n    Av = A @ v\n    lam = (v @ Av) / (v @ v)\n    return np.allclose(Av, lam * v)\n```\n\n**Walkthrough:** `A @ (1, 1) = (3, 3)`, `lam = 6 / 2 = 3`, and `3 · (1, 1) = (3, 3)`. ✓ A 90° rotation turns every vector, so nothing passes.\n\n**Common mistake:** dividing `A @ v` by `v` entry by entry breaks when `v` has a 0 entry."
+    },
+    {
       "id": "eg-p2",
       "kind": "math",
       "prompt": "A $3\\times3$ matrix has eigenvalues 1, 2 and 4. What is its determinant?",
@@ -115,18 +153,6 @@
       "solution": "$1 + 2 + 4 = 7$."
     },
     {
-      "id": "eg-p4",
-      "kind": "math",
-      "prompt": "$Av = 3v$. What is $A^2 v$ in terms of $v$? Give the coefficient.",
-      "answer": {
-        "value": "9"
-      },
-      "hints": [
-        "Apply $A$ twice."
-      ],
-      "solution": "$A^2 v = A(3v) = 9v$."
-    },
-    {
       "id": "eg-p5",
       "kind": "math",
       "prompt": "Larger eigenvalue of $\\begin{pmatrix} 1 & 2 \\\\ 2 & 1\\end{pmatrix}$?",
@@ -139,9 +165,35 @@
       "solution": "$\\lambda^2 - 2\\lambda - 3 = (\\lambda - 3)(\\lambda + 1)$: 3 and −1."
     },
     {
+      "id": "eg-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** the 2×2 eigenvalue formula in code. Write `eig2(A)` returning both eigenvalues of a 2×2 matrix (largest first), from $\\lambda^2 - (\\text{tr} A)\\lambda + \\det A = 0$. Assume they're real.\n\n**Inputs**\n\n- `A`: a 2-D NumPy array of shape `(2, 2)` with real eigenvalues.\n\n**Returns** a 1-D NumPy array of shape `(2,)`: the two eigenvalues, larger first.\n\n**Example**\n\n```python\neig2(np.array([[2., 1.], [1., 2.]]))\n# returns np.array([3., 1.])\n```\n\n**Tools you may need**\n\n- `np.sqrt(x)` is the square root.",
+      "starterCode": "import numpy as np\n\ndef eig2(A):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nassert np.allclose(eig2(np.array([[2., 1.], [1., 2.]])), [3, 1])\nassert np.allclose(eig2(np.array([[1., 2.], [2., 1.]])), [3, -1])\nassert np.allclose(eig2(np.array([[2., 5.], [0., 3.]])), [3, 2])\n",
+      "hints": [
+        "Trace `t = A[0, 0] + A[1, 1]`, determinant `d = ad - bc`.",
+        "The quadratic formula: $\\lambda = \\frac{t \\pm \\sqrt{t^2 - 4d}}{2}$.",
+        "Return `[(t + root) / 2, (t - root) / 2]`."
+      ],
+      "solution": "```python\ndef eig2(A):\n    t = A[0, 0] + A[1, 1]\n    d = A[0, 0] * A[1, 1] - A[0, 1] * A[1, 0]\n    root = np.sqrt(t * t - 4 * d)\n    return np.array([(t + root) / 2, (t - root) / 2])\n```\n\n**Walkthrough:** trace 4, determinant 3: $\\lambda = (4 \\pm \\sqrt{16 - 12})/2 = 3$ or $1$.\n\n**Common mistake:** `+ t` instead of `- t` in the quadratic, or forgetting to divide the whole thing by 2."
+    },
+    {
+      "id": "eg-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** the tool for symmetric matrices. Write `top_eig(A)` returning `(largest eigenvalue, its eigenvector)` for a symmetric `A`, using `np.linalg.eigh`.\n\n**Inputs**\n\n- `A`: a symmetric 2-D NumPy array of shape `(d, d)`.\n\n**Returns** a pair: the largest eigenvalue (a number) and a matching unit-length eigenvector (shape `(d,)`; either sign is fine).\n\n**Example**\n\n```python\ntop_eig(np.diag([1., 5.]))[0]\n# returns 5.0\n```\n\n**Tools you may need**\n\n- `np.linalg.eigh(A)` returns `(vals, vecs)` for symmetric `A`: eigenvalues in increasing order, eigenvectors as the **columns** of `vecs`.",
+      "starterCode": "import numpy as np\n\ndef top_eig(A):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nlam, v = top_eig(np.array([[2., 1.], [1., 2.]]))\nassert np.isclose(lam, 3)\nassert np.isclose(abs(v @ np.array([1., 1.]) / np.sqrt(2)), 1), 'direction (1, 1)'\nlam2, v2 = top_eig(np.diag([1., 5., 2.]))\nassert np.isclose(lam2, 5) and np.isclose(abs(v2[1]), 1)\n",
+      "hints": [
+        "`vals, vecs = np.linalg.eigh(A)`.",
+        "`eigh` sorts eigenvalues from smallest to largest.",
+        "Take the last one, and the last **column** of `vecs`."
+      ],
+      "solution": "```python\ndef top_eig(A):\n    vals, vecs = np.linalg.eigh(A)\n    return vals[-1], vecs[:, -1]\n```\n\n**Walkthrough:** eigenvalues come back `[1, 3]`, so the top one is `vals[-1]`, with eigenvector `vecs[:, -1]` ≈ `(0.707, 0.707)`.\n\n**Common mistake:** `vecs[-1]` takes the last *row*, which is not an eigenvector."
+    },
+    {
       "id": "eg-p6",
       "kind": "code",
-      "prompt": "Write `power_iteration(A, steps=200)` that finds the dominant eigenvalue and eigenvector: start from a random vector, then repeatedly multiply it by `A` and rescale it to length 1. Estimate the eigenvalue with the Rayleigh quotient $v^\\top A v$.\n\n**Inputs**\n\n- `A`: a square NumPy array of shape `(n, n)` with one eigenvalue larger in absolute value than all the others (the tests use symmetric matrices).\n- `steps`: a Python `int`, how many multiplications to do (default 200).\n\n**Returns** a tuple `(lam, v)`. `lam` is a float, the eigenvalue largest in absolute value. `v` is a 1-D array of length `n` with length 1 and `A @ v ≈ lam * v` (either sign of `v` is fine).\n\n**Example**\n\n```python\nA = np.array([[2., 1.],\n              [1., 2.]])\nlam, v = power_iteration(A)\nlam\n# lam is 3.0\n```\n\n**Tools you may need**\n\n- `np.random.default_rng(0).normal(size=n)` makes a random starting vector of length `n`.\n- `np.linalg.norm(v)` is the length of `v`.\n- $v^\\top A v$ is `v @ A @ v` in NumPy.",
+      "prompt": "**What it's for:** the `apply_n` idea turned into an algorithm (Google's original PageRank used it). Write `power_iteration(A, steps=200)` that finds the dominant eigenvalue and eigenvector: start from a random vector, then repeatedly multiply it by `A` and rescale it to length 1. Estimate the eigenvalue with the Rayleigh quotient $v^\\top A v$.\n\n**Inputs**\n\n- `A`: a square NumPy array of shape `(n, n)` with one eigenvalue larger in absolute value than all the others (the tests use symmetric matrices).\n- `steps`: a Python `int`, how many multiplications to do (default 200).\n\n**Returns** a tuple `(lam, v)`. `lam` is a float, the eigenvalue largest in absolute value. `v` is a 1-D array of length `n` with length 1 and `A @ v ≈ lam * v` (either sign of `v` is fine).\n\n**Example**\n\n```python\nA = np.array([[2., 1.],\n              [1., 2.]])\nlam, v = power_iteration(A)\nlam\n# lam is 3.0\n```\n\n**Tools you may need**\n\n- `np.random.default_rng(0).normal(size=n)` makes a random starting vector of length `n`.\n- `np.linalg.norm(v)` is the length of `v`.\n- $v^\\top A v$ is `v @ A @ v` in NumPy.",
       "starterCode": "import numpy as np\n\ndef power_iteration(A, steps=200):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nlam, v = power_iteration(np.array([[2., 1.], [1., 2.]]))\nassert np.isclose(lam, 3, atol=1e-6), lam\nassert np.isclose(abs(v @ np.array([1, 1]) / np.sqrt(2)), 1, atol=1e-6)\nrng = np.random.default_rng(12); B = rng.normal(size=(6, 6)); S = B @ B.T\nlam2, v2 = power_iteration(S, 2000)\nassert np.isclose(lam2, np.linalg.eigvalsh(S).max(), rtol=1e-6)\nassert np.allclose(S @ v2, lam2 * v2, atol=1e-5)\n",
       "hints": [
@@ -217,7 +269,7 @@
     {
       "id": "eg-r5",
       "kind": "code",
-      "prompt": "Write `matrix_power_eig(A, k)` computing $A^k$ for a symmetric `A` using `np.linalg.eigh` (so $A = Q\\Lambda Q^\\top$).\n\n**Inputs**\n\n- `A`: a symmetric NumPy array of shape `(n, n)`.\n- `k`: a non-negative Python `int`, the power.\n\n**Returns** a NumPy array of shape `(n, n)` equal to $A^k$, the matrix `A` multiplied by itself `k` times.\n\n**Example**\n\n```python\nA = np.array([[2., 1.],\n              [1., 2.]])\nmatrix_power_eig(A, 2)\n# returns np.array([[5., 4.], [4., 5.]])\n```\n\n**Tools you may need**\n\n- `lam, Q = np.linalg.eigh(A)` returns the eigenvalues `lam` (shape `(n,)`) and the matching eigenvectors as the columns of `Q`.\n- `lam ** k` raises every entry to the power `k`.",
+      "prompt": "**What it's for:** fast matrix powers via $A^k = Q\\Lambda^k Q^\\top$. Write `matrix_power_eig(A, k)` computing $A^k$ for a symmetric `A` using `np.linalg.eigh` (so $A = Q\\Lambda Q^\\top$).\n\n**Inputs**\n\n- `A`: a symmetric NumPy array of shape `(n, n)`.\n- `k`: a non-negative Python `int`, the power.\n\n**Returns** a NumPy array of shape `(n, n)` equal to $A^k$, the matrix `A` multiplied by itself `k` times.\n\n**Example**\n\n```python\nA = np.array([[2., 1.],\n              [1., 2.]])\nmatrix_power_eig(A, 2)\n# returns np.array([[5., 4.], [4., 5.]])\n```\n\n**Tools you may need**\n\n- `lam, Q = np.linalg.eigh(A)` returns the eigenvalues `lam` (shape `(n,)`) and the matching eigenvectors as the columns of `Q`.\n- `lam ** k` raises every entry to the power `k`.",
       "starterCode": "import numpy as np\n\ndef matrix_power_eig(A, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nA = np.array([[2., 1.], [1., 2.]])\nassert np.allclose(matrix_power_eig(A, 5), np.linalg.matrix_power(A, 5))\n",
       "hints": [

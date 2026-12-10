@@ -1,6 +1,6 @@
 {
   "topicID": "la-pca",
-  "masteryStreak": 3,
+  "masteryStreak": 8,
   "resources": [
     {
       "title": "Mathematics for Machine Learning, ch. 10: Dimensionality reduction with PCA",
@@ -20,7 +20,7 @@
       "kind": "read"
     }
   ],
-  "intro": "**Principal component analysis** finds the directions along which data varies most, so you can describe $d$-dimensional points with $k \\ll d$ numbers ($\\ll$ means \"much smaller than\").\n\nGiven data $X$ ($N$ samples × $d$ features):\n\n1. **Centre** it: subtract the column means, so each feature has mean 0.\n2. The **covariance matrix** is $C = \\frac{1}{N} X^\\top X$ ($d\\times d$, symmetric).\n3. Its eigenvectors are the **principal components**; its eigenvalues are the **variance** along each.\n4. Keep the top $k$ eigenvectors as rows of $W_k$ ($k \\times d$) and project: $Z = X W_k^\\top$ ($N\\times k$).\n\nWhy eigenvectors? The variance of the data projected onto a unit vector $w$ is $w^\\top C w$, and over unit vectors that's maximised by the top eigenvector of $C$, with maximum value $\\lambda_1$.\n\n**In practice, use the SVD of the centred $X$** instead of forming $C$: if $X = U\\Sigma V^\\top$, then $C = V \\frac{\\Sigma^2}{N} V^\\top$. So the principal components are the rows of $V^\\top$, the variances are $\\sigma_i^2/N$, and\n\n$$\\text{explained variance ratio}_i = \\frac{\\sigma_i^2}{\\sum_j \\sigma_j^2}$$\n\nPCA is how people visualise embeddings in 2-D, denoise data, and probe what directions a network's activations use.",
+  "intro": "### Why you need this\n\nYou can't look at 784-pixel digit images as points in 784-dimensional space, and even the 3 apartment features are awkward to draw. But data is rarely spread evenly in every direction: bigger apartments tend to have more rooms, so area and rooms move together. **Principal component analysis (PCA)** finds the few directions along which the data actually varies, so you can describe each point with 2 numbers instead of 784, plot it, compress it, or clean noise out of it.\n\n### The idea, with small numbers\n\nTake four apartments' area (tens of m²) and rooms, already **centred** (each column's average subtracted):\n\n| | area | rooms |\n|---|---|---|\n| a | -2 | -1 |\n| b | -1 | -0.5 |\n| c | 1 | 0.5 |\n| d | 2 | 1 |\n\nEvery point lies on the line through $(2, 1)$: in this data, \"rooms\" is just \"area / 2\". So one number per apartment, its position along that line, describes everything. That line is the **first principal component**. With real data the points scatter a little around the line, and the second component (at right angles to the first) captures that small leftover spread.\n\nHow to find the line: it's the direction $w$ where the points, projected onto $w$, are most spread out (largest **variance**). That turns out to be the top eigenvector of the data's **covariance matrix**, or equivalently the first right-singular vector from the SVD.\n\n### Naming it\n\n| Symbol | Say it as | Means | In our example |\n|---|---|---|---|\n| centring | \"centring\" | subtract each column's average | done above |\n| variance | \"variance\" | average squared distance from the average: how spread out | |\n| $C = \\frac{1}{N} X^\\top X$ | \"the covariance matrix\" | $d \\times d$ table of how features vary together (for centred $X$) | $\\begin{pmatrix} 2.5 & 1.25 \\\\ 1.25 & 0.625 \\end{pmatrix}$ |\n| principal components | \"PCs\" | eigenvectors of $C$, largest eigenvalue first; at right angles to each other | PC1 $\\propto (2, 1)$ |\n| $w^\\top C w$ | \"w transpose C w\" | variance of the data along unit vector $w$; largest for PC1 | |\n| $Z = X W_k^\\top$ | \"Z\" | the data in the new coordinates: $N \\times k$ | one number per apartment |\n| explained variance ratio | | share of the total spread along each PC: $\\sigma_i^2 / \\sum_j \\sigma_j^2$ | PC1: 100% |\n\n### In NumPy\n\n```python\nXc = X - X.mean(axis=0)                 # 1. centre\nU, s, Vt = np.linalg.svd(Xc, full_matrices=False)\nZ = Xc @ Vt[:2].T                       # 2. coordinates on the top 2 PCs: (N, 2)\nratios = s**2 / (s**2).sum()            # 3. how much spread each PC explains\n```\n\nUse the SVD of the centred data rather than building $C$: it's more accurate, and the PCs are the rows of `Vt`.\n\n### Where this shows up in a neural network\n\nPeople use PCA to draw a network's internal representations (thousands of numbers per example) as a 2-D picture, to compress inputs before training, and to find which directions in a model's activations carry meaning.",
   "workedExample": {
     "title": "PCA on four points by hand",
     "problem": "Points $(2, 2), (-2, -2), (1, -1), (-1, 1)$. Find the first principal component and how much variance it explains.",
@@ -77,6 +77,57 @@
       "solution": "Toward the mean: the uncentred second-moment matrix is dominated by the data's offset, not its spread."
     },
     {
+      "id": "pc-d1",
+      "kind": "code",
+      "prompt": "**What it's for:** step 1 of PCA, from the Broadcasting lesson. Write `centre(X)`.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)`.\n\n**Returns** a 2-D NumPy array of shape `(N, d)` whose columns average to 0.\n\n**Example**\n\n```python\ncentre(np.array([[3., 2.], [7., 4.]]))\n# returns np.array([[-2., -1.], [2., 1.]])\n```",
+      "starterCode": "import numpy as np\n\ndef centre(X):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[3., 2.], [4., 2.5], [6., 3.5], [7., 4.]])\nZ = centre(X)\nassert np.allclose(Z, [[-2, -1], [-1, -0.5], [1, 0.5], [2, 1]])\n",
+      "hints": [
+        "One average per column.",
+        "`X.mean(axis=0)`.",
+        "Subtract it from `X`."
+      ],
+      "solution": "```python\ndef centre(X):\n    return X - X.mean(axis=0)\n```\n\n**Walkthrough:** the column averages are `(5, 3)`; subtracting them gives the table in the intro.\n\n**Common mistake:** skipping this step: PC1 then points towards the data's average instead of along its spread."
+    },
+    {
+      "id": "pc-d2",
+      "kind": "code",
+      "prompt": "**What it's for:** how features vary together. Write `covariance(X)`: centre `X`, then $C = \\frac{1}{N} X_c^\\top X_c$.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)`.\n\n**Returns** a 2-D NumPy array of shape `(d, d)`: entry `[j, k]` is the average of (feature `j` − its mean) × (feature `k` − its mean).\n\n**Example**\n\n```python\ncovariance(np.array([[3., 2.], [7., 4.]]))\n# returns np.array([[4., 2.], [2., 1.]])\n```\n\n**Tools you may need**\n\n- `len(X)` is the number of rows `N`.",
+      "starterCode": "import numpy as np\n\ndef covariance(X):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[3., 2.], [4., 2.5], [6., 3.5], [7., 4.]])\nassert np.allclose(covariance(X), [[2.5, 1.25], [1.25, 0.625]])\nR = np.random.default_rng(6).normal(size=(50, 3))\nassert np.allclose(covariance(R), np.cov(R.T, bias=True))\n",
+      "hints": [
+        "Centre first.",
+        "`Xc.T @ Xc` is `(d, d)`.",
+        "Divide by `N = len(X)`."
+      ],
+      "solution": "```python\ndef covariance(X):\n    Xc = X - X.mean(axis=0)\n    return Xc.T @ Xc / len(X)\n```\n\n**Walkthrough:** the diagonal holds each feature's variance (2.5 for area, 0.625 for rooms); off-diagonal 1.25 is positive because area and rooms rise together.\n\n**Common mistake:** `Xc @ Xc.T` is `(N, N)`: it compares examples, not features."
+    },
+    {
+      "id": "pc-p4",
+      "kind": "math",
+      "prompt": "$C = \\begin{pmatrix} 9 & 0 \\\\ 0 & 1\\end{pmatrix}$. What is the variance of the data projected onto $w = (0, 1)$?",
+      "answer": {
+        "value": "1"
+      },
+      "hints": [
+        "$w^\\top C w$."
+      ],
+      "solution": "$1$. The direction $(1, 0)$ has variance 9 and is PC1."
+    },
+    {
+      "id": "pc-d3",
+      "kind": "code",
+      "prompt": "**What it's for:** measuring spread along any direction. Write `spread_along(C, w)`: the variance along direction `w`, $\\frac{w^\\top C w}{w^\\top w}$ (dividing by $w^\\top w$ lets `w` be any length).\n\n**Inputs**\n\n- `C`: a symmetric 2-D NumPy array of shape `(d, d)`: a covariance matrix.\n- `w`: a 1-D NumPy array of shape `(d,)`, not all zeros.\n\n**Returns** a number: the data's variance along the direction of `w`.\n\n**Example**\n\n```python\nspread_along(np.diag([9., 1.]), np.array([1., 0.]))\n# returns 9.0\n```",
+      "starterCode": "import numpy as np\n\ndef spread_along(C, w):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nC = np.array([[2.5, 1.25], [1.25, 0.625]])\nassert np.isclose(spread_along(C, np.array([2., 1.])), 3.125)\nassert np.isclose(spread_along(C, np.array([1., -2.])), 0)\nassert np.isclose(spread_along(np.diag([9., 1.]), np.array([0., 1.])), 1)\n",
+      "hints": [
+        "`w @ C @ w` is $w^\\top C w$ for a 1-D `w`.",
+        "Divide by `w @ w` to make the length of `w` not matter.",
+        "`(w @ C @ w) / (w @ w)`."
+      ],
+      "solution": "```python\ndef spread_along(C, w):\n    return (w @ C @ w) / (w @ w)\n```\n\n**Walkthrough:** along `(2, 1)` the spread is 3.125, all of it (2.5 + 0.625); along `(1, -2)`, at right angles, it's 0: the points don't vary that way at all.\n\n**Common mistake:** forgetting to divide by `w @ w`: doubling `w` would quadruple the \"spread\"."
+    },
+    {
       "id": "pc-p2",
       "kind": "math",
       "prompt": "Covariance matrix eigenvalues are $(6, 3, 1)$. Explained variance ratio of PC1?",
@@ -109,21 +160,22 @@
       "solution": "$2 \\times 50$."
     },
     {
-      "id": "pc-p4",
-      "kind": "math",
-      "prompt": "$C = \\begin{pmatrix} 9 & 0 \\\\ 0 & 1\\end{pmatrix}$. What is the variance of the data projected onto $w = (0, 1)$?",
-      "answer": {
-        "value": "1"
-      },
+      "id": "pc-d4",
+      "kind": "code",
+      "prompt": "**What it's for:** the main direction of the data. Write `first_pc(X)`: centre, then return the unit vector of largest spread (the top eigenvector of the covariance).\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)`.\n\n**Returns** a 1-D NumPy array of shape `(d,)` of length 1: the first principal component (either sign).\n\n**Example**\n\n```python\nX = np.array([[0., 0.], [2., 0.], [4., 0.]])\nabs(first_pc(X))\n# returns np.array([1., 0.])\n```\n\n**Tools you may need**\n\n- `np.linalg.eigh(C)` returns `(vals, vecs)` for a symmetric matrix, eigenvalues in increasing order.",
+      "starterCode": "import numpy as np\n\ndef first_pc(X):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nX = np.array([[3., 2.], [4., 2.5], [6., 3.5], [7., 4.]])\nw = first_pc(X)\nassert np.isclose(np.linalg.norm(w), 1)\nassert np.isclose(abs(w @ np.array([2., 1.])) / np.sqrt(5), 1), 'should point along (2, 1)'\n",
       "hints": [
-        "$w^\\top C w$."
+        "Centre and build the covariance (previous drills).",
+        "`np.linalg.eigh(C)` returns eigenvalues smallest first and eigenvectors as columns.",
+        "The last column, `vecs[:, -1]`."
       ],
-      "solution": "$1$. The direction $(1, 0)$ has variance 9 and is PC1."
+      "solution": "```python\ndef first_pc(X):\n    Xc = X - X.mean(axis=0)\n    C = Xc.T @ Xc / len(X)\n    vals, vecs = np.linalg.eigh(C)\n    return vecs[:, -1]\n```\n\n**Walkthrough:** PC1 is `(2, 1)/√5 ≈ (0.894, 0.447)`: the size direction, where area and rooms grow together.\n\n**Common mistake:** `vecs[:, 0]` is the direction of *least* spread."
     },
     {
       "id": "pc-p5",
       "kind": "code",
-      "prompt": "Write `pca(X, k)` that finds the top-`k` principal components of `X` with the SVD and projects the data onto them.\n\n**Inputs**\n\n- `X`: a NumPy array of shape `(N, d)`: `N` samples, each with `d` features. It is not centred yet.\n- `k`: a Python `int`, how many components to keep (`k <= d`).\n\n**Returns** a tuple `(W, Z)`. `W` has shape `(k, d)`: its rows are the top-`k` principal components, each of length 1, largest variance first. `Z` has shape `(N, k)`: `Z = Xc @ W.T`, where `Xc` is `X` minus its column means.\n\n**Example**\n\n```python\nX = np.array([[2., 2.], [-2., -2.], [1., -1.], [-1., 1.]])\nW, Z = pca(X, 1)\n# a component's sign can flip, so compare absolute values\nnp.abs(W)\n# returns np.array([[0.7071, 0.7071]])\n```\n\n**Tools you may need**\n\n- `X.mean(axis=0)` gives the column means.\n- `np.linalg.svd(Xc, full_matrices=False)` returns `U, S, Vt`.",
+      "prompt": "**What it's for:** PCA as one reusable function. Write `pca(X, k)` that finds the top-`k` principal components of `X` with the SVD and projects the data onto them.\n\n**Inputs**\n\n- `X`: a NumPy array of shape `(N, d)`: `N` samples, each with `d` features. It is not centred yet.\n- `k`: a Python `int`, how many components to keep (`k <= d`).\n\n**Returns** a tuple `(W, Z)`. `W` has shape `(k, d)`: its rows are the top-`k` principal components, each of length 1, largest variance first. `Z` has shape `(N, k)`: `Z = Xc @ W.T`, where `Xc` is `X` minus its column means.\n\n**Example**\n\n```python\nX = np.array([[2., 2.], [-2., -2.], [1., -1.], [-1., 1.]])\nW, Z = pca(X, 1)\n# a component's sign can flip, so compare absolute values\nnp.abs(W)\n# returns np.array([[0.7071, 0.7071]])\n```\n\n**Tools you may need**\n\n- `X.mean(axis=0)` gives the column means.\n- `np.linalg.svd(Xc, full_matrices=False)` returns `U, S, Vt`.",
       "starterCode": "import numpy as np\n\ndef pca(X, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nX = np.array([[2., 2.], [-2., -2.], [1., -1.], [-1., 1.]]) + np.array([5., -3.])\nW, Z = pca(X, 1)\nassert W.shape == (1, 2) and Z.shape == (4, 1)\nassert np.allclose(np.abs(W[0]), [1/np.sqrt(2)] * 2)\nassert np.allclose(np.abs(Z[:, 0]), [2*np.sqrt(2), 2*np.sqrt(2), 0, 0])\nrng = np.random.default_rng(14)\nY = rng.normal(size=(300, 5)) @ rng.normal(size=(5, 5))\nW3, Z3 = pca(Y, 3)\nassert np.allclose(W3 @ W3.T, np.eye(3))\nlam = np.sort(np.linalg.eigvalsh(np.cov(Y.T, bias=True)))[::-1]\nassert np.allclose(Z3.var(axis=0), lam[:3])\n",
       "hints": [
@@ -133,9 +185,22 @@
       "solution": "```python\ndef pca(X, k):\n    Xc = X - X.mean(axis=0)\n    _, _, Vt = np.linalg.svd(Xc, full_matrices=False)\n    W = Vt[:k]\n    return W, Xc @ W.T\n```"
     },
     {
+      "id": "pc-d5",
+      "kind": "code",
+      "prompt": "**What it's for:** the classic use: squash high-dimensional data to 2-D so you can plot it. Write `to_2d(X)` returning every point's coordinates on the top two PCs, using the SVD.\n\n**Inputs**\n\n- `X`: a 2-D NumPy array of shape `(N, d)` with `d >= 2`.\n\n**Returns** a 2-D NumPy array of shape `(N, 2)`: column 0 is each point's coordinate along PC1, column 1 along PC2.\n\n**Example**\n\n```python\nX = np.array([[0., 0., 0.], [2., 0., 0.], [4., 0., 0.]])\nnp.abs(to_2d(X))\n# returns np.array([[2., 0.], [0., 0.], [2., 0.]])\n```\n\n**Tools you may need**\n\n- `np.linalg.svd(Xc, full_matrices=False)` returns `U, s, Vt`; the principal components are the rows of `Vt`.",
+      "starterCode": "import numpy as np\n\ndef to_2d(X):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
+      "tests": "import numpy as np\nrng = np.random.default_rng(7)\nX = rng.normal(size=(40, 5)) * np.array([5, 3, 1, 0.5, 0.1]) + 10\nZ = to_2d(X)\nassert Z.shape == (40, 2), f'got shape {Z.shape}'\nXc = X - X.mean(axis=0); U, s, Vt = np.linalg.svd(Xc, full_matrices=False)\nassert np.allclose(np.abs(Z), np.abs(Xc @ Vt[:2].T))\nassert Z[:, 0].var() >= Z[:, 1].var()\n",
+      "hints": [
+        "Centre, then `U, s, Vt = np.linalg.svd(Xc, full_matrices=False)`.",
+        "The top two PCs are the first two **rows** of `Vt`: `Vt[:2]`, shape `(2, d)`.",
+        "Project: `Xc @ Vt[:2].T`, shape `(N, 2)`."
+      ],
+      "solution": "```python\ndef to_2d(X):\n    Xc = X - X.mean(axis=0)\n    U, s, Vt = np.linalg.svd(Xc, full_matrices=False)\n    return Xc @ Vt[:2].T\n```\n\n**Walkthrough:** the rows of `Vt` are unit vectors along the PCs, so `Xc @ Vt[:2].T` takes two dot products per point: its two new coordinates.\n\n**Common mistake:** projecting the *uncentred* `X` shifts every point by a constant; or using `U[:, :2]` without multiplying by `s` gives coordinates on the wrong scale."
+    },
+    {
       "id": "pc-p6",
       "kind": "code",
-      "prompt": "Write `explained_variance_ratio(X)` that returns the explained variance ratio of every principal component.\n\n**Inputs**\n\n- `X`: a NumPy array of shape `(N, d)`. It is not centred yet.\n\n**Returns** a 1-D NumPy array of length `min(N, d)`, largest first, summing to 1.\n\n**Example**\n\n```python\nX = np.array([[2., 2.], [-2., -2.], [1., -1.], [-1., 1.]])\nexplained_variance_ratio(X)\n# returns np.array([0.8, 0.2])\n```\n\n**Tools you may need**\n\n- `np.linalg.svd(A, compute_uv=False)` returns just the singular values, largest first.",
+      "prompt": "**What it's for:** deciding how many components to keep. Write `explained_variance_ratio(X)` that returns the explained variance ratio of every principal component.\n\n**Inputs**\n\n- `X`: a NumPy array of shape `(N, d)`. It is not centred yet.\n\n**Returns** a 1-D NumPy array of length `min(N, d)`, largest first, summing to 1.\n\n**Example**\n\n```python\nX = np.array([[2., 2.], [-2., -2.], [1., -1.], [-1., 1.]])\nexplained_variance_ratio(X)\n# returns np.array([0.8, 0.2])\n```\n\n**Tools you may need**\n\n- `np.linalg.svd(A, compute_uv=False)` returns just the singular values, largest first.",
       "starterCode": "import numpy as np\n\ndef explained_variance_ratio(X):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nX = np.array([[2., 2.], [-2., -2.], [1., -1.], [-1., 1.]])\nassert np.allclose(explained_variance_ratio(X), [0.8, 0.2])\nassert np.allclose(explained_variance_ratio(X + 10), [0.8, 0.2])\n",
       "hints": [
@@ -201,7 +266,7 @@
     {
       "id": "pc-r4",
       "kind": "code",
-      "prompt": "Write `reconstruct(X, k)` that compresses `X` to its top-`k` principal components and maps it back to the original features.\n\n**Inputs**\n\n- `X`: a NumPy array of shape `(N, d)`. It is not centred yet.\n- `k`: a Python `int`, how many components to keep.\n\n**Returns** a NumPy array of shape `(N, d)`: $\\hat X = Z W + \\mu$, where $\\mu$ is the row of column means, `W` holds the top-`k` components as rows (shape `(k, d)`) and `Z = (X - μ) @ W.T`.\n\n**Example**\n\n```python\nX = np.array([[2., 2.], [-2., -2.], [1., -1.], [-1., 1.]])\nreconstruct(X, 1)\n# returns np.array([[2., 2.], [-2., -2.], [0., 0.], [0., 0.]])\n```\n\n**Tools you may need**\n\n- `np.linalg.svd(A, full_matrices=False)` returns `U, S, Vt`; the rows of `Vt` are the principal components of a centred `A`.",
+      "prompt": "**What it's for:** seeing what PCA throws away (and denoising). Write `reconstruct(X, k)` that compresses `X` to its top-`k` principal components and maps it back to the original features.\n\n**Inputs**\n\n- `X`: a NumPy array of shape `(N, d)`. It is not centred yet.\n- `k`: a Python `int`, how many components to keep.\n\n**Returns** a NumPy array of shape `(N, d)`: $\\hat X = Z W + \\mu$, where $\\mu$ is the row of column means, `W` holds the top-`k` components as rows (shape `(k, d)`) and `Z = (X - μ) @ W.T`.\n\n**Example**\n\n```python\nX = np.array([[2., 2.], [-2., -2.], [1., -1.], [-1., 1.]])\nreconstruct(X, 1)\n# returns np.array([[2., 2.], [-2., -2.], [0., 0.], [0., 0.]])\n```\n\n**Tools you may need**\n\n- `np.linalg.svd(A, full_matrices=False)` returns `U, S, Vt`; the rows of `Vt` are the principal components of a centred `A`.",
       "starterCode": "import numpy as np\n\ndef reconstruct(X, k):\n    # Your code goes here. Indent every line by 4 spaces.\n    return None  # replace None with your answer\n",
       "tests": "import numpy as np\nrng = np.random.default_rng(15); X = rng.normal(size=(40, 6)) + 3\nassert np.allclose(reconstruct(X, 6), X)\nR1 = reconstruct(X, 1)\ns = np.linalg.svd(X - X.mean(0), compute_uv=False)\nassert np.isclose(((X - R1)**2).sum(), (s[1:]**2).sum())\n",
       "hints": [
