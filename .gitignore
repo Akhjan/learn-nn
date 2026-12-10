@@ -8,3 +8,8 @@ __pycache__/
 
 # Firebase config (kept local)
 LearnNN/GoogleService-Info.plist
+
+# Content publishing: local venv and any service account key
+content-src/.venv/
+*firebase-admin*.json
+*service-account*.json

@@ -78,6 +78,8 @@ struct SettingsView: View {
             .listRowBackground(Theme.surface)
 
             SyncSettingsSection()
+
+            ContentSettingsSection()
         }
         .formStyle(.grouped)
         .themedList()

@@ -13,27 +13,47 @@ final class ContentStore {
         self.loadErrors = loadErrors
     }
 
-    static func loadFromBundle(_ bundle: Bundle = .main) -> ContentStore {
+    /// Loads published content downloaded earlier (see ContentCache), falling back file by
+    /// file to the JSON bundled in the app.
+    static func load(bundle: Bundle = .main, cache: ContentCache = .shared) -> ContentStore {
+        let (curriculum, lessons, errors) = read(bundle: bundle, cache: cache)
+        return ContentStore(curriculum: curriculum, lessons: lessons, loadErrors: errors)
+    }
+
+    /// Re-reads everything after a content update.
+    func reload(bundle: Bundle = .main, cache: ContentCache = .shared) {
+        let (curriculum, lessons, errors) = Self.read(bundle: bundle, cache: cache)
+        self.curriculum = curriculum
+        self.lessons = lessons
+        self.loadErrors = errors
+    }
+
+    private static func read(bundle: Bundle, cache: ContentCache) -> (Curriculum, [String: Lesson], [String]) {
         var errors: [String] = []
         let decoder = JSONDecoder()
-        var curriculum = Curriculum(stages: [], topics: [])
-        if let url = bundle.url(forResource: "curriculum", withExtension: "json") {
-            do { curriculum = try decoder.decode(Curriculum.self, from: Data(contentsOf: url)) }
-            catch { errors.append("curriculum.json: \(error)") }
-        } else {
-            errors.append("curriculum.json missing from bundle")
+        let manifest = cache.manifest()
+
+        /// Downloaded copy first; if it is missing or won't decode, the bundled file.
+        func decode<T: Decodable>(_ type: T.Type, _ name: String) -> T? {
+            if let data = cache.data(named: name, manifest: manifest) {
+                do { return try decoder.decode(type, from: data) }
+                catch { errors.append("\(name) (downloaded): \(error)") }
+            }
+            guard let url = bundle.url(forResource: name, withExtension: "json") else {
+                errors.append("\(name).json missing from bundle"); return nil
+            }
+            do { return try decoder.decode(type, from: Data(contentsOf: url)) }
+            catch { errors.append("\(name).json: \(error)"); return nil }
         }
+
+        let curriculum = decode(Curriculum.self, "curriculum") ?? Curriculum(stages: [], topics: [])
         var lessons: [String: Lesson] = [:]
         for topic in curriculum.topics {
             guard let file = topic.lessonFile else { continue }
-            guard let url = bundle.url(forResource: file, withExtension: "json") else {
-                errors.append("\(file).json missing from bundle"); continue
-            }
-            do { lessons[topic.id] = try decoder.decode(Lesson.self, from: Data(contentsOf: url)) }
-            catch { errors.append("\(file).json: \(error)") }
+            lessons[topic.id] = decode(Lesson.self, file)
         }
         errors.forEach { print("Content error: \($0)") }
-        return ContentStore(curriculum: curriculum, lessons: lessons, loadErrors: errors)
+        return (curriculum, lessons, errors)
     }
 
     func topics(in stage: Stage) -> [Topic] {
